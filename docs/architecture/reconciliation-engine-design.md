@@ -1,0 +1,114 @@
+# Reconciliation engine design
+
+The headless core runs a deterministic pipeline over two pinned dataset versions and an immutable effective configuration. Application orchestration owns admission, execution status, session resources and publication. Core stages exchange columnar data, references and typed evidence. Display ordering, execution timestamps and IDs are separate from deterministic outcome semantics. [Data model and contracts](data-model-and-contracts.md) · [R11-FR-001–011](../requirements/R11-reconciliation-engine.md#functional-requirements)
+
+## Processing pipeline
+
+```mermaid
+flowchart TD
+    A[Pin inputs and effective configuration] --> B[Preliminary validation]
+    B -->|Known blocker| H[Reject initiation]
+    B -->|Preliminary checks pass| C[Normalize, validate and prepare]
+    C -->|Blocking validation issue| F[Validation failed]
+    C -->|Preparation checks pass| M[Mode-specific matching]
+    M --> V[Applicable cell evaluation and original classification]
+    V --> D[Aggregate diagnostics and metrics]
+    D --> E[Evaluate acceptance]
+    E --> P[Publish complete result]
+```
+
+The review workflow can run preliminary checks ahead of the run attempt. Admission confirms they apply to the pinned input and settings and rechecks them as needed. Pending data-dependent checks allow user-initiated preparation after all preliminary gates pass. Configuration compatibility is pending while required evidence is missing and is only compatible after applicable checks succeed. [R15-FR-008](../requirements/R15-configuration-persistence.md#functional-requirements)
+
+| Stage | Inputs and outputs | Applicability, failure and invariants |
+| --- | --- | --- |
+| Effective snapshot | Active source/target version references and draft settings → immutable effective configuration and pinned run inputs. | Shared. Resolve explicit overrides and validate compatibility constraints. Failed capture or structural validation blocks initiation. Application orchestration prevents edits affecting the active run and keeps the snapshot immutable. |
+| Preliminary validation | Pinned inputs, schema evidence and config → check results with known blockers, warnings and pending preparation checks. | Shared, with mode-specific requirements. Check ingestion readiness, mappings and exclusions, supported settings, key selections as required, acceptance criteria configuration, known incompatibilities and preliminary capacity. Any known blocker prevents initiation. |
+| Normalization | Original values and explicit rules → typed working columns, original-versus-derived null evidence, conversion failure evidence and original references. | Shared where applicable. Keep originals unchanged. Capture failed conversions separately from valid nulls. |
+| Conversion validation | Working data and failures → role-specific evidence and approved failure treatment. | Shared. Strict blocking rejects configured conversion failures. Report and continue preserves evidence and defers final record disposition to the appropriate stage. |
+| Strict schema compatibility | Mappings, exclusions, schema evidence and actual conversions → completed applicable compatibility checks. | A required conversion must succeed even under Report and continue. Known structural incompatibilities are blocked at preliminary validation. |
+| Deduplication input validation | Per-side policy plus original and working inputs → validated keys/order values and diagnostics for affected groups. | Each side independently, when enabled. No removal precedes validation. Apply blocking policy or preserve affected originals under R08. |
+| Optional deduplication | Validated deduplication inputs → retained working identities, removed identities and audit. | All modes can opt in. Exact-record deduplication uses original values and key-based deduplication uses applicable normalized keys. Respect configured ordering direction, null order and tie policy. Keep unresolved groups when policy permits continuation. |
+| Final reconciliation key validation | Post-deduplication records and selected mappings → normalized keys and invalid-key or failed-key evidence. | Key-based only. Detect null components, failed conversions and normalization-induced collisions. A failed key component is distinct from an ordinary invalid/null key. |
+| Invalid key handling | Key evidence and policies → eligible candidates, primary exclusion candidates, or preparation blocker. | Key-based only. Null keys never match. Under Report and continue, an unusable converted key yields conversion exclusion. Other invalid keys follow the configured R07 policy. |
+| Remaining duplicate key handling | Valid keys and duplicate policy → unique candidates, identical-first groups, exclusions or blocker. | Key-based only. Apply Strict or Exclude and report at the gate. Hand identical-first groups to the strategy for occurrence and residual decisions. |
+| Matching | Prepared candidates and effective mode rules → `MatchingResult`. | All mandatory preparation checks have passed. The selected strategy determines paired or occurrence evidence, side-only participation and residual diagnostics. Keyless only admits valid signatures. |
+| Applicable value comparison | Established pairs, ordinary comparison mappings, working values and status → applicable cell outcomes and rule evidence. | Key-based and row-position only. Keep established ordinary-error pairs and evaluate other applicable cells. Excluded comparison columns contribute no ordinary cell statistics. |
+| Primary classification | Original population plus preparation dispositions, matching and comparison evidence → one primary outcome per original on each side, with eligibility and unit associations. | Shared. The governing stage determines the disposition. Reject incomplete or contradictory accounting before publication. |
+| Secondary diagnostic aggregation | Stage evidence and final dispositions → linked diagnostic occurrences, distinct affected records and group information. | Shared. Overlapping issues leave the primary population intact. Preserve unresolved deduplication even if every retained record matches. |
+| Metrics | Primary outcomes, unit relations, cell outcomes, quality and preprocessing evidence → authoritative counts and rates with applicability. | Shared, with mode-specific measures. Use canonical units, distinguish undefined from zero, and preserve the M-01 boundary. |
+| Acceptance | Effective acceptance settings and authoritative metric, quality and applicability evidence → verdict and criterion evaluations. | Shared. No mutation of metrics or rerun of matching. Verdict is independent of execution status. |
+| Publication | Complete verified result candidate and terminal execution metadata → authoritative session result. | Application publishes only completed result data with its pinned provenance. Failure responses carry execution status and diagnostics via a separate path. |
+
+A blocking data-dependent validation issue through preparation ends the attempt as `VALIDATION_FAILED` before matching and successful result publication. Execution failures, including applicable timeouts, use `FAILED`. Safe cancellation, when supported, uses `CANCELLED`. Completed statuses are `SUCCESS` and `SUCCESS_WITH_WARNINGS`. The exact warning-to-status mapping remains open. Report actual progress and affected checks independently of success or acceptance. [R11 validation gates](../requirements/R11-reconciliation-engine.md#preliminary-and-data-dependent-gates) · [R16](../requirements/R16-performance-and-scalability.md)
+
+## Deduplication preview
+
+Expose a separate application operation that invokes the applicable normalization, conversion and deduplication preparation logic for previewing selected settings. Return prospective affected groups, retained and removed original IDs, unresolved groups and diagnostics. Preserve originals and leave execution results untouched. Preview completion grants no reconciliation status or proof that all execution checks passed. Invalidate the preview when either relevant dataset version or a setting used by that preview changes. Execution revalidates its own preparation unless a later design establishes verified reuse for identical inputs and applicable settings. Physical caching, keys, invalidation implementation and capacity remain open. [R08-FR-003](../requirements/R08-duplicate-handling.md#functional-requirements) · [R11-FR-003](../requirements/R11-reconciliation-engine.md#functional-requirements)
+
+## Matching strategies
+
+A strategy receives the prepared source and target candidates, original lineage and mode-applicable resolved settings. It returns paired or occurrence evidence plus the applicable side dispositions and diagnostics. It accounts for candidates it consumes once per original and carries references back to the pinned data. Classifier and metrics stages consume that contract in all modes.
+
+### Key-based strategy
+
+- Match normalized single or composite keys by exact equality. Any null component makes a composite key invalid. Under Report and continue, an original with any failed key component is excluded as a conversion error. Use full outer matching semantics for valid unique keys and emit eligible source-only and target-only records.
+- After applicable deduplication and revalidation, Strict residual-duplicate handling blocks on duplicates. Exclude and report excludes every occurrence of a key duplicated on either side, including an opposite-side singleton. Preserve group membership and primary exclusion evidence. Ordinary comparison exclusions leave valid selected key roles intact.
+- Match identical records first uses exact equality of applicable normalized comparison values within each affected key group. Count shared occurrences with multiplicity and remove only those occurrences from the candidate lists. Failed ordinary conversions cannot provide initial identical values. Initial matching and key equality use neither comparison rounding nor tolerances.
+- After the initial matches, pair a single residual on each side for ordinary comparison. Emit one-sided residuals as side-only. When both sides remain and reliable pairing is ambiguous, mark the residual group unresolved and exclude those originals without arbitrary pairing. Preserve any ordinary conversion failure as secondary when an unresolved or excluded group supplies the primary disposition. Exact initial null semantics and occurrence-level tie mechanics remain open under R08.
+
+[R07 business rules](../requirements/R07-key-selection-and-validation.md#business-rules) · [R08 duplicate policies](../requirements/R08-duplicate-handling.md#business-rules) · [R11-FR-004](../requirements/R11-reconciliation-engine.md#functional-requirements)
+
+### Row-position strategy
+
+Align by eligible ingested order after applicable preprocessing. Keep original references and separate the working alignment position from the original locator. Report and continue retains a position even when an ordinary comparison value has failed conversion, preserving its established pair and the position of all later rows. Emit eligible trailing records as side-only, with ordinary conversion failures secondary if applicable. Deduplication remains off by default and changes alignment only when applicable preprocessing changes participation. Warn where alignment may change. Reconciliation keys and duplicate reconciliation key policies are inapplicable. [R04-FR-003–004](../requirements/R04-comparison-modes.md#functional-requirements) · [R11-FR-005](../requirements/R11-reconciliation-engine.md#functional-requirements)
+
+### Keyless multiset strategy
+
+Build equality groups from selected mapped comparison values after applicable normalization and deterministic rounding. Require null equality and group valid normalized nulls. Failed conversions that prevent valid signatures create original-side conversion exclusions under Report and continue. If a signature uses hashes to group candidates, verify actual equality before counting matches. Preserve the selected typed values or equivalent equality evidence.
+
+Within each equality group, attribute identical original selected-value occurrences first, preserving multiplicity and null provenance. Attribute remaining matching occurrences in the group as rule-based, then emit net surplus on each side. Use stable original-record order to choose among equally suitable contributors. Original order can change contributor assignment in a tie while aggregate occurrence counts remain order-independent for the same eligible multiset. Keep contributor IDs and per-side outcomes. These are occurrence results without business identity, ordinary mismatched pairs or cell-level mismatch outcomes. Numeric and temporal tolerances are prohibited. [R04-BR-003–004](../requirements/R04-comparison-modes.md#business-rules) · [R11 exact-first fixture](../requirements/R11-reconciliation-engine.md#exact-first-keyless-occurrence-attribution)
+
+## Normalization and comparison boundaries
+
+| Component | Contract |
+| --- | --- |
+| String normalization | Apply only configured transformations to selected working values. Keep source values and the evidence needed to explain equality. |
+| Numeric, date/time and Boolean conversion | Use configured target types and applicable formats or tokens. Require explicit formats for ambiguous dates. Produce a working value or failure with expected type and reason. Numeric operations must be decimal-safe. |
+| Null handling | Preserve actual original nulls, nulls produced by configured normalization and conversion failures as distinct concepts. Apply configured null equality where permitted. |
+| Rule resolution | Resolve effective settings by applicable column or mapping and validate type and mode constraints before comparison. |
+| Exact and normalized comparison | For valid non-null values detect original exact equality, then configured normalized equality. Use null handling before ordinary equality and conversion-error handling before null handling. |
+| Numeric comparison | After exact and normalized equality, evaluate rounded equality. If unsuccessful, compare unrounded normalized operands by configured absolute and relative tolerances, including ANY/ALL. Compute numeric differences from the same unrounded operands, with absolute source value as relative denominator and the approved zero-source behavior. Preserve rounded values separately for explanation. |
+| Temporal comparison | Apply supported configured temporal tolerance to compatible normalized paired values and record the applicable units and difference. |
+
+The first applicable successful equality rule supplies one cell outcome. Otherwise ordinary inequality yields `VALUE_MISMATCH`. Null-versus-non-null, or null-to-null when null equality is disabled, yields `NULL_MISMATCH`. Valid null equality yields `NULL_MATCH`. Original null equality can preserve record-level exactness, while normalization-induced null equality contributes to a rule-based record match. Numeric precision, storage, overflow, rounding convention, normalization ordering and temporal representation remain open. [R09](../requirements/R09-data-normalization.md) · [R10 business rules](../requirements/R10-comparison-rules-and-tolerances.md#business-rules) · [R13 difference formulas](../requirements/R13-detailed-mismatch-analysis.md#business-rules)
+
+## Classification and eligibility
+
+| Governing disposition | Primary outcome and participation |
+| --- | --- |
+| Intentional deduplication removes an original | `DEDUPLICATED`. Outside eligibility, with audit and original references. |
+| Matching key conversion or signature construction fails | `CONVERSION_ERROR` exclusion when proceeding under Report and continue. Outside eligibility, without a partner. |
+| Invalid key excluded under policy | `INVALID_KEY`. Outside eligibility. An ordinary comparison failure stays secondary. |
+| Duplicate policy excludes a key group or identical-first leaves ambiguous residuals | `DUPLICATE_EXCLUDED` or `DUPLICATE_UNRESOLVED` as applicable. Outside eligibility. Overlapping ordinary failures stay secondary. |
+| Conclusive unmatched record or keyless surplus | `SOURCE_ONLY` or `TARGET_ONLY`. Eligible. An ordinary comparison failure on an unmatched record stays secondary. |
+| Established pair | Eligible, with pair precedence `CONVERSION_ERROR`, `MISMATCH`, `MATCH_WITH_RULES`, `EXACT_MATCH`. Each member gets that primary outcome. Keep other evaluated cell outcomes when a cell conversion fails. |
+| Matched keyless occurrence contributor | Eligible `EXACT_MATCH` or `MATCH_WITH_RULES` per attribution. |
+| Unresolved requested deduplication | Quality diagnostic. Preserved records receive their actual reconciliation dispositions independently. The unresolved operation blocks Strict acceptance. |
+
+For a completed run, join dispositions to original identities and verify complete, unique coverage per side, eligibility consistency and disjoint matched and unmatched sets. Associated diagnostic occurrences and distinct affected-original counts use separate aggregations. [R11 eligibility and accountability](../requirements/R11-reconciliation-engine.md#eligibility-and-original-accountability)
+
+## Acceptance evaluation
+
+M-07 is addressed for the acceptance handoff. The core results layer owns the evaluator. The engine invokes it after authoritative metrics and quality outcomes are available and before result publication. It receives the immutable `AcceptanceConfig`, mode-specific applicability and canonical count/rate evidence, and applicable quality evidence, including unresolved deduplication. It returns a read-only verdict with the applicable criteria, expected and actual values, and criterion outcomes for storage with the result. The evaluator requires no UI or matching access.
+
+| Acceptance mode | Evaluation |
+| --- | --- |
+| Informational (default) | Store `NOT_EVALUATED` and the selected mode. |
+| Strict | Require defined mathematical 100% overall agreement and zero applicable discrepancies, conversion errors affecting reconciliation, quality exclusions and unresolved applicable issues, including unresolved requested deduplication. Apply occurrence semantics in keyless mode. Approved rule-based matches, explicit exclusions, resolved inferred differences and valid intentional deduplication may coexist with `PASS`. |
+| Configurable | Evaluate supported thresholds for minimum overall rate, maximum mismatched pairs and maximum side-only counts, with Boolean permission for data quality exclusions. Explicitly identify inapplicable and undefined evidence. All configured applicable criteria must be satisfied for `PASS`. Leave full treatment of undefined, omitted or mode-inapplicable criteria and column conversion-error denominators to M-01. |
+
+Strict acceptance is separate from Strict validation policies. Successful execution can produce acceptance `FAIL`. Validation or runtime failure returns execution diagnostics without publishing a completed result. Any future reevaluation preserves the original stored verdict. [R12-FR-008 and R12-BR-003–006](../requirements/R12-results-dashboard.md) · [Audit findings](README.md#deferred-audit-findings)
+
+## Physical implementation considerations
+
+Evaluate Polars expressions for per-column rules, joins over validated composite keys, stable eligible-position alignment, and group-by aggregation over occurrence equality groups. Group-by and join operations can grow with skew and key multiplicity. Apply duplicate policies before ordinary matching to avoid ambiguous Cartesian expansion. Batch cell evaluations by columns or compatible rule sets and retain compact outcomes and targeted evidence. Verify stable original ordering explicitly for attribution and keep hashing optional. Physical signatures, encoding and resource budgets require representative validation. [R16](../requirements/R16-performance-and-scalability.md) · [Worked verification cases](result-and-metrics-design.md#worked-verification-cases)
