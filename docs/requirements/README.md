@@ -1,0 +1,70 @@
+# DiffIQ requirements
+
+The initial release scope includes all 18 approved product requirements. All R01–R18 specifications are documented. Implementation and testing have yet to start.
+
+- [Product overview](product-overview.md)
+- [Requirements traceability matrix](traceability-matrix.md)
+- [Open technical decisions](open-decisions.md)
+- [Deferred capabilities](future-enhancements.md)
+
+## Documented specifications
+
+- [R01 — Data Source Selection](R01-data-source-selection.md)
+- [R02 — Data Ingestion and Parsing](R02-data-ingestion-and-parsing.md)
+- [R03 — Data Preview and Profiling](R03-data-preview-and-profiling.md)
+- [R04 — Comparison Modes](R04-comparison-modes.md)
+- [R05 — Schema Comparison](R05-schema-comparison.md)
+- [R06 — Column Mapping](R06-column-mapping.md)
+- [R07 — Key Selection and Validation](R07-key-selection-and-validation.md)
+- [R08 — Duplicate Handling](R08-duplicate-handling.md)
+- [R09 — Data Normalization](R09-data-normalization.md)
+- [R10 — Comparison Rules and Tolerances](R10-comparison-rules-and-tolerances.md)
+- [R11 — Reconciliation Engine](R11-reconciliation-engine.md)
+- [R12 — Results Dashboard](R12-results-dashboard.md)
+- [R13 — Detailed Mismatch Analysis](R13-detailed-mismatch-analysis.md)
+- [R14 — Report Generation and Export](R14-report-generation-and-export.md)
+- [R15 — Configuration Persistence](R15-configuration-persistence.md)
+- [R16 — Performance and Scalability](R16-performance-and-scalability.md)
+- [R17 — Security and Data Privacy](R17-security-and-data-privacy.md)
+- [R18 — UI/UX Design](R18-ui-ux-design.md)
+
+## Consolidated audit status
+
+The requirements audit verified all 18 specifications and their traceability. The product owner approved the resolutions of H-01 through H-04. The baseline incorporates those four resolutions and corrects the stale wording identified by L-01. Decisions 21–23 record approved latest-result retention (M-04), explicit clearing during active operations (M-06), and explicit report metric states (L-02). M-05 and M-07 are addressed at design level. M-01 through M-03 remain deferred to their designated implementation stages. See the [resolved decisions](open-decisions.md#resolved-decisions) and the [remaining audit findings](open-decisions.md#open-audit-findings) for their designated resolution stages. Documentation audit completion leaves application implementation at Not Started and verification at Not Tested.
+
+## Individual specification structure
+
+1. Requirement ID and title
+2. Approval status
+3. Objective
+4. Scope
+5. Functional requirements
+6. Configuration and defaults
+7. Business rules
+8. Validation and error handling
+9. Examples and edge cases
+10. Acceptance criteria
+11. Dependencies
+12. Future enhancements
+13. Open technical decisions
+
+## Granular identifiers and traceability
+
+| Identifier pattern | Entry type |
+| --- | --- |
+| `RXX-FR-NNN` | Functional requirement |
+| `RXX-NFR-NNN` | Non-functional requirement |
+| `RXX-BR-NNN` | Business rule |
+| `RXX-AC-NNN` | Acceptance criterion |
+
+Assign each entry a stable, unique ID. For example, `R08-FR-001` identifies a functional requirement under R08. Write acceptance criteria with observable outcomes that can be tested, and reference the applicable requirement and business rule IDs. Expand the traceability matrix to these granular IDs as the individual specifications are documented.
+
+## Status terminology
+
+- **Approved product requirement** records a product-level commitment.
+- **Proposed implementation approach** records a candidate design for evaluation.
+- **Proposed performance target** records a candidate metric that requires validation before it can be treated as a product commitment.
+- **Open technical decision** records an unresolved question for technical design validation and implementation.
+- **Explicitly deferred capability** records functionality outside the initial release scope.
+
+Proposed approaches and unvalidated performance targets carry no product guarantees.

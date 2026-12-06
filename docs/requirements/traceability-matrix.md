@@ -1,0 +1,611 @@
+# Requirements traceability matrix
+
+All 18 requirements are approved at the product level and have individual specifications. A dash indicates a pending implementation or test reference. Granular entries follow the [documentation standard](README.md).
+
+| Requirement ID | Requirement title | Specification document | Requirement approval status | Documentation status | Implementation status | Implementation references | Test references | Verification status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| R01 | Data Source Selection | [R01 specification](R01-data-source-selection.md) | Approved | Documented | Not Started | — | — | Not Tested |
+| R02 | Data Ingestion and Parsing | [R02 specification](R02-data-ingestion-and-parsing.md) | Approved | Documented | Not Started | — | — | Not Tested |
+| R03 | Data Preview and Profiling | [R03 specification](R03-data-preview-and-profiling.md) | Approved | Documented | Not Started | — | — | Not Tested |
+| R04 | Comparison Modes | [R04 specification](R04-comparison-modes.md) | Approved | Documented | Not Started | — | — | Not Tested |
+| R05 | Schema Comparison | [R05 specification](R05-schema-comparison.md) | Approved | Documented | Not Started | — | — | Not Tested |
+| R06 | Column Mapping | [R06 specification](R06-column-mapping.md) | Approved | Documented | Not Started | — | — | Not Tested |
+| R07 | Key Selection and Validation | [R07 specification](R07-key-selection-and-validation.md) | Approved | Documented | Not Started | — | — | Not Tested |
+| R08 | Duplicate Handling | [R08 specification](R08-duplicate-handling.md) | Approved | Documented | Not Started | — | — | Not Tested |
+| R09 | Data Normalization | [R09 specification](R09-data-normalization.md) | Approved | Documented | Not Started | — | — | Not Tested |
+| R10 | Comparison Rules and Tolerances | [R10 specification](R10-comparison-rules-and-tolerances.md) | Approved | Documented | Not Started | — | — | Not Tested |
+| R11 | Reconciliation Engine | [R11 specification](R11-reconciliation-engine.md) | Approved | Documented | Not Started | — | — | Not Tested |
+| R12 | Results Dashboard | [R12 specification](R12-results-dashboard.md) | Approved | Documented | Not Started | — | — | Not Tested |
+| R13 | Detailed Mismatch Analysis | [R13 specification](R13-detailed-mismatch-analysis.md) | Approved | Documented | Not Started | — | — | Not Tested |
+| R14 | Report Generation and Export | [R14 specification](R14-report-generation-and-export.md) | Approved | Documented | Not Started | — | — | Not Tested |
+| R15 | Configuration Persistence | [R15 specification](R15-configuration-persistence.md) | Approved | Documented | Not Started | — | — | Not Tested |
+| R16 | Performance and Scalability | [R16 specification](R16-performance-and-scalability.md) | Approved | Documented | Not Started | — | — | Not Tested |
+| R17 | Security and Data Privacy | [R17 specification](R17-security-and-data-privacy.md) | Approved | Documented | Not Started | — | — | Not Tested |
+| R18 | UI/UX Design | [R18 specification](R18-ui-ux-design.md) | Approved | Documented | Not Started | — | — | Not Tested |
+
+## Granular traceability
+
+Each acceptance criterion links to the approved statement IDs it verifies. Implementation and test references are pending.
+
+### M-04 — Latest-result retention
+
+[Decision 21](open-decisions.md#resolved-decisions) is traced through existing statements and acceptance criteria. Implementation and test references remain pending.
+
+| Coverage | Approved statements | Acceptance criteria |
+| --- | --- | --- |
+| Input replacement and reparsing | R02-BR-005 | [R02-AC-014](R02-data-ingestion-and-parsing.md#acceptance-criteria) |
+| Provenance, new success and failed attempt | R11-FR-011, R11-BR-009 | [R11-AC-012](R11-reconciliation-engine.md#acceptance-criteria) |
+| Stale-result export | R14-BR-001 | [R14-AC-012](R14-report-generation-and-export.md#acceptance-criteria) |
+| Complete access, eviction and cleanup | R16-FR-007, R16-BR-005 | [R16-AC-007](R16-performance-and-scalability.md#acceptance-criteria) |
+| Stale-result UX and view-only preferences | R18-BR-003, R11-BR-009, R16-FR-007 | [R18-AC-010](R18-ui-ux-design.md#acceptance-criteria) |
+
+### M-06 and L-02 — Clearing and report metric status
+
+[Decisions 22 and 23](open-decisions.md#resolved-decisions) reuse existing requirement IDs. Implementation and runtime verification remain pending.
+
+| Coverage | Approved statements | Acceptance criteria |
+| --- | --- | --- |
+| Application guard, active ownership and cleanup | R16-FR-007, R16-BR-005, R17-BR-006 | [R16-AC-007](R16-performance-and-scalability.md#acceptance-criteria) · [R17-AC-009](R17-security-and-data-privacy.md#acceptance-criteria) |
+| UI availability, explanation and confirmation | R18-FR-013, R16-FR-007 | [R18-AC-010](R18-ui-ux-design.md#acceptance-criteria) |
+| Metric states, scope and presentation | R11-BR-007, R12-BR-008, R14-BR-004 | [R12-AC-009](R12-results-dashboard.md#acceptance-criteria) · [R14-AC-009](R14-report-generation-and-export.md#acceptance-criteria) |
+
+### R01 — [Data Source Selection](R01-data-source-selection.md)
+
+| Granular ID | Type | Summary | Verifies | Implementation references | Test references | Verification status |
+| --- | --- | --- | --- | --- | --- | --- |
+| R01-FR-001 | Functional requirement | Dataset selection | — | — | — | Not Tested |
+| R01-FR-002 | Functional requirement | Supported formats | — | — | — | Not Tested |
+| R01-FR-003 | Functional requirement | Format pairing | — | — | — | Not Tested |
+| R01-FR-004 | Functional requirement | Independent configuration | — | — | — | Not Tested |
+| R01-FR-005 | Functional requirement | Worksheet listing | — | — | — | Not Tested |
+| R01-FR-006 | Functional requirement | Worksheet selection | — | — | — | Not Tested |
+| R01-FR-007 | Functional requirement | Dataset replacement | — | — | — | Not Tested |
+| R01-FR-008 | Functional requirement | Unsupported format | — | — | — | Not Tested |
+| R01-FR-009 | Functional requirement | Invalid input | — | — | — | Not Tested |
+| R01-NFR-001 | Non-functional requirement | Input limits | — | — | — | Not Tested |
+| R01-BR-001 | Business rule | Explicit execution | — | — | — | Not Tested |
+| R01-BR-002 | Business rule | Replacement state | — | — | — | Not Tested |
+| R01-BR-003 | Business rule | Execution prerequisites | — | — | — | Not Tested |
+| R01-AC-001 | Acceptance criterion | Excel preparation | R01-FR-001, R01-FR-002, R01-FR-005, R01-FR-006 | — | — | Not Tested |
+| R01-AC-002 | Acceptance criterion | Delimited preparation | R01-FR-001, R01-FR-002, R01-FR-003, R01-FR-004 | — | — | Not Tested |
+| R01-AC-003 | Acceptance criterion | Cross-format preparation | R01-FR-002, R01-FR-003 | — | — | Not Tested |
+| R01-AC-004 | Acceptance criterion | Invalid and unsupported inputs | R01-FR-008, R01-FR-009 | — | — | Not Tested |
+| R01-AC-005 | Acceptance criterion | Execution gating | R01-BR-001, R01-BR-003 | — | — | Not Tested |
+| R01-AC-006 | Acceptance criterion | Replacement | R01-FR-007, R01-BR-002 | — | — | Not Tested |
+| R01-AC-007 | Acceptance criterion | Input-limit enforcement | R01-NFR-001 | — | — | Not Tested |
+
+### R02 — [Data Ingestion and Parsing](R02-data-ingestion-and-parsing.md)
+
+| Granular ID | Type | Summary | Verifies | Implementation references | Test references | Verification status |
+| --- | --- | --- | --- | --- | --- | --- |
+| R02-FR-001 | Functional requirement | Excel parsing settings | — | — | — | Not Tested |
+| R02-FR-002 | Functional requirement | Delimited parsing settings | — | — | — | Not Tested |
+| R02-FR-003 | Functional requirement | Delimiter review and override | — | — | — | Not Tested |
+| R02-FR-004 | Functional requirement | Quoted fields | — | — | — | Not Tested |
+| R02-FR-005 | Functional requirement | Independent parsing | — | — | — | Not Tested |
+| R02-FR-006 | Functional requirement | Generated names | — | — | — | Not Tested |
+| R02-FR-007 | Functional requirement | Ambiguous names | — | — | — | Not Tested |
+| R02-FR-008 | Functional requirement | Formula modes | — | — | — | Not Tested |
+| R02-FR-009 | Functional requirement | Record traceability | — | — | — | Not Tested |
+| R02-FR-010 | Functional requirement | Reparsing | — | — | — | Not Tested |
+| R02-FR-011 | Functional requirement | Parsing validation | — | — | — | Not Tested |
+| R02-FR-012 | Functional requirement | Missing formula cache reporting | — | — | — | Not Tested |
+| R02-FR-013 | Functional requirement | Malformed record diagnostics and retry | — | — | — | Not Tested |
+| R02-NFR-001 | Non-functional requirement | Header row usability | — | — | — | Not Tested |
+| R02-NFR-002 | Non-functional requirement | Resource and security validation | — | — | — | Not Tested |
+| R02-BR-001 | Business rule | Column boundaries and retention | — | — | — | Not Tested |
+| R02-BR-002 | Business rule | Original value fidelity | — | — | — | Not Tested |
+| R02-BR-003 | Business rule | Null and text distinctions | — | — | — | Not Tested |
+| R02-BR-004 | Business rule | Original data integrity | — | — | — | Not Tested |
+| R02-BR-005 | Business rule | Dependent state | — | — | — | Not Tested |
+| R02-BR-006 | Business rule | Passive workbook ingestion | — | — | — | Not Tested |
+| R02-BR-007 | Business rule | Lossless error handling | — | — | — | Not Tested |
+| R02-AC-001 | Acceptance criterion | Default Excel parsing | R02-FR-001 | — | — | Not Tested |
+| R02-AC-002 | Acceptance criterion | Default CSV and TSV parsing | R02-FR-002, R02-FR-003 | — | — | Not Tested |
+| R02-AC-003 | Acceptance criterion | Delimiter review and override | R02-FR-002, R02-FR-003 | — | — | Not Tested |
+| R02-AC-004 | Acceptance criterion | Independent parsing | R02-FR-005 | — | — | Not Tested |
+| R02-AC-005 | Acceptance criterion | Header positioning and headerless data | R02-FR-001, R02-FR-002, R02-FR-006, R02-NFR-001 | — | — | Not Tested |
+| R02-AC-006 | Acceptance criterion | Footer and empty row controls | R02-FR-001, R02-FR-002 | — | — | Not Tested |
+| R02-AC-007 | Acceptance criterion | Column retention and naming | R02-FR-006, R02-FR-007, R02-BR-001 | — | — | Not Tested |
+| R02-AC-008 | Acceptance criterion | Delimited value fidelity | R02-BR-002, R02-BR-003 | — | — | Not Tested |
+| R02-AC-009 | Acceptance criterion | Quoted field parsing | R02-FR-002, R02-FR-004, R02-BR-007 | — | — | Not Tested |
+| R02-AC-010 | Acceptance criterion | Invalid input handling | R02-FR-011, R02-BR-007 | — | — | Not Tested |
+| R02-AC-011 | Acceptance criterion | Formula modes | R02-FR-008, R02-BR-006 | — | — | Not Tested |
+| R02-AC-012 | Acceptance criterion | Missing cache | R02-FR-012 | — | — | Not Tested |
+| R02-AC-013 | Acceptance criterion | Original record lineage | R02-FR-009, R02-BR-004 | — | — | Not Tested |
+| R02-AC-014 | Acceptance criterion | Configuration changes | R02-FR-005, R02-FR-010, R02-BR-004, R02-BR-005 | — | — | Not Tested |
+| R02-AC-015 | Acceptance criterion | Limit violations | R02-NFR-002 | — | — | Not Tested |
+| R02-AC-016 | Acceptance criterion | Malformed record diagnostics and retry | R02-FR-013, R02-BR-007 | — | — | Not Tested |
+
+### R03 — [Data Preview and Profiling](R03-data-preview-and-profiling.md)
+
+| Granular ID | Type | Summary | Verifies | Implementation references | Test references | Verification status |
+| --- | --- | --- | --- | --- | --- | --- |
+| R03-FR-001 | Functional requirement | Automatic basic profiling | — | — | — | Not Tested |
+| R03-FR-002 | Functional requirement | Configurable preview | — | — | — | Not Tested |
+| R03-FR-003 | Functional requirement | On-demand detailed profiling | — | — | — | Not Tested |
+| R03-FR-004 | Functional requirement | Detailed statistics | — | — | — | Not Tested |
+| R03-FR-005 | Functional requirement | Statistics presentation | — | — | — | Not Tested |
+| R03-FR-006 | Functional requirement | Profiling prerequisites and failure | — | — | — | Not Tested |
+| R03-NFR-001 | Non-functional requirement | Resource-aware profiling | — | — | — | Not Tested |
+| R03-BR-001 | Business rule | Preview order | — | — | — | Not Tested |
+| R03-BR-002 | Business rule | Preview and execution independence | — | — | — | Not Tested |
+| R03-BR-003 | Business rule | Statistics population | — | — | — | Not Tested |
+| R03-BR-004 | Business rule | Original record integrity | — | — | — | Not Tested |
+| R03-BR-005 | Business rule | Informational type inference | — | — | — | Not Tested |
+| R03-BR-006 | Business rule | Profiling invalidation | — | — | — | Not Tested |
+| R03-AC-001 | Acceptance criterion | Automatic basic profiles | R03-FR-001 | — | — | Not Tested |
+| R03-AC-002 | Acceptance criterion | Independent previews | R03-FR-001, R03-FR-002, R03-BR-001 | — | — | Not Tested |
+| R03-AC-003 | Acceptance criterion | Preview effect on processing | R03-FR-002, R03-BR-002, R03-BR-003, R03-BR-004 | — | — | Not Tested |
+| R03-AC-004 | Acceptance criterion | On-demand profiling | R03-FR-001, R03-FR-003 | — | — | Not Tested |
+| R03-AC-005 | Acceptance criterion | Null, distinct, and sample statistics | R03-FR-004, R03-FR-005, R03-BR-003 | — | — | Not Tested |
+| R03-AC-006 | Acceptance criterion | Exact duplicate statistics | R03-FR-004, R03-FR-005, R03-BR-003 | — | — | Not Tested |
+| R03-AC-007 | Acceptance criterion | Type-appropriate statistics | R03-FR-004, R03-FR-005 | — | — | Not Tested |
+| R03-AC-008 | Acceptance criterion | Informational inference and preservation | R03-FR-004, R03-BR-004, R03-BR-005 | — | — | Not Tested |
+| R03-AC-009 | Acceptance criterion | Parsing changes | R03-BR-003, R03-BR-006 | — | — | Not Tested |
+| R03-AC-010 | Acceptance criterion | Failure handling | R03-FR-006, R03-BR-004 | — | — | Not Tested |
+| R03-AC-011 | Acceptance criterion | Profiling resource limits | R03-NFR-001, R03-FR-006 | — | — | Not Tested |
+
+### R04 — [Comparison Modes](R04-comparison-modes.md)
+
+| Granular ID | Type | Summary | Verifies | Implementation references | Test references | Verification status |
+| --- | --- | --- | --- | --- | --- | --- |
+| R04-FR-001 | Functional requirement | Mode selection | — | — | — | Not Tested |
+| R04-FR-002 | Functional requirement | Key-based pairing and results | — | — | — | Not Tested |
+| R04-FR-003 | Functional requirement | Positional pairing and results | — | — | — | Not Tested |
+| R04-FR-004 | Functional requirement | Positional alignment warning | — | — | — | Not Tested |
+| R04-FR-005 | Functional requirement | Keyless occurrence matching | — | — | — | Not Tested |
+| R04-FR-006 | Functional requirement | Mode validation | — | — | — | Not Tested |
+| R04-BR-001 | Business rule | Exact reconciliation keys | — | — | — | Not Tested |
+| R04-BR-002 | Business rule | Positional duplicates and lineage | — | — | — | Not Tested |
+| R04-BR-003 | Business rule | Multiset, attribution, and surplus | — | — | — | Not Tested |
+| R04-BR-004 | Business rule | Keyless rule restrictions | — | — | — | Not Tested |
+| R04-BR-005 | Business rule | Mode changes | — | — | — | Not Tested |
+| R04-AC-001 | Acceptance criterion | Key-based outcomes and order | R04-FR-001, R04-FR-002, R04-BR-001 | — | — | Not Tested |
+| R04-AC-002 | Acceptance criterion | Exact key matching | R04-FR-002, R04-BR-001, R07-BR-003, R11-BR-003 | — | — | Not Tested |
+| R04-AC-003 | Acceptance criterion | Positional pairing and excess records | R04-FR-001, R04-FR-003, R11-FR-005 | — | — | Not Tested |
+| R04-AC-004 | Acceptance criterion | Positional warning and lineage | R04-FR-003, R04-FR-004, R04-BR-002 | — | — | Not Tested |
+| R04-AC-005 | Acceptance criterion | Keyless multiset | R04-FR-001, R04-FR-005, R04-BR-003, R04-BR-004, R11-FR-006, R11-BR-003, R11-BR-006 | — | — | Not Tested |
+| R04-AC-006 | Acceptance criterion | Net keyless surplus | R04-FR-005, R04-BR-003 | — | — | Not Tested |
+| R04-AC-007 | Acceptance criterion | Mode validation and readiness | R04-FR-001, R04-BR-001, R04-BR-004, R04-BR-005, R04-FR-006 | — | — | Not Tested |
+
+### R05 — [Schema Comparison](R05-schema-comparison.md)
+
+| Granular ID | Type | Summary | Verifies | Implementation references | Test references | Verification status |
+| --- | --- | --- | --- | --- | --- | --- |
+| R05-FR-001 | Functional requirement | Structural comparison | — | — | — | Not Tested |
+| R05-FR-002 | Functional requirement | Column name matching | — | — | — | Not Tested |
+| R05-FR-003 | Functional requirement | Schema policies | — | — | — | Not Tested |
+| R05-FR-004 | Functional requirement | Revalidation | — | — | — | Not Tested |
+| R05-BR-001 | Business rule | Informational differences | — | — | — | Not Tested |
+| R05-BR-002 | Business rule | Strict exclusions and type compatibility | — | — | — | Not Tested |
+| R05-BR-003 | Business rule | Flexible policy | — | — | — | Not Tested |
+| R05-AC-001 | Acceptance criterion | Schema report | R05-FR-001 | — | — | Not Tested |
+| R05-AC-002 | Acceptance criterion | Case policy and ambiguity | R05-FR-001, R05-FR-002, R05-FR-004 | — | — | Not Tested |
+| R05-AC-003 | Acceptance criterion | Order and Strict type compatibility | R05-FR-001, R05-BR-001, R05-BR-002, R11-BR-002 | — | — | Not Tested |
+| R05-AC-004 | Acceptance criterion | Strict exclusions, mapping, and blocking | R05-FR-001, R05-FR-003, R05-FR-004, R05-BR-002 | — | — | Not Tested |
+| R05-AC-005 | Acceptance criterion | Flexible mapping and warnings | R05-FR-003, R05-BR-003 | — | — | Not Tested |
+| R05-AC-006 | Acceptance criterion | Invalidation and empty comparison scope | R05-FR-004, R05-BR-002, R05-BR-003 | — | — | Not Tested |
+
+### R06 — [Column Mapping](R06-column-mapping.md)
+
+| Granular ID | Type | Summary | Verifies | Implementation references | Test references | Verification status |
+| --- | --- | --- | --- | --- | --- | --- |
+| R06-FR-001 | Functional requirement | Automatic suggestions | — | — | — | Not Tested |
+| R06-FR-002 | Functional requirement | Manual mapping | — | — | — | Not Tested |
+| R06-FR-003 | Functional requirement | Explicit exclusions and column roles | — | — | — | Not Tested |
+| R06-FR-004 | Functional requirement | Type information and warnings | — | — | — | Not Tested |
+| R06-FR-005 | Functional requirement | Mapping validation and revalidation | — | — | — | Not Tested |
+| R06-BR-001 | Business rule | One-to-one mapping | — | — | — | Not Tested |
+| R06-BR-002 | Business rule | Excluded column visibility | — | — | — | Not Tested |
+| R06-BR-003 | Business rule | Explicit conversion | — | — | — | Not Tested |
+| R06-BR-004 | Business rule | User mapping preservation | — | — | — | Not Tested |
+| R06-BR-005 | Business rule | Independent key and comparison roles | — | — | — | Not Tested |
+| R06-AC-001 | Acceptance criterion | Automatic suggestions | R06-FR-001 | — | — | Not Tested |
+| R06-AC-002 | Acceptance criterion | Manual mapping lifecycle | R06-FR-002 | — | — | Not Tested |
+| R06-AC-003 | Acceptance criterion | Nonunique and invalid pairs | R06-FR-005, R06-BR-001 | — | — | Not Tested |
+| R06-AC-004 | Acceptance criterion | Exclusion visibility and key roles | R06-FR-003, R06-BR-002, R06-BR-005 | — | — | Not Tested |
+| R06-AC-005 | Acceptance criterion | Type warnings and conversion | R06-FR-004, R06-BR-003 | — | — | Not Tested |
+| R06-AC-006 | Acceptance criterion | Revalidation and comparison readiness | R06-FR-005, R06-BR-004, R06-BR-005 | — | — | Not Tested |
+
+### R07 — [Key Selection and Validation](R07-key-selection-and-validation.md)
+
+| Granular ID | Type | Summary | Verifies | Implementation references | Test references | Verification status |
+| --- | --- | --- | --- | --- | --- | --- |
+| R07-FR-001 | Functional requirement | Key selection and lineage | — | — | — | Not Tested |
+| R07-FR-002 | Functional requirement | Key recommendations | — | — | — | Not Tested |
+| R07-FR-003 | Functional requirement | Key validation and statistics | — | — | — | Not Tested |
+| R07-FR-004 | Functional requirement | Post-processing validation | — | — | — | Not Tested |
+| R07-FR-005 | Functional requirement | Invalid key reporting | — | — | — | Not Tested |
+| R07-BR-001 | Business rule | Key requirements by mode | — | — | — | Not Tested |
+| R07-BR-002 | Business rule | Recommendation approval | — | — | — | Not Tested |
+| R07-BR-003 | Business rule | Composite nulls | — | — | — | Not Tested |
+| R07-BR-004 | Business rule | Exact normalized equality | — | — | — | Not Tested |
+| R07-BR-005 | Business rule | Strict invalid keys | — | — | — | Not Tested |
+| R07-BR-006 | Business rule | Exclude and report invalid keys | — | — | — | Not Tested |
+| R07-AC-001 | Acceptance criterion | Single, composite, and excluded keys | R07-FR-001, R07-FR-003, R07-BR-004 | — | — | Not Tested |
+| R07-AC-002 | Acceptance criterion | Recommendations | R07-FR-002, R07-BR-002 | — | — | Not Tested |
+| R07-AC-003 | Acceptance criterion | Key statistics | R07-FR-003, R07-BR-003 | — | — | Not Tested |
+| R07-AC-004 | Acceptance criterion | Composite nulls and policies | R07-FR-003, R07-FR-005, R07-BR-003, R07-BR-005, R07-BR-006, R11-BR-006 | — | — | Not Tested |
+| R07-AC-005 | Acceptance criterion | Collisions and duplicate handling | R07-FR-004, R07-BR-004 | — | — | Not Tested |
+| R07-AC-006 | Acceptance criterion | Mode and tolerance restrictions | R07-FR-001, R07-BR-001, R07-BR-004 | — | — | Not Tested |
+
+### R08 — [Duplicate Handling](R08-duplicate-handling.md)
+
+| Granular ID | Type | Summary | Verifies | Implementation references | Test references | Verification status |
+| --- | --- | --- | --- | --- | --- | --- |
+| R08-FR-001 | Functional requirement | Duplicate detection | — | — | — | Not Tested |
+| R08-FR-002 | Functional requirement | Deduplication configuration | — | — | — | Not Tested |
+| R08-FR-003 | Functional requirement | Independent deduplication preview | — | — | — | Not Tested |
+| R08-FR-004 | Functional requirement | Deduplication strategies | — | — | — | Not Tested |
+| R08-FR-005 | Functional requirement | Ordering ties | — | — | — | Not Tested |
+| R08-FR-006 | Functional requirement | Deduplication audit | — | — | — | Not Tested |
+| R08-FR-007 | Functional requirement | Residual duplicate policies | — | — | — | Not Tested |
+| R08-FR-008 | Functional requirement | Duplicate exclusions | — | — | — | Not Tested |
+| R08-BR-001 | Business rule | Working records and original lineage | — | — | — | Not Tested |
+| R08-BR-002 | Business rule | Duplicate basis | — | — | — | Not Tested |
+| R08-BR-003 | Business rule | Validation before removal | — | — | — | Not Tested |
+| R08-BR-004 | Business rule | Unresolved ties | — | — | — | Not Tested |
+| R08-BR-005 | Business rule | Strict residual duplicates | — | — | — | Not Tested |
+| R08-BR-006 | Business rule | Exact identical-first and residual matching | — | — | — | Not Tested |
+| R08-BR-007 | Business rule | Mode applicability | — | — | — | Not Tested |
+| R08-AC-001 | Acceptance criterion | Duplicate detection and counts | R08-FR-001 | — | — | Not Tested |
+| R08-AC-002 | Acceptance criterion | Independent opt-in and preview | R08-FR-002, R08-FR-003, R08-BR-001 | — | — | Not Tested |
+| R08-AC-003 | Acceptance criterion | Deduplication basis and ingested order | R08-FR-002, R08-FR-004, R08-BR-002 | — | — | Not Tested |
+| R08-AC-004 | Acceptance criterion | Order, direction, and nulls | R08-FR-004 | — | — | Not Tested |
+| R08-AC-005 | Acceptance criterion | Tie policies | R08-FR-005, R08-BR-004 | — | — | Not Tested |
+| R08-AC-006 | Acceptance criterion | Invalid deduplication inputs | R08-BR-003, R11-FR-003 | — | — | Not Tested |
+| R08-AC-007 | Acceptance criterion | Audit completeness and preservation | R08-FR-006, R08-BR-001 | — | — | Not Tested |
+| R08-AC-008 | Acceptance criterion | Strict and cross-dataset exclusion | R08-FR-007, R08-FR-008, R08-BR-005 | — | — | Not Tested |
+| R08-AC-009 | Acceptance criterion | Exact identical-first and residuals | R08-FR-007, R08-BR-006, R10-BR-004 | — | — | Not Tested |
+| R08-AC-010 | Acceptance criterion | Mode behaviour | R08-FR-002, R08-BR-007 | — | — | Not Tested |
+
+### R09 — [Data Normalization](R09-data-normalization.md)
+
+| Granular ID | Type | Summary | Verifies | Implementation references | Test references | Verification status |
+| --- | --- | --- | --- | --- | --- | --- |
+| R09-FR-001 | Functional requirement | Normalization settings | — | — | — | Not Tested |
+| R09-FR-002 | Functional requirement | String operations | — | — | — | Not Tested |
+| R09-FR-003 | Functional requirement | Numeric conversions | — | — | — | Not Tested |
+| R09-FR-004 | Functional requirement | Temporal conversions | — | — | — | Not Tested |
+| R09-FR-005 | Functional requirement | Null representations | — | — | — | Not Tested |
+| R09-FR-006 | Functional requirement | Boolean conversion | — | — | — | Not Tested |
+| R09-FR-007 | Functional requirement | Conversion failure policy and retry | — | — | — | Not Tested |
+| R09-FR-008 | Functional requirement | Normalization traceability | — | — | — | Not Tested |
+| R09-FR-009 | Functional requirement | Key revalidation | — | — | — | Not Tested |
+| R09-NFR-001 | Non-functional requirement | Determinism | — | — | — | Not Tested |
+| R09-BR-001 | Business rule | Working values only | — | — | — | Not Tested |
+| R09-BR-002 | Business rule | Explicit normalization | — | — | — | Not Tested |
+| R09-BR-003 | Business rule | Ambiguous date input | — | — | — | Not Tested |
+| R09-BR-004 | Business rule | Strict conversion failures | — | — | — | Not Tested |
+| R09-BR-005 | Business rule | Reported conversion failures | — | — | — | Not Tested |
+| R09-AC-001 | Acceptance criterion | String operations and opt-in | R09-FR-002, R09-BR-001, R09-BR-002 | — | — | Not Tested |
+| R09-AC-002 | Acceptance criterion | Overrides, validation, and determinism | R09-FR-001, R09-NFR-001 | — | — | Not Tested |
+| R09-AC-003 | Acceptance criterion | Numeric formats | R09-FR-003, R09-BR-002 | — | — | Not Tested |
+| R09-AC-004 | Acceptance criterion | Temporal formats and ambiguity | R09-FR-004, R09-BR-003 | — | — | Not Tested |
+| R09-AC-005 | Acceptance criterion | Null representation control | R09-FR-005, R09-BR-001, R09-BR-002 | — | — | Not Tested |
+| R09-AC-006 | Acceptance criterion | Explicit Boolean conversion | R09-FR-006, R09-BR-002 | — | — | Not Tested |
+| R09-AC-007 | Acceptance criterion | Default Strict failures and retry | R09-FR-007, R09-BR-001, R09-BR-004 | — | — | Not Tested |
+| R09-AC-008 | Acceptance criterion | Report and continue | R09-FR-007, R09-FR-008, R09-BR-001, R09-BR-005, R11-BR-003 | — | — | Not Tested |
+| R09-AC-009 | Acceptance criterion | Traceability, key collisions, and comparison stages | R09-FR-008, R09-FR-009, R09-BR-001, R09-BR-002, R08-BR-006 | — | — | Not Tested |
+
+### R10 — [Comparison Rules and Tolerances](R10-comparison-rules-and-tolerances.md)
+
+| Granular ID | Type | Summary | Verifies | Implementation references | Test references | Verification status |
+| --- | --- | --- | --- | --- | --- | --- |
+| R10-FR-001 | Functional requirement | Comparison configuration | — | — | — | Not Tested |
+| R10-FR-002 | Functional requirement | Absolute tolerance | — | — | — | Not Tested |
+| R10-FR-003 | Functional requirement | Relative tolerance | — | — | — | Not Tested |
+| R10-FR-004 | Functional requirement | Combined tolerances | — | — | — | Not Tested |
+| R10-FR-005 | Functional requirement | Decimal rounding | — | — | — | Not Tested |
+| R10-FR-006 | Functional requirement | Temporal tolerance | — | — | — | Not Tested |
+| R10-FR-007 | Functional requirement | Null comparison settings | — | — | — | Not Tested |
+| R10-FR-008 | Functional requirement | Cell-level outcomes | — | — | — | Not Tested |
+| R10-FR-009 | Functional requirement | Rule explanations | — | — | — | Not Tested |
+| R10-BR-001 | Business rule | Original and normalized values | — | — | — | Not Tested |
+| R10-BR-002 | Business rule | Relative denominator and zero | — | — | — | Not Tested |
+| R10-BR-003 | Business rule | Nulls and errors | — | — | — | Not Tested |
+| R10-BR-004 | Business rule | Keys, comparison scope, and paired values | — | — | — | Not Tested |
+| R10-BR-005 | Business rule | Keyless restrictions | — | — | — | Not Tested |
+| R10-BR-006 | Business rule | Incompatible rules | — | — | — | Not Tested |
+| R10-AC-001 | Acceptance criterion | Exact and normalized outcomes | R10-FR-008, R10-BR-001 | — | — | Not Tested |
+| R10-AC-002 | Acceptance criterion | Absolute tolerance boundary | R10-FR-002, R10-FR-008 | — | — | Not Tested |
+| R10-AC-003 | Acceptance criterion | Relative boundary and sign | R10-FR-003, R10-BR-002 | — | — | Not Tested |
+| R10-AC-004 | Acceptance criterion | Zero denominator | R10-FR-003, R10-BR-002 | — | — | Not Tested |
+| R10-AC-005 | Acceptance criterion | Combined policies | R10-FR-002, R10-FR-003, R10-FR-004 | — | — | Not Tested |
+| R10-AC-006 | Acceptance criterion | Decimal rounding | R10-FR-005, R10-FR-008, R10-BR-001 | — | — | Not Tested |
+| R10-AC-007 | Acceptance criterion | Temporal tolerance | R10-FR-006, R10-BR-006 | — | — | Not Tested |
+| R10-AC-008 | Acceptance criterion | Null and conversion outcomes | R10-FR-007, R10-FR-008, R10-BR-003, R10-BR-005 | — | — | Not Tested |
+| R10-AC-009 | Acceptance criterion | Mode restrictions and comparison stages | R10-FR-001, R10-FR-005, R10-BR-004, R10-BR-005, R10-BR-006 | — | — | Not Tested |
+| R10-AC-010 | Acceptance criterion | Overrides and explanations | R10-FR-001, R10-FR-009, R10-BR-001 | — | — | Not Tested |
+
+### R11 — [Reconciliation Engine](R11-reconciliation-engine.md)
+
+| Granular ID | Type | Summary | Verifies | Implementation references | Test references | Verification status |
+| --- | --- | --- | --- | --- | --- | --- |
+| R11-FR-001 | Functional requirement | Configuration validation and snapshot | — | — | — | Not Tested |
+| R11-FR-002 | Functional requirement | Conversion processing | — | — | — | Not Tested |
+| R11-FR-003 | Functional requirement | Deduplication and key processing | — | — | — | Not Tested |
+| R11-FR-004 | Functional requirement | Key-based matching | — | — | — | Not Tested |
+| R11-FR-005 | Functional requirement | Row-position matching | — | — | — | Not Tested |
+| R11-FR-006 | Functional requirement | Keyless occurrence matching | — | — | — | Not Tested |
+| R11-FR-007 | Functional requirement | Cell outcomes and explanations | — | — | — | Not Tested |
+| R11-FR-008 | Functional requirement | Record classifications | — | — | — | Not Tested |
+| R11-FR-009 | Functional requirement | Reconciliation metrics | — | — | — | Not Tested |
+| R11-FR-010 | Functional requirement | Execution status | — | — | — | Not Tested |
+| R11-FR-011 | Functional requirement | Authoritative execution result | — | — | — | Not Tested |
+| R11-NFR-001 | Non-functional requirement | Determinism | — | — | — | Not Tested |
+| R11-NFR-002 | Non-functional requirement | Presentation independence | — | — | — | Not Tested |
+| R11-BR-001 | Business rule | Working data and original lineage | — | — | — | Not Tested |
+| R11-BR-002 | Business rule | Stage dependencies and validation gates | — | — | — | Not Tested |
+| R11-BR-003 | Business rule | Conversion handling by column role | — | — | — | Not Tested |
+| R11-BR-004 | Business rule | Matching safety and mode rules | — | — | — | Not Tested |
+| R11-BR-005 | Business rule | Paired classification precedence | — | — | — | Not Tested |
+| R11-BR-006 | Business rule | Stage-based primary outcome and eligibility | — | — | — | Not Tested |
+| R11-BR-007 | Business rule | Metric calculations and applicability | — | — | — | Not Tested |
+| R11-BR-008 | Business rule | Status and severity independence | — | — | — | Not Tested |
+| R11-BR-009 | Business rule | One result across consumers | — | — | — | Not Tested |
+| R11-AC-001 | Acceptance criterion | Configuration gate and snapshot | R11-FR-001, R11-BR-008 | — | — | Not Tested |
+| R11-AC-002 | Acceptance criterion | Processing sequence and Strict schema gate | R11-FR-003, R11-BR-002, R05-BR-002 | — | — | Not Tested |
+| R11-AC-003 | Acceptance criterion | Conversion policies | R11-FR-002, R11-BR-003, R11-BR-008 | — | — | Not Tested |
+| R11-AC-004 | Acceptance criterion | Deduplication and key policies | R11-FR-003, R11-BR-001, R11-BR-002, R11-BR-004 | — | — | Not Tested |
+| R11-AC-005 | Acceptance criterion | Key matching and identical-first | R11-FR-004, R11-NFR-001, R11-BR-004 | — | — | Not Tested |
+| R11-AC-006 | Acceptance criterion | Positional pairing | R11-FR-005, R11-BR-001 | — | — | Not Tested |
+| R11-AC-007 | Acceptance criterion | Keyless matching and equality | R11-FR-006, R11-NFR-001, R11-BR-004, R11-BR-007 | — | — | Not Tested |
+| R11-AC-008 | Acceptance criterion | Cell and paired outcomes | R11-FR-007, R11-FR-008, R11-BR-005, R10-BR-003 | — | — | Not Tested |
+| R11-AC-009 | Acceptance criterion | Primary accounting | R11-FR-008, R11-BR-001, R11-BR-006 | — | — | Not Tested |
+| R11-AC-010 | Acceptance criterion | Metric arithmetic and mode applicability | R11-FR-009, R11-BR-006, R11-BR-007 | — | — | Not Tested |
+| R11-AC-011 | Acceptance criterion | Statuses and independent verdict | R11-FR-010, R11-BR-008 | — | — | Not Tested |
+| R11-AC-012 | Acceptance criterion | Result contract and independent consumers | R11-FR-011, R11-NFR-002, R11-BR-009 | — | — | Not Tested |
+
+### R12 — [Results Dashboard](R12-results-dashboard.md)
+
+| Granular ID | Type | Summary | Verifies | Implementation references | Test references | Verification status |
+| --- | --- | --- | --- | --- | --- | --- |
+| R12-FR-001 | Functional requirement | Dashboard sections | — | — | — | Not Tested |
+| R12-FR-002 | Functional requirement | Execution overview | — | — | — | Not Tested |
+| R12-FR-003 | Functional requirement | Reconciliation summary | — | — | — | Not Tested |
+| R12-FR-004 | Functional requirement | Record outcome visualizations | — | — | — | Not Tested |
+| R12-FR-005 | Functional requirement | Schema comparison summary | — | — | — | Not Tested |
+| R12-FR-006 | Functional requirement | Column statistics | — | — | — | Not Tested |
+| R12-FR-007 | Functional requirement | Data quality and preprocessing summary | — | — | — | Not Tested |
+| R12-FR-008 | Functional requirement | Acceptance configuration | — | — | — | Not Tested |
+| R12-FR-009 | Functional requirement | Investigation navigation | — | — | — | Not Tested |
+| R12-BR-001 | Business rule | Outcome chart counting | — | — | — | Not Tested |
+| R12-BR-002 | Business rule | Column denominators and scope | — | — | — | Not Tested |
+| R12-BR-003 | Business rule | Informational acceptance | — | — | — | Not Tested |
+| R12-BR-004 | Business rule | Strict acceptance | — | — | — | Not Tested |
+| R12-BR-005 | Business rule | Threshold acceptance | — | — | — | Not Tested |
+| R12-BR-006 | Business rule | Acceptance verdict and execution status | — | — | — | Not Tested |
+| R12-BR-007 | Business rule | Mode applicability | — | — | — | Not Tested |
+| R12-BR-008 | Business rule | Authoritative metrics | — | — | — | Not Tested |
+| R12-AC-001 | Acceptance criterion | Six sections and overview | R12-FR-001, R12-FR-002 | — | — | Not Tested |
+| R12-AC-002 | Acceptance criterion | Authoritative summary | R12-FR-003, R12-BR-008, R11-BR-007 | — | — | Not Tested |
+| R12-AC-003 | Acceptance criterion | Outcome chart and accountability | R12-FR-004, R12-BR-001 | — | — | Not Tested |
+| R12-AC-004 | Acceptance criterion | Schema detail | R12-FR-005 | — | — | Not Tested |
+| R12-AC-005 | Acceptance criterion | Column statistics and denominator | R12-FR-006, R12-BR-002 | — | — | Not Tested |
+| R12-AC-006 | Acceptance criterion | Preprocessing totals | R12-FR-007, R12-BR-005 | — | — | Not Tested |
+| R12-AC-007 | Acceptance criterion | Informational and Strict acceptance | R12-FR-008, R12-BR-003, R12-BR-004, R12-BR-006, R11-BR-008 | — | — | Not Tested |
+| R12-AC-008 | Acceptance criterion | Threshold criteria | R12-FR-008, R12-BR-005, R12-BR-006 | — | — | Not Tested |
+| R12-AC-009 | Acceptance criterion | Mode-aware sections and criteria | R12-FR-001, R12-BR-005, R12-BR-007 | — | — | Not Tested |
+| R12-AC-010 | Acceptance criterion | Drill-down and filters | R12-FR-009, R12-BR-008 | — | — | Not Tested |
+
+### R13 — [Detailed Mismatch Analysis](R13-detailed-mismatch-analysis.md)
+
+| Granular ID | Type | Summary | Verifies | Implementation references | Test references | Verification status |
+| --- | --- | --- | --- | --- | --- | --- |
+| R13-FR-001 | Functional requirement | Investigation categories | — | — | — | Not Tested |
+| R13-FR-002 | Functional requirement | Record-centric comparison | — | — | — | Not Tested |
+| R13-FR-003 | Functional requirement | Column-centric comparison | — | — | — | Not Tested |
+| R13-FR-004 | Functional requirement | Side-only records | — | — | — | Not Tested |
+| R13-FR-005 | Functional requirement | Invalid key details | — | — | — | Not Tested |
+| R13-FR-006 | Functional requirement | Duplicate group details | — | — | — | Not Tested |
+| R13-FR-007 | Functional requirement | Conversion error details | — | — | — | Not Tested |
+| R13-FR-008 | Functional requirement | Deduplication audit view | — | — | — | Not Tested |
+| R13-FR-009 | Functional requirement | Original record traceability | — | — | — | Not Tested |
+| R13-FR-010 | Functional requirement | Filters, search, and sort | — | — | — | Not Tested |
+| R13-FR-011 | Functional requirement | Pagination | — | — | — | Not Tested |
+| R13-FR-012 | Functional requirement | Keyless occurrence groups | — | — | — | Not Tested |
+| R13-BR-001 | Business rule | Numeric difference formulas | — | — | — | Not Tested |
+| R13-BR-002 | Business rule | Temporal and categorical differences | — | — | — | Not Tested |
+| R13-BR-003 | Business rule | Original references | — | — | — | Not Tested |
+| R13-BR-004 | Business rule | Complete-result navigation | — | — | — | Not Tested |
+| R13-BR-005 | Business rule | Mode restrictions | — | — | — | Not Tested |
+| R13-BR-006 | Business rule | Read-only deterministic explanations | — | — | — | Not Tested |
+| R13-AC-001 | Acceptance criterion | Categories and defaults | R13-FR-001, R13-BR-005 | — | — | Not Tested |
+| R13-AC-002 | Acceptance criterion | Paired record inspection | R13-FR-002, R13-BR-006 | — | — | Not Tested |
+| R13-AC-003 | Acceptance criterion | Column view and calculations | R13-FR-003, R13-BR-001, R13-BR-002 | — | — | Not Tested |
+| R13-AC-004 | Acceptance criterion | Side-only records | R13-FR-004 | — | — | Not Tested |
+| R13-AC-005 | Acceptance criterion | Invalid key and duplicate details | R13-FR-005, R13-FR-006 | — | — | Not Tested |
+| R13-AC-006 | Acceptance criterion | Conversion and deduplication audits | R13-FR-007, R13-FR-008 | — | — | Not Tested |
+| R13-AC-007 | Acceptance criterion | Original traceability | R13-FR-009, R13-BR-003, R14-BR-003 | — | — | Not Tested |
+| R13-AC-008 | Acceptance criterion | Navigation over full result | R13-FR-010, R13-FR-011, R13-BR-004, R13-BR-005 | — | — | Not Tested |
+| R13-AC-009 | Acceptance criterion | Mode-specific inspection | R13-FR-012, R13-BR-005 | — | — | Not Tested |
+| R13-AC-010 | Acceptance criterion | Pagination limits and immutability | R13-FR-011, R13-BR-004, R13-BR-006 | — | — | Not Tested |
+
+### R14 — [Report Generation and Export](R14-report-generation-and-export.md)
+
+| Granular ID | Type | Summary | Verifies | Implementation references | Test references | Verification status |
+| --- | --- | --- | --- | --- | --- | --- |
+| R14-FR-001 | Functional requirement | Formats and report types | — | — | — | Not Tested |
+| R14-FR-002 | Functional requirement | Summary content | — | — | — | Not Tested |
+| R14-FR-003 | Functional requirement | Detailed content | — | — | — | Not Tested |
+| R14-FR-004 | Functional requirement | Discrepancy content | — | — | — | Not Tested |
+| R14-FR-005 | Functional requirement | Custom content and scope | — | — | — | Not Tested |
+| R14-FR-006 | Functional requirement | Wide and long data | — | — | — | Not Tested |
+| R14-FR-007 | Functional requirement | Excel worksheets | — | — | — | Not Tested |
+| R14-FR-008 | Functional requirement | Excel usability and capacity | — | — | — | Not Tested |
+| R14-FR-009 | Functional requirement | CSV packages and manifest | — | — | — | Not Tested |
+| R14-FR-010 | Functional requirement | JSON output | — | — | — | Not Tested |
+| R14-FR-011 | Functional requirement | PDF summary | — | — | — | Not Tested |
+| R14-FR-012 | Functional requirement | Offline HTML | — | — | — | Not Tested |
+| R14-FR-013 | Functional requirement | Report metadata | — | — | — | Not Tested |
+| R14-FR-014 | Functional requirement | On-demand lifecycle | — | — | — | Not Tested |
+| R14-NFR-001 | Non-functional requirement | Resource and session controls | — | — | — | Not Tested |
+| R14-NFR-002 | Non-functional requirement | Export security and privacy | — | — | — | Not Tested |
+| R14-BR-001 | Business rule | Result and scope immutability | — | — | — | Not Tested |
+| R14-BR-002 | Business rule | Discrepancy labels | — | — | — | Not Tested |
+| R14-BR-003 | Business rule | Mandatory detailed traceability | — | — | — | Not Tested |
+| R14-BR-004 | Business rule | Mode-aware content | — | — | — | Not Tested |
+| R14-BR-005 | Business rule | Completeness and failures | — | — | — | Not Tested |
+| R14-AC-001 | Acceptance criterion | Available formats and summary | R14-FR-001, R14-FR-002 | — | — | Not Tested |
+| R14-AC-002 | Acceptance criterion | Complete and discrepancy exports | R14-FR-003, R14-FR-004, R14-BR-002 | — | — | Not Tested |
+| R14-AC-003 | Acceptance criterion | Custom selection and mandatory traceability | R14-FR-005, R14-BR-003 | — | — | Not Tested |
+| R14-AC-004 | Acceptance criterion | Filtered scope across pages | R14-FR-005, R14-BR-001, R14-BR-003, R13-FR-009 | — | — | Not Tested |
+| R14-AC-005 | Acceptance criterion | Wide and long representations | R14-FR-006, R14-FR-010, R14-BR-003 | — | — | Not Tested |
+| R14-AC-006 | Acceptance criterion | Dynamic protected Excel | R14-FR-007, R14-FR-008, R14-BR-004 | — | — | Not Tested |
+| R14-AC-007 | Acceptance criterion | Excel limits | R14-FR-008, R14-NFR-001, R14-BR-005 | — | — | Not Tested |
+| R14-AC-008 | Acceptance criterion | CSV files and ZIP manifest | R14-FR-009, R14-NFR-002 | — | — | Not Tested |
+| R14-AC-009 | Acceptance criterion | JSON structure, metric status and scope | R14-FR-010, R11-BR-007, R14-BR-004 | — | — | Not Tested |
+| R14-AC-010 | Acceptance criterion | PDF scope | R14-FR-011 | — | — | Not Tested |
+| R14-AC-011 | Acceptance criterion | Offline and escaped HTML | R14-FR-012, R14-NFR-001, R14-NFR-002, R14-BR-005 | — | — | Not Tested |
+| R14-AC-012 | Acceptance criterion | Metadata and time | R14-FR-013, R14-FR-014, R14-NFR-002, R14-BR-001 | — | — | Not Tested |
+| R14-AC-013 | Acceptance criterion | Export lifecycle and failure | R14-FR-014, R14-NFR-001, R14-BR-005 | — | — | Not Tested |
+| R14-AC-014 | Acceptance criterion | Mode applicability | R14-FR-003, R14-BR-003, R14-BR-004, R11-FR-006 | — | — | Not Tested |
+
+### R15 — [Configuration Persistence](R15-configuration-persistence.md)
+
+| Granular ID | Type | Summary | Verifies | Implementation references | Test references | Verification status |
+| --- | --- | --- | --- | --- | --- | --- |
+| R15-FR-001 | Functional requirement | Portable JSON files | — | — | — | Not Tested |
+| R15-FR-002 | Functional requirement | Ingestion and preparation settings | — | — | — | Not Tested |
+| R15-FR-003 | Functional requirement | Comparison, schema, and key settings | — | — | — | Not Tested |
+| R15-FR-004 | Functional requirement | Deduplication, normalization, and rules | — | — | — | Not Tested |
+| R15-FR-005 | Functional requirement | Acceptance and presentation preferences | — | — | — | Not Tested |
+| R15-FR-006 | Functional requirement | Configuration-first workflow | — | — | — | Not Tested |
+| R15-FR-007 | Functional requirement | Dataset-first workflow | — | — | — | Not Tested |
+| R15-FR-008 | Functional requirement | Compatibility statuses and validation stages | — | — | — | Not Tested |
+| R15-FR-009 | Functional requirement | Import review and editing | — | — | — | Not Tested |
+| R15-FR-010 | Functional requirement | Version metadata and migration | — | — | — | Not Tested |
+| R15-FR-011 | Functional requirement | Draft files | — | — | — | Not Tested |
+| R15-NFR-001 | Non-functional requirement | Declarative import security | — | — | — | Not Tested |
+| R15-BR-001 | Business rule | Configuration data boundary | — | — | — | Not Tested |
+| R15-BR-002 | Business rule | Confirmed complete replacement | — | — | — | Not Tested |
+| R15-BR-003 | Business rule | Missing required inputs | — | — | — | Not Tested |
+| R15-BR-004 | Business rule | Schema compatibility | — | — | — | Not Tested |
+| R15-BR-005 | Business rule | Dataset instance changes | — | — | — | Not Tested |
+| R15-BR-006 | Business rule | Execution eligibility | — | — | — | Not Tested |
+| R15-BR-007 | Business rule | Configuration lifetime | — | — | — | Not Tested |
+| R15-AC-001 | Acceptance criterion | JSON round trip | R15-FR-001, R15-FR-002, R15-FR-003, R15-FR-004, R15-FR-005, R15-FR-009 | — | — | Not Tested |
+| R15-AC-002 | Acceptance criterion | Portable file contents | R15-FR-001, R15-BR-001 | — | — | Not Tested |
+| R15-AC-003 | Acceptance criterion | Both import workflows | R15-FR-006, R15-FR-007, R15-BR-006 | — | — | Not Tested |
+| R15-AC-004 | Acceptance criterion | Compatibility and field gaps | R15-FR-008, R15-BR-003, R15-BR-006, R11-BR-002 | — | — | Not Tested |
+| R15-AC-005 | Acceptance criterion | Schema policy and reuse | R15-FR-008, R15-BR-004, R15-BR-005 | — | — | Not Tested |
+| R15-AC-006 | Acceptance criterion | Replacement and editing | R15-FR-009, R15-BR-002 | — | — | Not Tested |
+| R15-AC-007 | Acceptance criterion | Version and unsupported settings | R15-FR-010, R15-BR-006 | — | — | Not Tested |
+| R15-AC-008 | Acceptance criterion | Draft and revalidation | R15-FR-011, R15-BR-006 | — | — | Not Tested |
+| R15-AC-009 | Acceptance criterion | Session and immutable snapshot | R15-BR-007 | — | — | Not Tested |
+| R15-AC-010 | Acceptance criterion | Untrusted configurations | R15-NFR-001 | — | — | Not Tested |
+
+### R16 — [Performance and Scalability](R16-performance-and-scalability.md)
+
+| Granular ID | Type | Summary | Verifies | Implementation references | Test references | Verification status |
+| --- | --- | --- | --- | --- | --- | --- |
+| R16-FR-001 | Functional requirement | Resource checks | — | — | — | Not Tested |
+| R16-FR-002 | Functional requirement | Efficient logical result | — | — | — | Not Tested |
+| R16-FR-003 | Functional requirement | Lazy processing | — | — | — | Not Tested |
+| R16-FR-004 | Functional requirement | Full-result navigation | — | — | — | Not Tested |
+| R16-FR-005 | Functional requirement | Execution progress | — | — | — | Not Tested |
+| R16-FR-006 | Functional requirement | Session concurrency | — | — | — | Not Tested |
+| R16-FR-007 | Functional requirement | Cleanup and session clearing | — | — | — | Not Tested |
+| R16-FR-008 | Functional requirement | Timeout and safe cancellation | — | — | — | Not Tested |
+| R16-FR-009 | Functional requirement | Efficient report generation | — | — | — | Not Tested |
+| R16-FR-010 | Functional requirement | Reproducible benchmarks | — | — | — | Not Tested |
+| R16-FR-011 | Functional requirement | Benchmark measurements | — | — | — | Not Tested |
+| R16-NFR-001 | Non-functional requirement | Processing approach | — | — | — | Not Tested |
+| R16-NFR-002 | Non-functional requirement | Workload scope | — | — | — | Not Tested |
+| R16-BR-001 | Business rule | Correctness across data boundaries | — | — | — | Not Tested |
+| R16-BR-002 | Business rule | Combined limits and completeness | — | — | — | Not Tested |
+| R16-BR-003 | Business rule | Explicit reconciliation execution | — | — | — | Not Tested |
+| R16-BR-004 | Business rule | Acceptance state separation | — | — | — | Not Tested |
+| R16-BR-005 | Business rule | Active resource protection | — | — | — | Not Tested |
+| R16-BR-006 | Business rule | Failure integrity | — | — | — | Not Tested |
+| R16-BR-007 | Business rule | Evidence for claims | — | — | — | Not Tested |
+| R16-AC-001 | Acceptance criterion | Workload scope and classification | R16-NFR-002, R16-BR-007 | — | — | Not Tested |
+| R16-AC-002 | Acceptance criterion | Stage checks and combined limits | R16-FR-001, R16-BR-002 | — | — | Not Tested |
+| R16-AC-003 | Acceptance criterion | Working storage and deterministic matching | R16-FR-002, R16-NFR-001, R16-BR-001 | — | — | Not Tested |
+| R16-AC-004 | Acceptance criterion | Lazy processing and explicit reruns | R16-FR-003, R16-BR-001, R16-BR-003 | — | — | Not Tested |
+| R16-AC-005 | Acceptance criterion | Pagination and scope | R16-FR-004, R16-BR-001, R16-BR-002 | — | — | Not Tested |
+| R16-AC-006 | Acceptance criterion | Progress and concurrency | R16-FR-005, R16-FR-006, R16-BR-005 | — | — | Not Tested |
+| R16-AC-007 | Acceptance criterion | Cleanup and protection | R16-FR-007, R16-BR-005 | — | — | Not Tested |
+| R16-AC-008 | Acceptance criterion | Timeout, failure and cancellation | R16-FR-008, R16-BR-006 | — | — | Not Tested |
+| R16-AC-009 | Acceptance criterion | Export resource behavior | R16-FR-009, R16-BR-002, R16-BR-003 | — | — | Not Tested |
+| R16-AC-010 | Acceptance criterion | Benchmark reproducibility | R16-FR-010, R16-FR-011, R16-BR-007 | — | — | Not Tested |
+| R16-AC-011 | Acceptance criterion | Acceptance state separation | R16-BR-004 | — | — | Not Tested |
+
+### R17 — [Security and Data Privacy](R17-security-and-data-privacy.md)
+
+| Granular ID | Type | Summary | Verifies | Implementation references | Test references | Verification status |
+| --- | --- | --- | --- | --- | --- | --- |
+| R17-FR-001 | Functional requirement | Access modes | — | — | — | Not Tested |
+| R17-FR-002 | Functional requirement | Privacy communication | — | — | — | Not Tested |
+| R17-FR-003 | Functional requirement | Upload validation | — | — | — | Not Tested |
+| R17-FR-004 | Functional requirement | Safe workbook handling | — | — | — | Not Tested |
+| R17-FR-005 | Functional requirement | Formula cache handling | — | — | — | Not Tested |
+| R17-FR-006 | Functional requirement | Safe Excel and CSV exports | — | — | — | Not Tested |
+| R17-FR-007 | Functional requirement | Safe HTML, PDF and JSON exports | — | — | — | Not Tested |
+| R17-FR-008 | Functional requirement | Configuration validation | — | — | — | Not Tested |
+| R17-FR-009 | Functional requirement | Session expiration and clearing | — | — | — | Not Tested |
+| R17-FR-010 | Functional requirement | Operational diagnostics | — | — | — | Not Tested |
+| R17-NFR-001 | Non-functional requirement | Hosted transport | — | — | — | Not Tested |
+| R17-NFR-002 | Non-functional requirement | Session isolation | — | — | — | Not Tested |
+| R17-NFR-003 | Non-functional requirement | Resource abuse controls | — | — | — | Not Tested |
+| R17-NFR-004 | Non-functional requirement | Secure development | — | — | — | Not Tested |
+| R17-BR-001 | Business rule | Session-scoped lifecycle | — | — | — | Not Tested |
+| R17-BR-002 | Business rule | Accurate privacy claims | — | — | — | Not Tested |
+| R17-BR-003 | Business rule | Upload containment | — | — | — | Not Tested |
+| R17-BR-004 | Business rule | Sensitive logging controls | — | — | — | Not Tested |
+| R17-BR-005 | Business rule | External service independence | — | — | — | Not Tested |
+| R17-BR-006 | Business rule | Protect active operations | — | — | — | Not Tested |
+| R17-BR-007 | Business rule | Authoritative export integrity | — | — | — | Not Tested |
+| R17-AC-001 | Acceptance criterion | Access, HTTPS and notice | R17-FR-001, R17-FR-002, R17-NFR-001, R17-BR-002 | — | — | Not Tested |
+| R17-AC-002 | Acceptance criterion | Upload validation and containment | R17-FR-003, R17-BR-003, R17-FR-010 | — | — | Not Tested |
+| R17-AC-003 | Acceptance criterion | Workbook isolation and formula caches | R17-FR-004, R17-FR-005, R17-NFR-003 | — | — | Not Tested |
+| R17-AC-004 | Acceptance criterion | Safe spreadsheet exports | R17-FR-006, R17-BR-007 | — | — | Not Tested |
+| R17-AC-005 | Acceptance criterion | Safe offline and structured exports | R17-FR-007, R17-BR-007 | — | — | Not Tested |
+| R17-AC-006 | Acceptance criterion | Declarative configuration import | R17-FR-008 | — | — | Not Tested |
+| R17-AC-007 | Acceptance criterion | Isolation and busy capacity | R17-NFR-002, R17-NFR-003 | — | — | Not Tested |
+| R17-AC-008 | Acceptance criterion | Logs, diagnostics and external services | R17-FR-010, R17-BR-004, R17-BR-005 | — | — | Not Tested |
+| R17-AC-009 | Acceptance criterion | Session cleanup and active operations | R17-FR-009, R17-BR-001, R17-BR-006 | — | — | Not Tested |
+| R17-AC-010 | Acceptance criterion | Release security evidence | R17-NFR-004 | — | — | Not Tested |
+
+### R18 — [UI/UX Design](R18-ui-ux-design.md)
+
+| Granular ID | Type | Summary | Verifies | Implementation references | Test references | Verification status |
+| --- | --- | --- | --- | --- | --- | --- |
+| R18-FR-001 | Functional requirement | Home and sample data | — | — | — | Not Tested |
+| R18-FR-002 | Functional requirement | Data Sources step | — | — | — | Not Tested |
+| R18-FR-003 | Functional requirement | Comparison Setup step | — | — | — | Not Tested |
+| R18-FR-004 | Functional requirement | Rules step | — | — | — | Not Tested |
+| R18-FR-005 | Functional requirement | Review and Validation step | — | — | — | Not Tested |
+| R18-FR-006 | Functional requirement | Execute Reconciliation step | — | — | — | Not Tested |
+| R18-FR-007 | Functional requirement | Workflow navigation | — | — | — | Not Tested |
+| R18-FR-008 | Functional requirement | Configuration management | — | — | — | Not Tested |
+| R18-FR-009 | Functional requirement | Independent result navigation | — | — | — | Not Tested |
+| R18-FR-010 | Functional requirement | Results dashboard | — | — | — | Not Tested |
+| R18-FR-011 | Functional requirement | Detailed investigation | — | — | — | Not Tested |
+| R18-FR-012 | Functional requirement | Reports and exports | — | — | — | Not Tested |
+| R18-FR-013 | Functional requirement | Workflow reset and reuse | — | — | — | Not Tested |
+| R18-FR-014 | Functional requirement | Help and documentation links | — | — | — | Not Tested |
+| R18-FR-015 | Functional requirement | Empty, warning and error states | — | — | — | Not Tested |
+| R18-NFR-001 | Non-functional requirement | Progressive disclosure | — | — | — | Not Tested |
+| R18-NFR-002 | Non-functional requirement | Responsive layout | — | — | — | Not Tested |
+| R18-NFR-003 | Non-functional requirement | Accessible presentation | — | — | — | Not Tested |
+| R18-NFR-004 | Non-functional requirement | Streamlit compatibility | — | — | — | Not Tested |
+| R18-NFR-005 | Non-functional requirement | Visual design and themes | — | — | — | Not Tested |
+| R18-BR-001 | Business rule | Approved defaults and explicit choices | — | — | — | Not Tested |
+| R18-BR-002 | Business rule | Validation gate | — | — | — | Not Tested |
+| R18-BR-003 | Business rule | Result validity and separate state | — | — | — | Not Tested |
+| R18-BR-004 | Business rule | Synthetic examples and privacy guidance | — | — | — | Not Tested |
+| R18-AC-001 | Acceptance criterion | Home and quick workflow | R18-FR-001, R18-FR-002, R18-FR-003, R18-FR-004, R18-FR-005, R18-FR-006, R18-NFR-001, R18-BR-001, R18-BR-004 | — | — | Not Tested |
+| R18-AC-002 | Acceptance criterion | Data Sources defaults | R18-FR-002, R18-BR-001, R18-NFR-002 | — | — | Not Tested |
+| R18-AC-003 | Acceptance criterion | Mode-aware Comparison and Rules | R18-FR-003, R18-FR-004, R18-BR-001 | — | — | Not Tested |
+| R18-AC-004 | Acceptance criterion | Review, gates, and progress | R18-FR-005, R18-FR-006, R18-BR-002, R11-BR-002 | — | — | Not Tested |
+| R18-AC-005 | Acceptance criterion | Backtracking and revalidation | R18-FR-007, R18-BR-002 | — | — | Not Tested |
+| R18-AC-006 | Acceptance criterion | Configuration workflow | R18-FR-008 | — | — | Not Tested |
+| R18-AC-007 | Acceptance criterion | Result navigation and dashboard | R18-FR-009, R18-FR-010 | — | — | Not Tested |
+| R18-AC-008 | Acceptance criterion | Investigation tools | R18-FR-011, R18-NFR-003 | — | — | Not Tested |
+| R18-AC-009 | Acceptance criterion | Report controls | R18-FR-012 | — | — | Not Tested |
+| R18-AC-010 | Acceptance criterion | Stale results, reset and reuse | R18-FR-013, R18-BR-003, R11-BR-009, R16-FR-007 | — | — | Not Tested |
+| R18-AC-011 | Acceptance criterion | Layout, accessibility, and framework | R18-NFR-002, R18-NFR-003, R18-NFR-004, R18-NFR-005 | — | — | Not Tested |
+| R18-AC-012 | Acceptance criterion | Privacy, help and failure states | R18-FR-014, R18-FR-015, R18-BR-004 | — | — | Not Tested |
