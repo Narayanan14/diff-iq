@@ -1,0 +1,82 @@
+# Implementation readiness
+
+**Batch 5 is ready for product owner review.** Approved Batches 1–4 define one modular Python application with a headless reconciliation core, source-independent adapters, authoritative results, session ownership, and cross-cutting operating controls. Batch 5 records those decisions and checks the design against the approved requirements. [Architecture index](README.md) · [ADR index](adr/README.md) · [Architecture traceability](requirements-architecture-traceability.md)
+
+## Readiness assessment
+
+| Area | Assessment |
+| --- | --- |
+| Engineering foundation and scaffolding | Design inputs are ready for owner review. After approval, start with repository guidance and the smallest foundation that supports the first feature. |
+| Feature implementation | The planned first feature is **R01 Data Source Selection**. Any R02 ingestion behavior exercised by R01 integration remains subject to M-02. Other features can proceed within their validated dependencies and applicable decision gates. |
+| Runtime validation | Pending for dependency compatibility, correctness, security, resource lifetime, capacity and hosting. |
+| Product release | Readiness has not been established. Runtime, acceptance and environment evidence is still required. |
+
+This assessment preserves the full initial release scope and its 18 requirements. The baseline contains 471 granular specifications and 23 approved product decisions. Logical coverage is established for all 18 requirements, with pending decisions recorded against the owning components. The requirements baseline remains at its existing implementation and verification statuses. [Canonical traceability](../requirements/traceability-matrix.md) · [Approved product decisions](../requirements/open-decisions.md#resolved-decisions)
+
+## Final architecture audit
+
+### Method and scope
+
+Compared the complete committed requirements and architecture baseline with the consolidated ADRs and requirement-by-requirement ownership mapping. For each specification group, followed functional, non-functional and business-rule obligations to the component that enforces them and the associated acceptance criteria or planned verification path. Checked that all granular identifiers remain unique and represented in the canonical matrix. For contracts crossing layers, followed inputs, outputs, references, failures and status through the consumer boundaries. Reviewed the approved examples using independent count and operand arithmetic. Inspected Mermaid nodes, edges, sequence and source dependency direction statically. Diagram rendering and application execution were outside this audit.
+
+| Audit area | Documentation finding and evidence |
+| --- | --- |
+| Product scope and approval | All requirements and approved decisions are preserved. The architecture retains Excel and delimited inputs, three strategies, one result per execution, five export formats and local and public deployment design. Persistent result history, separate backend, remote processing and distributed infrastructure are outside the initial boundary. [Product overview](../requirements/product-overview.md) · [Deferred scope](../requirements/future-enhancements.md) |
+| Architectural boundaries | Presentation drives service commands. Application services orchestrate the core and adapters. The headless core imports no Streamlit or concrete I/O dependencies. Polars is the sole primary dataframe engine. Adapters bind source-specific parsing to the dataset contract. Result queries and exporters read authoritative outcomes. [Source-code dependencies](system-architecture.md#source-code-dependency-direction) · [Data contracts](data-model-and-contracts.md#dataset-and-lineage) |
+| Reconciliation correctness | H-01 keeps known blockers preliminary and checks data-dependent failures before matching. Schema and mapping validation govern explicit conversions; deduplication ordering and final key validation precede applicable policies. Keyed, positional and keyless strategies have distinct identity and eligibility contracts. H-02 links each original to one primary disposition with overlapping diagnostics. H-03 preserves exact-first keyless contributors and multiplicity. H-04 uses unrounded normalized operands when testing tolerance or deriving differences. Acceptance is independently evaluated over stored evidence. [Pipeline and strategy design](reconciliation-engine-design.md#processing-pipeline) · [Classification](reconciliation-engine-design.md#classification-and-eligibility) |
+| Configuration, session and result | Defaults, global settings and applicable column overrides precede mandatory compatibility constraints. Portable JSON and effective run snapshots are separate. Review independent statuses and invalidation against M-04 complete stale provenance and M-06 clearing rejection. Application admission, publication, whole-result eviction, failure handling and automation of cleanup retain distinct roles. [Compatibility and invalidation](configuration-design.md#compatibility-and-execution-gates) · [Session ownership](session-and-state-management.md#session-context-and-ownership) · [Result provenance](result-and-metrics-design.md#result-provenance-and-retention) |
+| Export and UI | Mode/scope matrix preserves five formats, PDF summary-only and authorized use of original values and required references. Explicit machine-readable metric states follow L-02, with retained source operands for explanations and safe output transformation only. Reviewed five steps, independent result views, stale-result messaging and M-05 controls. [Export scope](export-architecture.md#mode-format-and-scope-applicability) · [Guided workflow](ui-ux-architecture.md#guided-workflow) |
+| Cross-cutting design | Reviewed threat, admission, lifecycle, test and deployment plans at their enforcing boundaries. Checks trace to requirement IDs. Local support and candidate hosted behavior preserve the same deployable boundary. CI, hosting, benchmarks and runtime safety are future verification work. [Security verification](security-and-privacy-design.md#control-verification-matrix) · [Workload strategy](performance-and-scalability-design.md#benchmark-strategy) · [Testing](testing-strategy.md#reconciliation-correctness-and-independent-fixtures) · [Deployment readiness](deployment-architecture.md#operational-readiness) |
+
+### Worked consistency checks
+
+| Existing example | Independent check |
+| --- | --- |
+| [Paired worked reconciliation](../requirements/R11-reconciliation-engine.md#worked-reconciliation) | 9,000 exact plus 300 rule-based pairs produce 9,300 matches. The 9,500 compared pairs and 540 side-only units give 10,040 overall units and 92.63% overall agreement. The eligible totals plus the applicable preprocessing removals and exclusions recover 10,000 and 9,800 originals. |
+| [Overlapping conversion errors](../requirements/R11-reconciliation-engine.md#stage-based-outcomes-with-overlapping-conversion-errors) | Two exact pairs plus a retained error pair make three compared pairs. Adding one source-only record gives four overall units and 50% agreement. The invalid key remains excluded and both secondary errors add zero primary records. |
+| [Exact-first keyless attribution](../requirements/R11-reconciliation-engine.md#exact-first-keyless-occurrence-attribution) | The apple group yields one exact and one rule-based match with one source surplus. Banana adds a rule-based match. With Orange and Grapes as the other surpluses, the three matches and three side-only occurrences give 50% agreement and no paired metrics. |
+| [Independent rounding and tolerance](../requirements/R10-comparison-rules-and-tolerances.md#independent-rounding-and-absolute-tolerance) | The unrounded difference between 100.004 and 100.013 is 0.009. With different rounded values, the 0.009 threshold matches and 0.005 fails. The third approved row retains its rounded outcome. This checks approved example arithmetic while the physical rounding convention remains open. |
+| [Empty comparison population](../requirements/R11-reconciliation-engine.md#empty-comparison-population) | Zero overall units leave the in-scope overall agreement undefined and prevent Strict acceptance from passing. Mode-inapplicable metrics remain distinct. |
+
+### Findings and corrections
+
+Two Low findings were corrected. The audit identified no new Critical, High or Medium finding. The inherited decision gates and technical risks below still apply.
+
+| Finding | Severity | Affected design and requirement | Description and implementation impact | Resolution and stage | Owner approval |
+| --- | --- | --- | --- | --- | --- |
+| ARCH-AUD-01 | Low | Session and state management, R11-FR-001 and R18-FR-006 | The interaction sequence referred to pinned prerequisites before the attempt acquired its input versions. A reader could re-use checks made against a replaced input. | Corrected in Batch 5. The diagram checks known blockers first, then verifies applicability after claiming the attempt and pinning inputs and settings. | No product change |
+| ARCH-AUD-02 | Low | Reconciliation engine design, R07-FR-002–003 and R07-AC-002–003 | Setup displayed key suggestions but the core contract did not explicitly name the owner of advisory recommendations and statistics. | Corrected in Batch 5. Core key analysis produces read-only two-sided evidence through the validation service. Selection remains explicit. Algorithm and statistics populations stay open. | No product change |
+
+## Mandatory implementation gates
+
+| Finding | Gate | Required decision or evidence |
+| --- | --- | --- |
+| M-02 | **Before R02 ingestion implementation** | Obtain owner resolution of zero-record/header-only inputs and downstream treatment of missing formula caches. Confirm reliable detection with fixtures. Keep original Excel value/display and delimited record-locator work visible. |
+| M-03 | **Before configuration implementation** | Obtain owner resolution of missing expected worksheet, changed format and inactive mode settings on import. Define acceptance fixtures before allowing those policies to alter settings or inputs. |
+| M-01 | **Before metrics and configurable acceptance implementation** | Obtain owner resolution of column conversion-error denominators and undefined, omitted or inapplicable criteria. Establish independently calculated oracles for the approved combinations. |
+| M-04, M-06, L-02 | Approved and incorporated into logical design | Verify latest complete result retention and provenance, both explicit-clear boundaries and active ownership, and format-specific encoding of explicit metric states. |
+| M-05, M-07 | Addressed in design | Verify control discoverability and accessibility. Exercise schema inference without the profiling screen and the authoritative metrics-to-acceptance handoff. |
+
+The [decision log](../requirements/open-decisions.md) also tracks open settings and technical details such as the rounding convention, thresholds and case-specific rules. Where an implementation choice changes approved outputs or user-visible behavior, bring it to the product owner before fixing the contract in code.
+
+## Recommended implementation dependency order
+
+1. After owner review, begin with repository guidance and minimal engineering foundation. Verify locked Python 3.12 dependencies and establish module boundaries, synthetic fixture conventions and planned quality checks as implementation starts.
+2. Implement **R01 Data Source Selection** first. Start with input selection, independent settings, worksheet selection flow and valid transitions. Keep the dataset management and adapter seams explicit. Resolve M-02 before implementing R02 ingestion, including the R01 integration path that depends on successful ingestion.
+3. Establish versioned dataset lineage and schema/profile evidence before the setup and reconciliation pipeline. Use schema, mapping, key and duplicate prerequisites to sequence mode and preparation work. Apply M-03 before building configuration persistence and compatibility behavior.
+4. Assemble canonical outcomes and result publication, applying M-01 before metrics and configurable acceptance. Make dashboard, investigation and export consume result-scoped data. Integrate secure and resource-aware adapters and the remaining UI surfaces without changing release scope.
+5. Accumulate executed requirement and lifecycle evidence as features land. Run the release gates on the actual candidate before claiming hosted or local release readiness.
+
+This order describes dependency edges and a recommended entry point. The approved requirements remain the implementation scope.
+
+## Technical risks and runtime validation
+
+| Responsibility | Validation requirement |
+| --- | --- |
+| Core and result model | Select decimal representation, precision and rounding with approved semantics. Validate type conversions, signature collision behavior, stable order and key statistics, outcome encoding and independent acceptance. Compare pinned input references with result-owned evidence for completeness and peak memory. |
+| Application and resource management | Validate admission estimates, concurrent sessions, stale publication and eviction, enforceable time limits, optional cooperative cancellation and abandonment cleanup. Provisional limits and target timings require measurement. |
+| Ingestion and configuration adapters | Validate approved parsing behavior, workbook controls, metadata fidelity, safe configuration schema/migrations and limits after applicable decisions. |
+| Export and presentation | Verify deterministic full scopes and mandatory provenance, format-specific explicit metric encoding and safety transformations. Validate selection, investigation, keyboard and responsive controls in the supported runtime. |
+| Engineering quality and deployment | Check locked dependency and framework compatibility, CI gate effectiveness, reproducible workload results, HTTPS and effective privacy settings, provider capacity and rollback on the candidate revision. Treat Community Cloud as proposed until its controls and workload feasibility are demonstrated. |
+
+[Security control verification](security-and-privacy-design.md#control-verification-matrix) · [Provisional resource targets](performance-and-scalability-design.md#workload-scope-and-provisional-targets) · [Test traceability](testing-strategy.md#requirement-to-test-traceability) · [Operational readiness](deployment-architecture.md#operational-readiness)

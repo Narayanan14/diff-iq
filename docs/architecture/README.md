@@ -1,6 +1,6 @@
 # DiffIQ architecture
 
-Approved Batches 1 and 2 establish the layered modular monolith, technology baseline and logical core design for a single Python deployable. Batch 3 specifies the application and presentation design and incorporates approved latest-result retention. Batch 4 defines cross-cutting security, performance, testing and deployment architecture. Package structure remains a logical target. Public hosting remains a proposal pending validation.
+Approved Batches 1 and 2 establish the layered modular monolith, technology baseline and logical core design for a single Python deployable. Batch 3 specifies the application and presentation design and incorporates approved latest-result retention. Batch 4 defines cross-cutting security, performance, testing and deployment architecture. Batch 5 consolidates approved decisions, traceability and implementation readiness. Package structure remains a logical target. Public hosting remains a proposal pending validation.
 
 ## Approved requirements baseline
 
@@ -21,27 +21,19 @@ The consolidated audit cleared the baseline for architecture. It contains 18 hig
 | 3 (approved) | [Session and state management](session-and-state-management.md) | Session ownership, independent statuses, retention and clearing options |
 | 3 (approved) | [Export architecture](export-architecture.md) | Result-scoped export, traceability and format and mode applicability |
 | 3 (approved) | [UI and UX architecture](ui-ux-architecture.md) | Guided workflow, independent result views, stale results and control placement |
-| 4 | [Security and privacy design](security-and-privacy-design.md) | Threat boundaries, control responsibilities and verification mapping |
-| 4 | [Performance and scalability design](performance-and-scalability-design.md) | Resource admission, columnar processing, provisional limits and benchmark plan |
-| 4 | [Testing strategy](testing-strategy.md) | Requirements traceability, correctness invariants, fixtures and quality gates |
-| 4 | [Deployment architecture](deployment-architecture.md) | Local and proposed hosted topology, delivery workflow and readiness gates |
+| 4 (approved) | [Security and privacy design](security-and-privacy-design.md) | Threat boundaries, control responsibilities and verification mapping |
+| 4 (approved) | [Performance and scalability design](performance-and-scalability-design.md) | Resource admission, columnar processing, provisional limits and benchmark plan |
+| 4 (approved) | [Testing strategy](testing-strategy.md) | Requirements traceability, correctness invariants, fixtures and quality gates |
+| 4 (approved) | [Deployment architecture](deployment-architecture.md) | Local and proposed hosted topology, delivery workflow and readiness gates |
+| 5 | [Architecture decision records](adr/README.md) | Ten records of approved logical decisions, trade-offs and implementation validation |
+| 5 | [Requirements-to-architecture traceability](requirements-architecture-traceability.md) | Logical ownership and verification paths for all 18 requirements |
+| 5 | [Implementation readiness](implementation-readiness.md) | Final audit, findings and corrections, mandatory gates and development entry point |
 
-Batch 4 documentation is complete and ready for product owner review.
+Batch 5 is ready for product owner review. Its audit found two Low documentation issues, both corrected. No new Critical, High or Medium finding was identified. [Audit findings](implementation-readiness.md#findings-and-corrections)
 
 ## Planned subsequent work
 
-Batch 5 begins after product owner review and approval. The following work remains staged by dependency and audit resolution stage.
-
-| Stage | Planned work |
-| --- | --- |
-| Physical processing and result design | Validate compact outcome and diagnostic encodings, execution identifiers, signature representation, decimal representation, precision and rounding, occurrence handling and preparation reuse. Resolve M-01 before implementing metrics and configurable acceptance. Validate ownership transfer, safe eviction and the backing representation for the approved M-04 policy. |
-| Ingestion and configuration design | Validate parsing semantics, workbook safety, metadata capture and compatibility. Resolve M-02 and M-03 before their respective implementations. |
-| Export, session, resource, and UI design | Specify export schemas and applicability, session lifecycle and active clearing, deployment validation and benchmark workloads, and detailed interactions. Validate L-02 format encodings, M-06 active clearing guards, and M-05 control placement during implementation. |
-| Subsequent decision records | Record architectural decisions after review and approval in the relevant design stage. |
-
-Candidate physical implementations include version-pinned references or result-owned columnar evidence, guarded publication and release, and explicit metric states in structured exports. Validate race handling, session cleanup, memory thresholds, eviction notices, artifact completeness, and accessible control discovery before release. Product decisions 22 and 23 fix the logical policies. Validate clearing races, terminal-state release and explicit metric status encodings during implementation. [Session retention and clearing](session-and-state-management.md) · [Metric states](export-architecture.md#undefined-metrics-and-l-02) · [Control placement](ui-ux-architecture.md#advanced-control-discoverability--m-05)
-
-See the [technical decision log](../requirements/open-decisions.md) for remaining questions and [future enhancements](../requirements/future-enhancements.md) for deferred release capabilities.
+After product owner approval, begin with repository guidance and engineering foundation. R01 Data Source Selection is the planned first feature. M-02 gates R02 ingestion, M-03 gates configuration implementation, and M-01 gates metrics and configurable acceptance. The readiness assessment distinguishes approved logical design from unresolved product decisions and the technical evidence required for release. [Mandatory implementation gates](implementation-readiness.md#mandatory-implementation-gates) · [Technical validation](implementation-readiness.md#technical-risks-and-runtime-validation)
 
 ## Deferred audit findings
 

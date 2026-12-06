@@ -97,7 +97,7 @@ diff-iq/
 | `sample_data/` | Synthetic examples for product exploration. |
 | `docs/requirements/` | Approved requirements, decision log and traceability. |
 | `docs/architecture/` | Architecture and technical design documentation. |
-| `docs/architecture/adr/` | Planned location for approved decision records in subsequent design work. |
+| `docs/architecture/adr/` | [Approved logical decision records](adr/README.md) with open physical validation and revisit conditions. |
 | `.agents/skills/` and `AGENTS.md` | Future repo-specific agent guidance where needed. |
 | `.github/workflows/` | GitHub Actions verification and automation definitions when introduced. |
 | `.streamlit/` | Streamlit runtime and presentation settings appropriate for source control. |

@@ -64,8 +64,9 @@ sequenceDiagram
   DS->>VS: Invalidate and validate changed evidence
   DS->>SM: Update active versions and result freshness
   UI->>RS: Explicit run
-  RS->>VS: Check pinned prerequisites
-  RS->>SM: Claim run and pin inputs
+  RS->>VS: Check known preliminary blockers
+  RS->>SM: Claim run and pin inputs and settings
+  RS->>VS: Confirm checks apply to the pinned attempt
   RS->>RS: Invoke core preparation and pipeline
   RS->>SM: Publish complete result or record attempt failure
   UI->>QS: Read selected completed result

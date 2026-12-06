@@ -51,6 +51,8 @@ A strategy receives the prepared source and target candidates, original lineage 
 
 ### Key-based strategy
 
+Core key analysis supplies read-only recommendation and validation evidence through the application validation service. Evaluate valid mapped candidates on both sides for uniqueness, nulls, duplicates, compatibility and suitable composites. The UI presents recommendations for explicit user selection. Report applicable key statistics and diagnostics, keeping counting populations and the recommendation algorithm open for technical design. [R07-FR-002–003 and R07-AC-002–003](../requirements/R07-key-selection-and-validation.md)
+
 - Match normalized single or composite keys by exact equality. Any null component makes a composite key invalid. Under Report and continue, an original with any failed key component is excluded as a conversion error. Use full outer matching semantics for valid unique keys and emit eligible source-only and target-only records.
 - After applicable deduplication and revalidation, Strict residual-duplicate handling blocks on duplicates. Exclude and report excludes every occurrence of a key duplicated on either side, including an opposite-side singleton. Preserve group membership and primary exclusion evidence. Ordinary comparison exclusions leave valid selected key roles intact.
 - Match identical records first uses exact equality of applicable normalized comparison values within each affected key group. Count shared occurrences with multiplicity and remove only those occurrences from the candidate lists. Failed ordinary conversions cannot provide initial identical values. Initial matching and key equality use neither comparison rounding nor tolerances.
