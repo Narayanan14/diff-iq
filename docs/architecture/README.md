@@ -1,6 +1,6 @@
 # DiffIQ architecture
 
-Approved Batches 1 and 2 establish the layered modular monolith, technology baseline and logical core design for a single Python deployable. Batch 3 specifies the application and presentation design and incorporates approved latest-result retention. Package structure remains a logical target. Public hosting remains a proposal pending validation.
+Approved Batches 1 and 2 establish the layered modular monolith, technology baseline and logical core design for a single Python deployable. Batch 3 specifies the application and presentation design and incorporates approved latest-result retention. Batch 4 defines cross-cutting security, performance, testing and deployment architecture. Package structure remains a logical target. Public hosting remains a proposal pending validation.
 
 ## Approved requirements baseline
 
@@ -17,16 +17,20 @@ The consolidated audit cleared the baseline for architecture. It contains 18 hig
 | 2 (approved) | [Ingestion and adapter design](ingestion-and-adapter-design.md) | Source adapters, profiling and inferred-type ownership |
 | 2 (approved) | [Reconciliation engine design](reconciliation-engine-design.md) | Stage gates, mode strategies, classification, and acceptance evaluation |
 | 2 (approved) | [Result and metrics design](result-and-metrics-design.md) | Authoritative result, metrics, provenance, latest-result retention and querying |
-| 3 | [Configuration design](configuration-design.md) | Configuration lifecycle, compatibility, serialization and invalidation |
-| 3 | [Session and state management](session-and-state-management.md) | Session ownership, independent statuses, retention and clearing options |
-| 3 | [Export architecture](export-architecture.md) | Result-scoped export, traceability and format and mode applicability |
-| 3 | [UI and UX architecture](ui-ux-architecture.md) | Guided workflow, independent result views, stale results and control placement |
+| 3 (approved) | [Configuration design](configuration-design.md) | Configuration lifecycle, compatibility, serialization and invalidation |
+| 3 (approved) | [Session and state management](session-and-state-management.md) | Session ownership, independent statuses, retention and clearing options |
+| 3 (approved) | [Export architecture](export-architecture.md) | Result-scoped export, traceability and format and mode applicability |
+| 3 (approved) | [UI and UX architecture](ui-ux-architecture.md) | Guided workflow, independent result views, stale results and control placement |
+| 4 | [Security and privacy design](security-and-privacy-design.md) | Threat boundaries, control responsibilities and verification mapping |
+| 4 | [Performance and scalability design](performance-and-scalability-design.md) | Resource admission, columnar processing, provisional limits and benchmark plan |
+| 4 | [Testing strategy](testing-strategy.md) | Requirements traceability, correctness invariants, fixtures and quality gates |
+| 4 | [Deployment architecture](deployment-architecture.md) | Local and proposed hosted topology, delivery workflow and readiness gates |
 
-Batch 3 documentation is complete and ready for product owner review.
+Batch 4 documentation is complete and ready for product owner review.
 
 ## Planned subsequent work
 
-Batch 4 begins after product owner approval. The following work remains staged by dependency and audit resolution stage.
+Batch 5 begins after product owner review and approval. The following work remains staged by dependency and audit resolution stage.
 
 | Stage | Planned work |
 | --- | --- |
@@ -41,7 +45,7 @@ See the [technical decision log](../requirements/open-decisions.md) for remainin
 
 ## Deferred audit findings
 
-| Finding | Batch 3 disposition | Designated resolution stage |
+| Finding | Current disposition | Designated resolution stage |
 | --- | --- | --- |
 | M-01 (R11–R14) | Open. Column conversion-error denominators and configurable acceptance for undefined, omitted, or inapplicable criteria. | Before metrics and configurable acceptance implementation |
 | M-02 (R02, R09, R11, R17) | Open. Zero-record and header-only ingestion, downstream missing formula-cache treatment, and reliable cache detection. | Before ingestion implementation |
