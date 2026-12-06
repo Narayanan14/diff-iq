@@ -1,0 +1,33 @@
+# Python and tooling
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.uv-cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+.audit-requirements.txt
+/build/
+/dist/
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+/.streamlit/secrets.toml
+*.pem
+*.key
+/.vscode/
+/.idea/
+
+# Local application artifacts
+/.diffiq/
+/tmp/
+/uploads/
+/reports/
