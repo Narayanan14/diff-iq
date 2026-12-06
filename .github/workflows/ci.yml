@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: Python 3.12 quality and security
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up uv and Python 3.12
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.9.22"
+          python-version: "3.12"
+          enable-cache: false
+
+      - name: Synchronize locked dependencies
+        run: uv sync --locked
+
+      - name: Check formatting
+        run: uv run --locked ruff format --check .
+
+      - name: Lint
+        run: uv run --locked ruff check .
+
+      - name: Type check
+        run: uv run --locked mypy
+
+      - name: Test and report coverage
+        run: uv run --locked pytest --cov --cov-report=term-missing
+
+      - name: Audit locked dependencies
+        run: |
+          uv export --locked --all-groups --no-emit-project --output-file .audit-requirements.txt
+          uv run --locked pip-audit --strict --disable-pip --require-hashes -r .audit-requirements.txt
