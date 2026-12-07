@@ -15,7 +15,7 @@ Dataset selection and replacement for one reconciliation execution. [R02](R02-da
 ## Functional requirements
 
 - **R01-FR-001** — Dataset selection. Support one source dataset and one target dataset per execution.
-- **R01-FR-002** — Supported formats. Accept Excel workbooks (`.xlsx`) and generic delimited text, including CSV, TSV, pipe-delimited, and custom-delimited files. Accept .csv, .tsv, .txt, .psv, .dat and .tab case-insensitively. Validate content independently of the extension. The extension does not determine the effective delimiter.
+- **R01-FR-002** — Supported formats. Accept Excel workbooks (`.xlsx`) and generic delimited text, including CSV, TSV, pipe-delimited, and custom-delimited files. Accept .csv, .tsv, .txt, .psv, .dat and .tab case-insensitively. Validate content independently of the extension. The extension does not determine the effective delimiter. Content validation must allow candidates in the approved R02 encodings, including supported BOM-less UTF-16 and UTF-32, while continuing to reject unsupported binary files. Final encoding resolution and strict decoding belong to R02.
 - **R01-FR-003** — Format pairing. Support both same-format and cross-format dataset pairings.
 - **R01-FR-004** — Independent configuration. Allow independent source and target ingestion configurations, including delimiter settings for delimited files.
 - **R01-FR-005** — Worksheet listing. Retrieve and display eligible worksheet names in workbook order. Include visible, hidden and very hidden worksheets and label the hidden states. Exclude chart sheets and other non-worksheet objects. Keep the original worksheet identity separate from the display label. Preserve the workbook and its visibility settings.
@@ -32,7 +32,7 @@ Each execution uses one source dataset and one target dataset. Each Excel workbo
 
 ## Business rules
 
-- **R01-BR-001** — Explicit execution. File selection does not automatically start reconciliation.
+- **R01-BR-001** — Explicit execution. File selection does not automatically start reconciliation. Upload performs selection and applicable validation only. R02 requires explicit Ingest Data or Apply & Re-ingest commands.
 - **R01-BR-002** — Replacement state. Replacing either dataset invalidates dependent configurations and results as appropriate. User-configured comparison rules remain intact unless the user changes them.
 - **R01-BR-003** — Execution prerequisites. Reconciliation requires both datasets to have been successfully selected and ingested.
 
@@ -53,7 +53,7 @@ Validation occurs for the affected input. The execution prerequisites still appl
 ## Acceptance criteria
 
 - **R01-AC-001** — Excel preparation. Upload a single-worksheet workbook and a multi-worksheet workbook, then repeat with source and target reversed. Verify that each worksheet list appears, the sole worksheet is selected automatically, and the multi-worksheet dataset stays unprepared until the user selects one worksheet. Verify that changing the explicit selection leaves the other workbook’s selection intact and that both datasets can be prepared with one worksheet each. Exercise visible, hidden and very hidden worksheets, original names and order, chart sheet exclusion, and the no-eligible-worksheet message. (R01-FR-001, R01-FR-002, R01-FR-005, R01-FR-006)
-- **R01-AC-002** — Delimited preparation. Given a CSV source and a TSV target, prepare both datasets with their respective delimiter settings. Changing one setting leaves the other intact. Repeat with two inputs of the same supported delimited format. Check all six supported, case-insensitive extensions and verify the extension alone does not set the delimiter. (R01-FR-001, R01-FR-002, R01-FR-003, R01-FR-004)
+- **R01-AC-002** — Delimited preparation. Given a CSV source and a TSV target, prepare both datasets with their respective delimiter settings. Changing one setting leaves the other intact. Repeat with two inputs of the same supported delimited format. Check all six supported, case-insensitive extensions and verify the extension alone does not set the delimiter. Verify representative non-ASCII BOM-less UTF-16 LE/BE and UTF-32 LE/BE can reach R02 for an explicit encoding choice. Verify the selection gate still rejects unsupported binary content. (R01-FR-001, R01-FR-002, R01-FR-003, R01-FR-004)
 - **R01-AC-003** — Cross-format preparation. Given a valid Excel source and delimited target, prepare the selected worksheet and the parsed delimited dataset for the same execution. Repeat with the formats reversed. (R01-FR-002, R01-FR-003)
 - **R01-AC-004** — Invalid and unsupported inputs. Submit an unsupported file, a corrupt workbook, an inaccessible input, and an invalid worksheet selection in separate cases. Verify that each fails to become a usable dataset and that the unsupported file produces an actionable error. (R01-FR-008, R01-FR-009)
 - **R01-AC-005** — Execution gating. With only the source ready, only the target ready, or either input failing ingestion, verify that reconciliation cannot run. After both inputs are valid, verify that choosing the files alone has started no execution. (R01-BR-001, R01-BR-003)

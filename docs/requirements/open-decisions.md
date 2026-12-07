@@ -2,7 +2,7 @@
 
 Open topics will be addressed through technical design validation and implementation. The resolved section records product owner approvals from the Batch 1, Batch 2, and Batch 3 reviews and the consolidated requirements audit.
 
-- Excel native value versus formatted display value preservation
+- Verify native Excel fidelity and separate display evidence under decision 27.
 - Decimal precision, overflow handling, and physical numeric representation
 - Decimal rounding convention. Half-even is proposed and awaits approval.
 - Execution identifier format
@@ -18,7 +18,7 @@ Open topics will be addressed through technical design validation and implementa
 
 ### R02 — Ingestion and parsing
 
-- Physical line references for delimited records containing embedded line breaks.
+- Verify original logical and physical line references across approved encodings and newline conventions under decision 37.
 - Classification and recovery for parsing errors other than malformed records, where requirements leave them unspecified.
 
 ### R03 — Preview and profiling
@@ -42,7 +42,7 @@ Open topics will be addressed through technical design validation and implementa
 
 - [R11 — Execution status](R11-reconciliation-engine.md#open-technical-decisions). Define the warning-to-status mapping.
 - [R12 — Threshold defaults](R12-results-dashboard.md#open-technical-decisions). Decide default threshold values. Handling of unconfigured, mode-inapplicable and undefined criteria is tracked in M-01.
-- [R14 — Physical export schemas](R14-report-generation-and-export.md#open-technical-decisions). Define field names, wide and long schemas, JSON schema and versioning, and format-specific representations of undefined metrics. Physical references for multiline delimited records remain open under R02.
+- [R14 — Physical export schemas](R14-report-generation-and-export.md#open-technical-decisions). Define field names, wide and long schemas, JSON schema and versioning, and format-specific representations of undefined metrics. Verify physical multiline references under decision 37.
 
 ## Open R15–R18 decisions
 
@@ -82,6 +82,18 @@ Open topics will be addressed through technical design validation and implementa
 | 24. Supported delimited file extensions | The initial delimited extension list was open. | Accept .csv, .tsv, .txt, .psv, .dat and .tab case-insensitively. Validate actual content, reject unsupported or unsafe uploads with corrective guidance, and keep the effective delimiter independent of extension. Automatic detection remains the default draft and manual/custom overrides are supported. Detection, decoding and record parsing belong to R02. [R01](R01-data-source-selection.md#functional-requirements) |
 | 25. Excel worksheet visibility | The eligible worksheet set and visibility labels were open. | Include visible, hidden and very hidden worksheets in original workbook order with original names and identities. Label hidden and very hidden choices. Exclude chart sheets and other non-worksheets. Automatically select the sole eligible worksheet, require an explicit choice for multiple, and report when none is selectable. Preserve workbook contents and visibility. Visibility does not control access. [R01](R01-data-source-selection.md#functional-requirements) |
 | 26. M-02 — Empty datasets and Excel formula caches | Empty and header-only ingestion, zero-record reconciliation and missing-cache treatment required product-owner resolution. | Resolved by explicit product-owner approval. See the [consolidated resolution](#m-02-resolution). |
+| 27. Native Excel values and display metadata | R02 review discussion D1. | Product-owner approved. See [decision 27](#decision-27--native-excel-values-and-display-metadata). |
+| 28. Excel error ingestion policy | R02 review discussion D2. | Product-owner approved. See [decision 28](#decision-28--excel-error-ingestion-policy). |
+| 29. Merged Excel cells | R02 review discussion D3. | Product-owner approved. See [decision 29](#decision-29--merged-excel-cells). |
+| 30. Special Excel formulas | R02 review discussion D4. | Product-owner approved. See [decision 30](#decision-30--special-excel-formulas). |
+| 31. Delimited encodings and BOMs | R02 review discussion D5. | Product-owner approved. See [decision 31](#decision-31--delimited-encodings-and-boms). |
+| 32. Automatic and manual delimiter selection | R02 review discussion D6. | Product-owner approved. See [decision 32](#decision-32--automatic-and-manual-delimiter-selection). |
+| 33. Strict configurable quote and escape grammar | R02 review discussion D7.1. | Product-owner approved. See [decision 33](#decision-33--strict-configurable-quote-and-escape-grammar). |
+| 34. Delimited empty-field and string fidelity | R02 review discussion D7.2. | Product-owner approved. See [decision 34](#decision-34--delimited-empty-field-and-string-fidelity). |
+| 35. Explicit ingestion and applied revisions | R02 review discussion D8. | Product-owner approved. See [decision 35](#decision-35--explicit-ingestion-and-applied-revisions). |
+| 36. Positional scope and empty-row order | R02 review discussion D9. | Product-owner approved. See [decision 36](#decision-36--positional-scope-and-empty-row-order). |
+| 37. Complete original and ingested record lineage | R02 review discussion D10. | Product-owner approved. See [decision 37](#decision-37--complete-original-and-ingested-record-lineage). |
+| 38. Downstream classification of preserved Excel errors | R02 review discussion D11. | Product-owner approved. See [decision 38](#decision-38--downstream-classification-of-preserved-excel-errors). |
 
 ### M-02 resolution
 
@@ -92,6 +104,58 @@ Open topics will be addressed through technical design validation and implementa
 
 The M-02 product gate is closed. R02 must still prove reliable cache detection, including distinguishing unavailable cached results from genuinely empty calculated values. An openpyxl `data_only` value of `None` alone is insufficient. No implementation or runtime acceptance is claimed here.
 
+### R02 product decision resolution
+
+Discussion references D1–D11 map to decisions 27–38 as recorded above. D7.1 and D7.2 have separate entries because grammar and value semantics have independent verification obligations. These policies complement Decision 26. Implementation and verification are pending.
+
+#### Decision 27 — Native Excel values and display metadata
+
+Preserve native stored values and kinds, including relevant date/time and workbook epoch evidence. Retain display formats separately. Numeric 123 displayed as 00123 stays numeric, while text 00123 stays text. Percent and rounding formats do not alter values or precision. Do not coerce mixed kinds to text. Verify exact numeric fidelity and supported representations.
+
+#### Decision 28 — Excel error ingestion policy
+
+Reject actual Excel errors by default. Explicit opt-in preserves the typed error code and original cell lineage with non-blocking warnings, without dropping records or replacing values with null. Distinguish literal error-looking strings and genuine nulls. Rejection identifies dataset, worksheet, cell and error type and preserves the original for correction or retry. Apply this policy to errors in available formula caches. Decision 26 governs missing caches and decision 38 governs downstream handling.
+
+#### Decision 29 — Merged Excel cells
+
+Allow merged ranges, preserve the stored anchor and genuinely absent members as null, and retain range metadata with non-blocking warnings for relevant merges. Never expand or forward-fill values or automatically combine multi-level headers. Apply existing column naming and header validation. Diagnose unexpected stored non-anchor values explicitly as unsupported or inconsistent without silently dropping them. Explicit expansion is deferred.
+
+#### Decision 30 — Special Excel formulas
+
+Keep cached values as default and formula text as explicit alternative. In cached mode read stored results, enforce decision 26 on missing caches and block when required cache interpretation is indeterminate. Apply decision 28 to actual cached errors. In formula-text mode preserve ordinary expressions, reliably reconstruct supported shared expressions, preserve array anchor expressions and ranges, and retain stored values and identifiable relationship evidence for array/spill members without inventing formulas. A missing cache alone does not block reliable formula-text ingestion. Preserve formula metadata, reject unreliable required interpretations with dataset, worksheet and cell guidance, and verify ordinary, shared, array, dynamic spill and other supported types independently. Never calculate, fabricate results, switch modes automatically or claim universal compatibility.
+
+#### Decision 31 — Delimited encodings and BOMs
+
+Support UTF-8, UTF-8 with BOM, UTF-16 LE/BE, UTF-32 LE/BE, Windows-1252, ISO-8859-1 and ASCII. With no explicit choice use a recognized BOM and tell the user, otherwise default to UTF-8. A compatible explicit choice proceeds and a conflicting recognized BOM blocks. Use the explicit choice without a BOM, strip recognized BOM bytes, and decode strictly without replacement, fallback or probabilistic guessing. Preserve per-side settings and originals, permit retry without re-upload and record effective encoding and BOM evidence. R01 must admit supported BOM-less Unicode candidates while still rejecting unsupported binary input.
+
+#### Decision 32 — Automatic and manual delimiter selection
+
+Default to automatic detection only when supported by reliable evidence from complete logical records under the configured quote and escape grammar. Require explicit selection on ties or insufficient evidence. Support reliably identified single-column inputs and explicit None / Single-column, common and validated custom delimiters. File suffix alone cannot resolve the delimiter and parse failure cannot silently switch it. Manual selection may override even a confident result, including after ingestion. Apply only to the affected side, retain originals, revalidate dependencies and stale retained results only when changed settings are applied. Track detected and effective delimiter separately and record automatic/manual method. Detection and confidence are subject to engineering verification.
+
+#### Decision 33 — Strict configurable quote and escape grammar
+
+Default to enabled quoting, double quote, enabled doubled-quote escaping and no escape character. Allow changing these options and disabling quoting. Accept valid quoted delimiters, escaped quotes, and embedded newlines, and literal quotes with quoting disabled. Reject unclosed quotes, unexpected quotes in unquoted fields, unexpected text after closing quotes, invalid escapes and inconsistent effective widths. Never repair, skip, truncate, pad or reinterpret malformed records. Keep independent settings and retry against originals. Verify actual grammar beyond built-in strict mode.
+
+#### Decision 34 — Delimited empty-field and string fidelity
+
+An unquoted empty field is a genuine null, a quoted empty field is an empty string, and missing fields in an inconsistent record are malformed. Preserve whitespace, literal null-like tokens, leading zeros and numeric-, date- or boolean-looking strings. Do not trim, normalize nulls, or coerce values during ingestion. R03 leaves originals unchanged and R09 owns explicit normalization and type conversion. Qualify the parser on both empty-field forms.
+
+#### Decision 35 — Explicit ingestion and applied revisions
+
+Upload selects and validates only. Initial parsing uses Ingest Data. Edits create per-side drafts that can be discarded. Apply & Re-ingest applies changes and parses the affected original only. Reconciliation is blocked while drafts are unapplied, but a draft neither changes the current dataset nor stales its retained result. Applying changes invalidates dependent profiling and validation and makes retained results stale. Replacement, removal or worksheet change invalidates the affected dataset. Guard active requests and stale completion using exact selection and applied revisions. Reruns never trigger ingestion. Failed re-ingestion cannot use an older version for a new run. Preserve originals and existing retention rules.
+
+#### Decision 36 — Positional scope and empty-row order
+
+Identify records and original lineage, resolve the configured header, exclude pre-header records, exclude positional trailing footer records, validate the effective dataset, remove completely empty data rows if configured, resolve columns and publish. Excel uses worksheet rows and delimited text uses logical records. Empty records count toward the footer. Only records whose values are genuinely null are empty. Explicit empty strings, whitespace, zero, false, literal null-like text and preserved errors prevent empty-row removal. Check missing formula caches in effective scope before empty-row removal. Reject invalid positions with guidance. Existing naming, named-column retention and decision 26 apply. Structural failures that prevent reliable record identification cannot be bypassed by exclusions. Keep the existing malformed-record blocker.
+
+#### Decision 37 — Complete original and ingested record lineage
+
+Keep one-based positions, dataset side, original filename, version-scoped record ID and ingested row for both formats. Delimited records also retain original logical record number and physical start/end lines. Excel records retain exact worksheet name and original row. Keep lineage separate from user columns. Keep original locators unchanged through exclusion, normalization, deduplication, sorting and filtering. Re-ingestion creates a new version and scoped identities. Investigation and reports retain original references. Give reliable spans in diagnostics and omit exact locations that cannot be established. Verify supported encodings and line endings.
+
+#### Decision 38 — Downstream classification of preserved Excel errors
+
+Use EXCEL_CELL_ERROR as a distinct reason in the existing data-quality framework. Actual errors never match, even equal codes, and cannot be cured through normalization, rounding or tolerance. Apply invalid-key policy for reconciliation keys and signature conversion-failure policy in keyless mode. Under applicable continuation policy a compared non-key paired failure uses CONVERSION_ERROR, extends that outcome’s meaning to this failure, and remains an eligible comparison unit. Side-only records retain their primary outcome with secondary diagnostics. Excluded columns report quality information without independently affecting comparison or Strict acceptance unless used by another active operation. Reject errors as identical-first evidence. Preserve original error values and locations, stage precedence, existing eligibility and strict validation. Strict acceptance fails when errors affect reconciliation. Any active-operation case beyond existing applicable policy requires owner resolution before its implementation.
+
 ## Open audit findings
 
 | Finding | Affected requirements | Open issue | Resolution stage |
@@ -101,7 +165,7 @@ The M-02 product gate is closed. R02 must still prove reliable cache detection, 
 | M-05 | R10, R12, R17, R18 | Locate discoverable controls for acceptance thresholds, ANY/ALL tolerance, and raw CSV opt-in. | UI design |
 | M-07 | R03, R05, R11, R12 | Define the acceptance evaluation handoff and ownership of inferred type information when detailed profiling is optional. | Architecture |
 
-H-01 through H-04 are resolved as product decisions 17–20. L-01 is corrected in R09-BR-005 and decision 8. Decisions 21–23 resolve M-04, M-06 and L-02. Physical retention, clearing enforcement and export encoding remain subject to implementation validation. M-05 is addressed in UI design and M-07 in logical architecture. M-01 and M-03 retain their designated resolution stages. M-02 is resolved by decision 26. R01 selection evidence is recorded in the [traceability matrix](traceability-matrix.md#r01-selection-evidence).
+H-01 through H-04 are resolved as product decisions 17–20. L-01 is corrected in R09-BR-005 and decision 8. Decisions 21–23 resolve M-04, M-06 and L-02. Physical retention, clearing enforcement and export encoding remain subject to implementation validation. M-05 is addressed in UI design and M-07 in logical architecture. M-01 and M-03 retain their designated resolution stages. M-02 is resolved by decision 26. Decisions 27–38 resolve the approved R02 product questions. Pending technical work and narrowly scoped escalation conditions are recorded in [R02 decision and technical follow-through](../architecture/implementation-readiness.md#r02-decision-and-technical-follow-through). R01 selection evidence is recorded in the [traceability matrix](traceability-matrix.md#r01-selection-evidence).
 
 ## Product owner review
 

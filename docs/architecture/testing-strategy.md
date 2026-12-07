@@ -90,3 +90,15 @@ These are future checks except for the existing R01 selection boundary. Use synt
 | R03/R05/R07 setup | Verify unavailable type evidence, preserved schema and normal mapping/key checks on header-only inputs. |
 | R11/R12 execution and acceptance | Cross all three zero-record scenarios with all three modes. Include a populated side made wholly ineligible and a blocking-validation case. Check classifications, actual denominators, undefined versus inapplicable states, successful warning status, Strict failure and Informational status. |
 | R13/R14/R18 consumers | Verify empty or side-only investigation, report metric states and verdict preservation, and actionable warnings and blockers in the workflow. |
+
+## Decisions 27–38 verification obligations
+
+| Stage | Prospective checks |
+| --- | --- |
+| R01/R02 encoding | All supported encodings, matched/conflicting BOM, BOM-less non-ASCII UTF-16/32 and unsupported binary fixtures. Confirm retry without re-upload. |
+| R02 Excel | Independent native numeric, date/epoch/display, error and merge fixtures. Recalculated empty caches, absent and indeterminate caches, supported and unsupported formula representations and workbook namespaces. Bound real archive/worksheet/supporting-part reads. |
+| R02 delimited | Complete logical-record detection with ties and single-column cases, manual override and no fallback, configurable strict grammar and widths, quoted-empty versus genuine null, physical spans across encodings and line endings, positional empty footer and pre-header fixtures. |
+| R02 service and R18 UI | Explicit initial/apply/discard/retry, no automatic upload or rerun, side isolation, active reservation and stale completion fencing, failed applied version never reused, draft versus applied result freshness. |
+| R03 and R07–R15 | Separate error/null profiling, role-specific error outcomes and Strict, identical-first safeguards, immutable provenance and consumer parity, applied options round-trip under M-03. Preserve outcome eligibility and reason distinction. |
+
+These checks are pending. Keep decision 26 verification and its independently generated cache evidence requirements.

@@ -28,3 +28,7 @@ The following capabilities are explicitly deferred from the [initial release](pr
 - Parquet exports
 - External system integrations, including Jira and Zephyr
 - Data correction, remediation, and writeback
+
+## Explicit merged-cell expansion
+
+Optional expansion or fill of Excel merged cells is a future transformation. Decision 29 preserves stored anchors, genuine nulls and range metadata during initial-release ingestion.

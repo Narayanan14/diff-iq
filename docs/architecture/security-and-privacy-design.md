@@ -71,3 +71,7 @@ These checks define future verification and evidence to capture. Application and
 | Output safety and provenance | Inspect workbook cell types and CSV defaults and raw opt-in. Inspect offline HTML without external access, safe PDF text, and parsed JSON with explicit states. Compare outputs to retained original evidence and authoritative scope. | R14-AC-009, R14-AC-011, R14-AC-012, R17-AC-004, R17-AC-005 |
 | Isolation and lifecycle | Run two synthetic sessions. Check denied cross-session access and owner-scoped temporary resources. Interleave admission, clear, failure, eviction, publication and export. Check automated expiry and abandonment independently. | R16-AC-006–008, R17-AC-007, R17-AC-009 |
 | Diagnostics and release evidence | Review sanitized stage logs under success and failure, dependency and secret scans, data provenance, and effective host behavior. Verify no dataset content leaves the application boundary for unrelated services. | R17-AC-008, R17-AC-010 |
+
+## R02 upload and parser boundaries
+
+Bound actual archive and supporting-part consumption and parser work, since declared worksheet dimensions and compressed bytes do not establish safety. Preserve passive interpretation and keep in-scope cache ambiguity, Excel errors and unsupported formulas explicit. Qualify the R01 selection gate for supported BOM-less Unicode without accepting unsupported binary files. Use strict decoding without fallback. User diagnostics can use authorized worksheet/cell and reliable logical record or physical spans. Keep sensitive values out of operational logs.

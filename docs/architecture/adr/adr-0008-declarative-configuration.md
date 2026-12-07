@@ -22,7 +22,7 @@ Portability and stable execution evidence can coexist without server-side config
 
 ## Consequences
 
-Import with confirmation where applicable and reparse only affected inputs. Structure, semantic checks, compatibility statuses and preparation remain distinct. Portable files exclude result and sensitive data.
+Import with confirmation where applicable. Explicit application of changed parsing settings reparses only affected inputs under R02. Structure, semantic checks, compatibility statuses and preparation remain distinct. Portable files exclude result and sensitive data.
 
 ## Trade-offs
 

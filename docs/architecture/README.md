@@ -4,7 +4,7 @@ Approved Batches 1 and 2 establish the layered modular monolith, technology base
 
 ## Approved requirements baseline
 
-The consolidated audit cleared the baseline for architecture. It contains 18 high-level requirements and 471 granular entries (167 functional requirements, 21 non-functional requirements, 106 business rules, and 177 acceptance criteria). The 23 resolved product decisions include M-04 latest-result retention, M-06 active-operation clearing and L-02 explicit metric states. Application implementation remains Not Started and verification remains Not Tested. [Requirements index and audit status](../requirements/README.md#consolidated-audit-status) · [Product overview](../requirements/product-overview.md) · [Traceability matrix](../requirements/traceability-matrix.md) · [Resolved decisions](../requirements/open-decisions.md#resolved-decisions)
+The consolidated audit cleared the baseline for architecture. It contains 18 high-level requirements and 475 granular entries (169 functional requirements, 21 non-functional requirements, 106 business rules, and 179 acceptance criteria). The 38 resolved product decisions include M-04 latest-result retention, M-06 active-operation clearing and L-02 explicit metric states. Independent R01 selection has executed evidence. R02 remains Not Started and Not Tested. [Requirements index and audit status](../requirements/README.md#consolidated-audit-status) · [Product overview](../requirements/product-overview.md) · [Traceability matrix](../requirements/traceability-matrix.md) · [Resolved decisions](../requirements/open-decisions.md#resolved-decisions)
 
 ## Available architecture documents
 

@@ -60,6 +60,25 @@ Each acceptance criterion links to the approved statement IDs it verifies. R01 r
 | Zero-record outcomes and acceptance | R11-BR-007, R11-BR-008, R12-BR-003, R12-BR-004, R14-BR-004 | R11-AC-010, R12-AC-007, R12-AC-009, R14-AC-009 |
 | Passive workbook modes, cache blocker and recovery | R02-FR-008, R02-FR-012, R17-FR-005, R18-FR-015 | R02-AC-011, R02-AC-012, R17-AC-003, R18-AC-012 |
 
+### R02 product decision coverage
+
+[Decisions 27–38](open-decisions.md#r02-product-decision-resolution) map to approved specification and acceptance IDs. New items remain Not Tested. Existing R01 evidence remains separate from the pending R02 integration.
+
+| Decision | Statements | Verification |
+| --- | --- | --- |
+| 27 — D1 | R02-BR-002 | R02-AC-001 |
+| 28 — D2 | R02-FR-014 | R02-AC-017 |
+| 29 — D3 | R02-FR-015 | R02-AC-018 |
+| 30 — D4 | R02-FR-008, R02-FR-012, R17-FR-004 | R02-AC-011, R02-AC-012, R17-AC-003 |
+| 31 — D5 | R01-FR-002, R02-FR-002, R02-FR-011, R17-FR-003 | R01-AC-002, R02-AC-010, R17-AC-002 |
+| 32 — D6 | R02-FR-003, R02-FR-010, R02-BR-005 | R02-AC-003, R02-AC-014 |
+| 33 — D7.1 | R02-FR-004, R02-BR-007 | R02-AC-009, R02-AC-010 |
+| 34 — D7.2 | R02-BR-002, R02-BR-003, R03-BR-004, R09-BR-002 | R02-AC-008 |
+| 35 — D8 | R02-FR-005, R02-FR-010, R02-BR-005, R15-FR-007, R18-FR-002 | R02-AC-014, R05-AC-006, R15-AC-003, R18-AC-002, R18-AC-010 |
+| 36 — D9 | R02-FR-001, R02-FR-002, R02-FR-012, R02-BR-001, R02-BR-007 | R02-AC-005, R02-AC-006, R02-AC-010 |
+| 37 — D10 | R02-FR-009, R02-FR-013, R13-FR-007, R14-FR-003 | R02-AC-013, R02-AC-016, R13-AC-006, R14-AC-002 |
+| 38 — D11 | R02-FR-014, R03-FR-004, R07-BR-003, R08-BR-006, R09-BR-002, R10-BR-003, R11-BR-003, R11-BR-007, R12-BR-004, R13-FR-007, R14-FR-003, R15-FR-002 | R02-AC-017, R03-AC-008, R06-AC-004, R07-AC-004, R08-AC-009, R09-AC-008, R10-AC-008, R11-AC-008, R11-AC-010, R12-AC-007, R13-AC-006, R14-AC-002, R15-AC-001 |
+
 ### R01 — [Data Source Selection](R01-data-source-selection.md)
 
 | Granular ID | Type | Summary | Verifies | Implementation references | Test references | Verification status |
@@ -92,7 +111,7 @@ The formal columns retain the conservative baseline values for the requirement a
 | Criterion | Selection check result | Outstanding verification |
 | --- | --- | --- |
 | R01-AC-001 | Passed both orientations, sole and explicit sheet selection, visibility labels and order, chart exclusion, no eligible worksheet, and side independence. | Prepare both ingested worksheets under R02 using decision 26. |
-| R01-AC-002 | Passed six extensions, case-insensitivity, same/mixed delimited pairings, default, manual and custom drafts, and independent state. | Detect and parse using independent effective settings under R02. |
+| R01-AC-002 | Passed six extensions, case-insensitivity, same/mixed delimited pairings, default, manual and custom drafts, and independent state. | Detect and parse using independent effective settings under R02. Correct the R01 false rejection of supported BOM-less Unicode and verify binary rejection remains intact under decision 31. |
 | R01-AC-003 | Passed selection in both format directions. | Prepare and consume the selected worksheet and delimited dataset in one execution. |
 | R01-AC-004 | Passed the specified selection failure cases and checked actionable diagnostics. | Selection criterion verified. Actual record-level failure remains R02 verification. |
 | R01-AC-005 | Passed missing or invalid selection states and confirmed upload and rerun expose no execution action. | Verify successful and failed ingestion prerequisites with the R11 Run command. |
@@ -116,6 +135,8 @@ The formal columns retain the conservative baseline values for the requirement a
 | R02-FR-011 | Functional requirement | Parsing validation | — | — | — | Not Tested |
 | R02-FR-012 | Functional requirement | Missing formula cache reporting | — | — | — | Not Tested |
 | R02-FR-013 | Functional requirement | Malformed record diagnostics and retry | — | — | — | Not Tested |
+| R02-FR-014 | Functional requirement | Excel error policy | — | — | — | Not Tested |
+| R02-FR-015 | Functional requirement | Merged ranges | — | — | — | Not Tested |
 | R02-NFR-001 | Non-functional requirement | Header row usability | — | — | — | Not Tested |
 | R02-NFR-002 | Non-functional requirement | Resource and security validation | — | — | — | Not Tested |
 | R02-BR-001 | Business rule | Column boundaries and retention | — | — | — | Not Tested |
@@ -125,12 +146,12 @@ The formal columns retain the conservative baseline values for the requirement a
 | R02-BR-005 | Business rule | Dependent state | — | — | — | Not Tested |
 | R02-BR-006 | Business rule | Passive workbook ingestion | — | — | — | Not Tested |
 | R02-BR-007 | Business rule | Lossless error handling | — | — | — | Not Tested |
-| R02-AC-001 | Acceptance criterion | Default Excel parsing | R02-FR-001 | — | — | Not Tested |
+| R02-AC-001 | Acceptance criterion | Default Excel parsing | R02-FR-001, R02-BR-002 | — | — | Not Tested |
 | R02-AC-002 | Acceptance criterion | Default CSV and TSV parsing | R02-FR-002, R02-FR-003 | — | — | Not Tested |
 | R02-AC-003 | Acceptance criterion | Delimiter review and override | R02-FR-002, R02-FR-003 | — | — | Not Tested |
 | R02-AC-004 | Acceptance criterion | Independent parsing | R02-FR-005 | — | — | Not Tested |
 | R02-AC-005 | Acceptance criterion | Header positioning and headerless data | R02-FR-001, R02-FR-002, R02-FR-006, R02-NFR-001 | — | — | Not Tested |
-| R02-AC-006 | Acceptance criterion | Footer and empty row controls | R02-FR-001, R02-FR-002 | — | — | Not Tested |
+| R02-AC-006 | Acceptance criterion | Footer and empty row controls | R02-FR-001, R02-FR-002, R02-FR-012 | — | — | Not Tested |
 | R02-AC-007 | Acceptance criterion | Column retention and naming | R02-FR-006, R02-FR-007, R02-BR-001 | — | — | Not Tested |
 | R02-AC-008 | Acceptance criterion | Delimited value fidelity | R02-BR-002, R02-BR-003 | — | — | Not Tested |
 | R02-AC-009 | Acceptance criterion | Quoted field parsing | R02-FR-002, R02-FR-004, R02-BR-007 | — | — | Not Tested |
@@ -141,6 +162,8 @@ The formal columns retain the conservative baseline values for the requirement a
 | R02-AC-014 | Acceptance criterion | Configuration changes | R02-FR-005, R02-FR-010, R02-BR-004, R02-BR-005 | — | — | Not Tested |
 | R02-AC-015 | Acceptance criterion | Limit violations | R02-NFR-002 | — | — | Not Tested |
 | R02-AC-016 | Acceptance criterion | Malformed record diagnostics and retry | R02-FR-013, R02-BR-007 | — | — | Not Tested |
+| R02-AC-017 | Acceptance criterion | Excel error ingestion | R02-FR-014, R02-FR-012 | — | — | Not Tested |
+| R02-AC-018 | Acceptance criterion | Merged range ingestion | R02-FR-015, R02-FR-006, R02-FR-007 | — | — | Not Tested |
 
 ### R03 — [Data Preview and Profiling](R03-data-preview-and-profiling.md)
 
