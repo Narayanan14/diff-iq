@@ -17,7 +17,7 @@ The initial release focuses on file-based reconciliation through a guided Stream
 
 ## Planned initial release capabilities
 
-All 18 product requirements are approved for the initial release. Implementation and testing have yet to start. See the [traceability matrix](traceability-matrix.md) for the requirement list and status.
+All 18 product requirements are approved for the initial release. The Data Sources workflow supports independent file and worksheet selection. Ingestion and full acceptance verification remain pending. See the [traceability matrix](traceability-matrix.md) for the requirement list and status.
 
 - One-to-one dataset reconciliation
 - Excel and configurable delimited file support

@@ -4,7 +4,7 @@
 
 DiffIQ is a configurable data reconciliation platform for comparing datasets, validating consistency, and investigating discrepancies.
 
-The current version provides a local Streamlit welcome screen and engineering tooling. Reconciliation is planned. The initial release scope includes Excel and delimited input, key-based, row-position and keyless matching, configurable comparison rules, discrepancy investigation, and report exports. [Product overview](docs/requirements/product-overview.md)
+The Data Sources workflow lets you select one source and one target. It verifies uploads and prepares worksheet and delimiter choices. Ingestion, preview, profiling, and reconciliation are upcoming. The initial release scope includes Excel and delimited input, key-based, row-position and keyless matching, configurable comparison rules, discrepancy investigation, and report exports. [Product overview](docs/requirements/product-overview.md)
 
 ## Run locally
 
@@ -17,7 +17,17 @@ uv run streamlit run app/main.py
 
 Open the local URL printed by Streamlit, usually `http://localhost:8501`. Stop the application with Ctrl+C.
 
-The stack uses Streamlit for presentation, Polars for future columnar reconciliation, and Pydantic v2 for future typed boundaries. The `uv_build` backend packages the pure-Python `src/diffiq` layout without custom build code. The installed package metadata supplies the displayed version. uv resolves the runtime and development dependencies in `uv.lock`.
+The stack uses Streamlit for presentation, Pydantic v2 for typed settings, and openpyxl worksheet metadata types. Polars supports future columnar reconciliation. The `uv_build` backend packages the pure-Python `src/diffiq` layout without custom build code. The installed package metadata supplies the displayed version. uv resolves the runtime and development dependencies in `uv.lock`.
+
+## Select data sources
+
+Choose the format and upload one file in each panel. Supported Excel files use .xlsx. Delimited files support .csv, .tsv, .txt, .psv, .dat and .tab, regardless of case. The delimiter draft defaults to automatic detection and supports common or custom characters. Parsing will determine or apply the effective delimiter.
+
+Excel lists eligible worksheets in workbook order, marks hidden and very hidden worksheets, and excludes chart sheets. A single eligible worksheet is selected automatically. Choose explicitly when several are available. You can replace or remove either upload independently. Selection readiness indicates that both sides have passed the selection checks and have the required worksheet and delimiter choices.
+
+The provisional upload limits are 50 MiB per file (52,428,800 bytes) and 100 MiB for the selected pair (104,857,600 bytes). Override the application limits with positive integer environment values `DIFFIQ_UPLOAD_PER_FILE_BYTES` and `DIFFIQ_UPLOAD_COMBINED_BYTES`. Streamlit applies a native per-widget limit rounded up to MiB. The application enforces exact byte limits.
+
+Excel archive inspection defaults to 2,048 entries, 1 MiB for the central directory, 128 MiB total expanded, 64 MiB expanded per entry, and 2 MiB per parsed metadata part. These bounds limit index allocation, checksum work, and metadata memory. Override with `DIFFIQ_ARCHIVE_ENTRIES`, `DIFFIQ_ARCHIVE_DIRECTORY_BYTES`, `DIFFIQ_ARCHIVE_EXPANDED_BYTES`, `DIFFIQ_ARCHIVE_ENTRY_BYTES`, and `DIFFIQ_ARCHIVE_METADATA_BYTES`. The adapter checks actual decompressed sizes and checksums in chunks and only interprets worksheet metadata and worksheet root elements. These development limits have no hosted capacity benchmark.
 
 ## Verify changes
 
@@ -30,7 +40,7 @@ uv export --locked --all-groups --no-emit-project --output-file .audit-requireme
 uv run --locked pip-audit --strict --disable-pip --require-hashes -r .audit-requirements.txt
 ```
 
-Use `uv run --locked ruff format .` to apply formatting. Pytest and pytest-cov exercise package metadata, import isolation and Streamlit initialization. Hypothesis is available for future property-based tests. The dependency audit checks locked runtime and development packages applicable to the current platform and requires access to the advisory service.
+Use `uv run --locked ruff format .` to apply formatting. Pytest and pytest-cov exercise package metadata, import isolation, selection and archive inspectors, resource isolation, and Streamlit upload workflows. Hypothesis is available for future property-based tests. The dependency audit checks locked runtime and development packages applicable to the current platform and requires access to the advisory service.
 
 ## Repository layout
 
@@ -38,12 +48,12 @@ Use `uv run --locked ruff format .` to apply formatting. Pytest and pytest-cov e
 | --- | --- |
 | `app/` | Streamlit presentation entry point |
 | `src/diffiq/` | Installable Python package, independent of Streamlit |
-| `tests/` | Unit and integration smoke tests |
+| `tests/` | Unit, adapter and Streamlit integration tests |
 | `docs/requirements/` | [Approved requirements and traceability](docs/requirements/README.md) |
 | `docs/architecture/` | [Architecture, design and decisions](docs/architecture/README.md) |
 | `.github/workflows/` | Locked-environment quality and dependency checks |
 
-The local foundation exposes no dataset upload interface. Streamlit usage statistics are disabled in the project configuration. Keep credentials, real datasets and generated reports out of source control. [Security and privacy design](docs/architecture/security-and-privacy-design.md)
+Uploads are held in session-owned memory and released by the selection service on replacement or removal. Streamlit usage statistics are disabled in the project configuration. Keep credentials, real datasets and generated reports out of source control. [Security and privacy design](docs/architecture/security-and-privacy-design.md)
 
 ## License
 

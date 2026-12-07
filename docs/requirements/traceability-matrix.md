@@ -4,7 +4,7 @@ All 18 requirements are approved at the product level and have individual specif
 
 | Requirement ID | Requirement title | Specification document | Requirement approval status | Documentation status | Implementation status | Implementation references | Test references | Verification status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| R01 | Data Source Selection | [R01 specification](R01-data-source-selection.md) | Approved | Documented | Not Started | — | — | Not Tested |
+| R01 | Data Source Selection | [R01 specification](R01-data-source-selection.md) | Approved | Documented | Not Started | [Data Sources](../../app/main.py) · [Selection service](../../src/diffiq/services/dataset_selection.py) | [Selection tests](../../tests/unit/test_dataset_selection.py) · [UI tests](../../tests/integration/test_app.py) · [Excel tests](../../tests/integration/test_excel_selection.py) | Not Tested |
 | R02 | Data Ingestion and Parsing | [R02 specification](R02-data-ingestion-and-parsing.md) | Approved | Documented | Not Started | — | — | Not Tested |
 | R03 | Data Preview and Profiling | [R03 specification](R03-data-preview-and-profiling.md) | Approved | Documented | Not Started | — | — | Not Tested |
 | R04 | Comparison Modes | [R04 specification](R04-comparison-modes.md) | Approved | Documented | Not Started | — | — | Not Tested |
@@ -25,7 +25,7 @@ All 18 requirements are approved at the product level and have individual specif
 
 ## Granular traceability
 
-Each acceptance criterion links to the approved statement IDs it verifies. Implementation and test references are pending.
+Each acceptance criterion links to the approved statement IDs it verifies. R01 records selection-scope references and evidence below. Other implementation and test references are pending.
 
 ### M-04 — Latest-result retention
 
@@ -53,26 +53,40 @@ Each acceptance criterion links to the approved statement IDs it verifies. Imple
 
 | Granular ID | Type | Summary | Verifies | Implementation references | Test references | Verification status |
 | --- | --- | --- | --- | --- | --- | --- |
-| R01-FR-001 | Functional requirement | Dataset selection | — | — | — | Not Tested |
-| R01-FR-002 | Functional requirement | Supported formats | — | — | — | Not Tested |
-| R01-FR-003 | Functional requirement | Format pairing | — | — | — | Not Tested |
-| R01-FR-004 | Functional requirement | Independent configuration | — | — | — | Not Tested |
-| R01-FR-005 | Functional requirement | Worksheet listing | — | — | — | Not Tested |
-| R01-FR-006 | Functional requirement | Worksheet selection | — | — | — | Not Tested |
-| R01-FR-007 | Functional requirement | Dataset replacement | — | — | — | Not Tested |
-| R01-FR-008 | Functional requirement | Unsupported format | — | — | — | Not Tested |
-| R01-FR-009 | Functional requirement | Invalid input | — | — | — | Not Tested |
-| R01-NFR-001 | Non-functional requirement | Input limits | — | — | — | Not Tested |
-| R01-BR-001 | Business rule | Explicit execution | — | — | — | Not Tested |
-| R01-BR-002 | Business rule | Replacement state | — | — | — | Not Tested |
-| R01-BR-003 | Business rule | Execution prerequisites | — | — | — | Not Tested |
-| R01-AC-001 | Acceptance criterion | Excel preparation | R01-FR-001, R01-FR-002, R01-FR-005, R01-FR-006 | — | — | Not Tested |
-| R01-AC-002 | Acceptance criterion | Delimited preparation | R01-FR-001, R01-FR-002, R01-FR-003, R01-FR-004 | — | — | Not Tested |
-| R01-AC-003 | Acceptance criterion | Cross-format preparation | R01-FR-002, R01-FR-003 | — | — | Not Tested |
-| R01-AC-004 | Acceptance criterion | Invalid and unsupported inputs | R01-FR-008, R01-FR-009 | — | — | Not Tested |
-| R01-AC-005 | Acceptance criterion | Execution gating | R01-BR-001, R01-BR-003 | — | — | Not Tested |
-| R01-AC-006 | Acceptance criterion | Replacement | R01-FR-007, R01-BR-002 | — | — | Not Tested |
-| R01-AC-007 | Acceptance criterion | Input-limit enforcement | R01-NFR-001 | — | — | Not Tested |
+| R01-FR-001 | Functional requirement | Dataset selection | — | [Selection service](../../src/diffiq/services/dataset_selection.py) | [Selection tests](../../tests/unit/test_dataset_selection.py) | Not Tested |
+| R01-FR-002 | Functional requirement | Supported formats | — | [Excel inspector](../../src/diffiq/ingestion/excel.py) · [Delimited inspector](../../src/diffiq/ingestion/delimited.py) | [Selection tests](../../tests/unit/test_dataset_selection.py) · [Excel tests](../../tests/integration/test_excel_selection.py) | Not Tested |
+| R01-FR-003 | Functional requirement | Format pairing | — | [Selection service](../../src/diffiq/services/dataset_selection.py) | [Selection tests](../../tests/unit/test_dataset_selection.py) | Not Tested |
+| R01-FR-004 | Functional requirement | Independent configuration | — | [Selection service](../../src/diffiq/services/dataset_selection.py) · [Data Sources](../../app/main.py) | [Selection tests](../../tests/unit/test_dataset_selection.py) · [UI tests](../../tests/integration/test_app.py) | Not Tested |
+| R01-FR-005 | Functional requirement | Worksheet listing | — | [Excel inspector](../../src/diffiq/ingestion/excel.py) | [Excel tests](../../tests/integration/test_excel_selection.py) | Not Tested |
+| R01-FR-006 | Functional requirement | Worksheet selection | — | [Selection service](../../src/diffiq/services/dataset_selection.py) · [Data Sources](../../app/main.py) | [Selection tests](../../tests/unit/test_dataset_selection.py) · [UI tests](../../tests/integration/test_app.py) | Not Tested |
+| R01-FR-007 | Functional requirement | Dataset replacement | — | [Selection service](../../src/diffiq/services/dataset_selection.py) | [Selection tests](../../tests/unit/test_dataset_selection.py) · [UI tests](../../tests/integration/test_app.py) | Not Tested |
+| R01-FR-008 | Functional requirement | Unsupported format | — | [Selection service](../../src/diffiq/services/dataset_selection.py) | [Selection tests](../../tests/unit/test_dataset_selection.py) | Not Tested |
+| R01-FR-009 | Functional requirement | Invalid input | — | [Selection service](../../src/diffiq/services/dataset_selection.py) · [Excel inspector](../../src/diffiq/ingestion/excel.py) | [Selection tests](../../tests/unit/test_dataset_selection.py) · [Excel tests](../../tests/integration/test_excel_selection.py) | Not Tested |
+| R01-NFR-001 | Non-functional requirement | Input limits | — | [Selection service](../../src/diffiq/services/dataset_selection.py) · [Excel inspector](../../src/diffiq/ingestion/excel.py) | [Selection tests](../../tests/unit/test_dataset_selection.py) · [Excel tests](../../tests/integration/test_excel_selection.py) | Not Tested |
+| R01-BR-001 | Business rule | Explicit execution | — | [Data Sources](../../app/main.py) | [UI tests](../../tests/integration/test_app.py) | Not Tested |
+| R01-BR-002 | Business rule | Replacement state | — | [Selection service](../../src/diffiq/services/dataset_selection.py) | [Selection tests](../../tests/unit/test_dataset_selection.py) | Not Tested |
+| R01-BR-003 | Business rule | Execution prerequisites | — | [Data Sources](../../app/main.py) | [UI tests](../../tests/integration/test_app.py) | Not Tested |
+| R01-AC-001 | Acceptance criterion | Excel preparation | R01-FR-001, R01-FR-002, R01-FR-005, R01-FR-006 | [Excel inspector](../../src/diffiq/ingestion/excel.py) · [Data Sources](../../app/main.py) | [Excel tests](../../tests/integration/test_excel_selection.py) · [UI tests](../../tests/integration/test_app.py) | Not Tested |
+| R01-AC-002 | Acceptance criterion | Delimited preparation | R01-FR-001, R01-FR-002, R01-FR-003, R01-FR-004 | [Selection service](../../src/diffiq/services/dataset_selection.py) · [Delimited inspector](../../src/diffiq/ingestion/delimited.py) | [Selection tests](../../tests/unit/test_dataset_selection.py) · [UI tests](../../tests/integration/test_app.py) | Not Tested |
+| R01-AC-003 | Acceptance criterion | Cross-format preparation | R01-FR-002, R01-FR-003 | [Selection service](../../src/diffiq/services/dataset_selection.py) | [Selection tests](../../tests/unit/test_dataset_selection.py) · [UI tests](../../tests/integration/test_app.py) | Not Tested |
+| R01-AC-004 | Acceptance criterion | Invalid and unsupported inputs | R01-FR-008, R01-FR-009 | [Selection service](../../src/diffiq/services/dataset_selection.py) · [Excel inspector](../../src/diffiq/ingestion/excel.py) | [Selection tests](../../tests/unit/test_dataset_selection.py) · [Excel tests](../../tests/integration/test_excel_selection.py) | Not Tested |
+| R01-AC-005 | Acceptance criterion | Execution gating | R01-BR-001, R01-BR-003 | [Data Sources](../../app/main.py) | [UI tests](../../tests/integration/test_app.py) | Not Tested |
+| R01-AC-006 | Acceptance criterion | Replacement | R01-FR-007, R01-BR-002 | [Selection service](../../src/diffiq/services/dataset_selection.py) | [Selection tests](../../tests/unit/test_dataset_selection.py) · [UI tests](../../tests/integration/test_app.py) | Not Tested |
+| R01-AC-007 | Acceptance criterion | Input-limit enforcement | R01-NFR-001 | [Selection service](../../src/diffiq/services/dataset_selection.py) · [Excel inspector](../../src/diffiq/ingestion/excel.py) | [Selection tests](../../tests/unit/test_dataset_selection.py) · [Excel tests](../../tests/integration/test_excel_selection.py) | Not Tested |
+
+#### R01 selection evidence
+
+The formal columns retain the conservative baseline values for the requirement and full verification because the documented vocabulary has no partial status. The independently deliverable R01 selection flow is implemented. The following results describe the executed scope and establish which criteria remain incomplete. [Decisions 24 and 25](open-decisions.md#resolved-decisions) are covered by R01-FR-002, FR-005–006, AC-001 and AC-002.
+
+| Criterion | Selection check result | Outstanding verification |
+| --- | --- | --- |
+| R01-AC-001 | Passed both orientations, sole and explicit sheet selection, visibility labels and order, chart exclusion, no eligible worksheet, and side independence. | Prepare both ingested worksheets under R02 after M-02. |
+| R01-AC-002 | Passed six extensions, case-insensitivity, same/mixed delimited pairings, default, manual and custom drafts, and independent state. | Detect and parse using independent effective settings under R02. |
+| R01-AC-003 | Passed selection in both format directions. | Prepare and consume the selected worksheet and delimited dataset in one execution. |
+| R01-AC-004 | Passed the specified selection failure cases and checked actionable diagnostics. | Selection criterion verified. Actual record-level failure remains R02 verification. |
+| R01-AC-005 | Passed missing or invalid selection states and confirmed upload and rerun expose no execution action. | Verify successful and failed ingestion prerequisites with the R11 Run command. |
+| R01-AC-006 | Passed replacement/removal, revision invalidation, opposite-side stability and resource cleanup. | Verify dependent configuration, preserved comparison rules and retained results. |
+| R01-AC-007 | Passed selection boundary checks for upload bytes, archive budgets, format and unsafe inputs, ownership and cleanup. | Selection criterion verified. Parser dimensions and hosted capacity require later verification. |
 
 ### R02 — [Data Ingestion and Parsing](R02-data-ingestion-and-parsing.md)
 

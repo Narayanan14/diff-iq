@@ -11,7 +11,7 @@
 | Runtime validation | Pending for dependency compatibility, correctness, security, resource lifetime, capacity and hosting. |
 | Product release | Readiness has not been established. Runtime, acceptance and environment evidence is still required. |
 
-This assessment preserves the full initial release scope and its 18 requirements. The baseline contains 471 granular specifications and 23 approved product decisions. Logical coverage is established for all 18 requirements, with pending decisions recorded against the owning components. The requirements baseline remains at its existing implementation and verification statuses. [Canonical traceability](../requirements/traceability-matrix.md) · [Approved product decisions](../requirements/open-decisions.md#resolved-decisions)
+This assessment preserves the full initial release scope and its 18 requirements. The baseline contains 471 granular specifications and 25 approved product decisions. Logical coverage is established for all 18 requirements, with pending decisions recorded against the owning components. The requirements baseline remains at its existing implementation and verification statuses. [Canonical traceability](../requirements/traceability-matrix.md) · [Approved product decisions](../requirements/open-decisions.md#resolved-decisions)
 
 ## Final architecture audit
 

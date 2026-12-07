@@ -2,7 +2,7 @@
 
 ## Approval status
 
-Approved. Implementation is Not Started. Verification is Not Tested.
+Approved. The selection flow is implemented and has selection-boundary test evidence. Full requirement implementation and verification remain pending downstream integration. See the [traceability matrix](traceability-matrix.md#r01-selection-evidence).
 
 ## Objective
 
@@ -15,11 +15,11 @@ Dataset selection and replacement for one reconciliation execution. [R02](R02-da
 ## Functional requirements
 
 - **R01-FR-001** — Dataset selection. Support one source dataset and one target dataset per execution.
-- **R01-FR-002** — Supported formats. Accept Excel workbooks (`.xlsx`) and generic delimited text, including CSV, TSV, pipe-delimited, and custom-delimited files.
+- **R01-FR-002** — Supported formats. Accept Excel workbooks (`.xlsx`) and generic delimited text, including CSV, TSV, pipe-delimited, and custom-delimited files. Accept .csv, .tsv, .txt, .psv, .dat and .tab case-insensitively. Validate content independently of the extension. The extension does not determine the effective delimiter.
 - **R01-FR-003** — Format pairing. Support both same-format and cross-format dataset pairings.
 - **R01-FR-004** — Independent configuration. Allow independent source and target ingestion configurations, including delimiter settings for delimited files.
-- **R01-FR-005** — Worksheet listing. Retrieve and display the available worksheet names for each uploaded Excel workbook.
-- **R01-FR-006** — Worksheet selection. Select exactly one worksheet per uploaded workbook. Automatically select the sole worksheet when a workbook contains exactly one. Require explicit user selection when a workbook contains multiple worksheets. Apply these rules independently to source and target.
+- **R01-FR-005** — Worksheet listing. Retrieve and display eligible worksheet names in workbook order. Include visible, hidden and very hidden worksheets and label the hidden states. Exclude chart sheets and other non-worksheet objects. Keep the original worksheet identity separate from the display label. Preserve the workbook and its visibility settings.
+- **R01-FR-006** — Worksheet selection. Select exactly one worksheet per uploaded workbook. Automatically select a sole eligible worksheet. Require explicit user selection when multiple eligible worksheets exist, regardless of visibility. Report when no selectable worksheet is available. Apply these rules independently to source and target.
 - **R01-FR-007** — Dataset replacement. Allow the user to replace either dataset before execution.
 
 ### Non-functional requirements
@@ -28,7 +28,7 @@ Dataset selection and replacement for one reconciliation execution. [R02](R02-da
 
 ## Configuration and defaults
 
-Each execution uses one source dataset and one target dataset. Each Excel workbook contributes one selected worksheet under R01-FR-006. Source and target settings are independent. [R02](R02-data-ingestion-and-parsing.md#configuration-and-defaults) defines parsing defaults.
+Each execution uses one source dataset and one target dataset. Each Excel workbook contributes one selected worksheet under R01-FR-006. Source and target settings are independent. [R02](R02-data-ingestion-and-parsing.md#configuration-and-defaults) defines parsing defaults. Delimited drafts default to automatic detection and support explicit common and custom choices. R02 resolves detection, decoding and record parsing.
 
 ## Business rules
 
@@ -52,8 +52,8 @@ Validation occurs for the affected input. The execution prerequisites still appl
 
 ## Acceptance criteria
 
-- **R01-AC-001** — Excel preparation. Upload a single-worksheet workbook and a multi-worksheet workbook, then repeat with source and target reversed. Verify that each worksheet list appears, the sole worksheet is selected automatically, and the multi-worksheet dataset stays unprepared until the user selects one worksheet. Verify that changing the explicit selection leaves the other workbook’s selection intact and that both datasets can be prepared with one worksheet each. (R01-FR-001, R01-FR-002, R01-FR-005, R01-FR-006)
-- **R01-AC-002** — Delimited preparation. Given a CSV source and a TSV target, prepare both datasets with their respective delimiter settings. Changing one setting leaves the other intact. Repeat with two inputs of the same supported delimited format. (R01-FR-001, R01-FR-002, R01-FR-003, R01-FR-004)
+- **R01-AC-001** — Excel preparation. Upload a single-worksheet workbook and a multi-worksheet workbook, then repeat with source and target reversed. Verify that each worksheet list appears, the sole worksheet is selected automatically, and the multi-worksheet dataset stays unprepared until the user selects one worksheet. Verify that changing the explicit selection leaves the other workbook’s selection intact and that both datasets can be prepared with one worksheet each. Exercise visible, hidden and very hidden worksheets, original names and order, chart sheet exclusion, and the no-eligible-worksheet message. (R01-FR-001, R01-FR-002, R01-FR-005, R01-FR-006)
+- **R01-AC-002** — Delimited preparation. Given a CSV source and a TSV target, prepare both datasets with their respective delimiter settings. Changing one setting leaves the other intact. Repeat with two inputs of the same supported delimited format. Check all six supported, case-insensitive extensions and verify the extension alone does not set the delimiter. (R01-FR-001, R01-FR-002, R01-FR-003, R01-FR-004)
 - **R01-AC-003** — Cross-format preparation. Given a valid Excel source and delimited target, prepare the selected worksheet and the parsed delimited dataset for the same execution. Repeat with the formats reversed. (R01-FR-002, R01-FR-003)
 - **R01-AC-004** — Invalid and unsupported inputs. Submit an unsupported file, a corrupt workbook, an inaccessible input, and an invalid worksheet selection in separate cases. Verify that each fails to become a usable dataset and that the unsupported file produces an actionable error. (R01-FR-008, R01-FR-009)
 - **R01-AC-005** — Execution gating. With only the source ready, only the target ready, or either input failing ingestion, verify that reconciliation cannot run. After both inputs are valid, verify that choosing the files alone has started no execution. (R01-BR-001, R01-BR-003)
@@ -70,4 +70,4 @@ Database connectors, SQL query-based sources, multiple source or target datasets
 
 ## Open technical decisions
 
-The [decision log](open-decisions.md#resolved-decisions) records the approved worksheet selection behaviour.
+The [decision log](open-decisions.md#resolved-decisions) records the approved extension and worksheet selection behaviour in decisions 1, 24 and 25.
