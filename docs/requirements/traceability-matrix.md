@@ -49,6 +49,17 @@ Each acceptance criterion links to the approved statement IDs it verifies. R01 r
 | UI availability, explanation and confirmation | R18-FR-013, R16-FR-007 | [R18-AC-010](R18-ui-ux-design.md#acceptance-criteria) |
 | Metric states, scope and presentation | R11-BR-007, R12-BR-008, R14-BR-004 | [R12-AC-009](R12-results-dashboard.md#acceptance-criteria) · [R14-AC-009](R14-report-generation-and-export.md#acceptance-criteria) |
 
+### M-02 — Empty datasets and formula caches
+
+[Decision 26](open-decisions.md#m-02-resolution) traces to existing statements and criteria. Future checks do not change implementation or verification status.
+
+| Coverage | Approved statements | Acceptance criteria |
+| --- | --- | --- |
+| Selection, blank input and valid header-only ingestion | R01-NFR-001, R02-FR-011, R02-BR-001, R02-BR-004 | R01-AC-007, R02-AC-010 |
+| Header-only schema and unavailable inference evidence | R03-BR-005, R05-BR-001, R07-FR-003 | R03-AC-008, R05-AC-005, R07-AC-003 |
+| Zero-record outcomes and acceptance | R11-BR-007, R11-BR-008, R12-BR-003, R12-BR-004, R14-BR-004 | R11-AC-010, R12-AC-007, R12-AC-009, R14-AC-009 |
+| Passive workbook modes, cache blocker and recovery | R02-FR-008, R02-FR-012, R17-FR-005, R18-FR-015 | R02-AC-011, R02-AC-012, R17-AC-003, R18-AC-012 |
+
 ### R01 — [Data Source Selection](R01-data-source-selection.md)
 
 | Granular ID | Type | Summary | Verifies | Implementation references | Test references | Verification status |
@@ -80,7 +91,7 @@ The formal columns retain the conservative baseline values for the requirement a
 
 | Criterion | Selection check result | Outstanding verification |
 | --- | --- | --- |
-| R01-AC-001 | Passed both orientations, sole and explicit sheet selection, visibility labels and order, chart exclusion, no eligible worksheet, and side independence. | Prepare both ingested worksheets under R02 after M-02. |
+| R01-AC-001 | Passed both orientations, sole and explicit sheet selection, visibility labels and order, chart exclusion, no eligible worksheet, and side independence. | Prepare both ingested worksheets under R02 using decision 26. |
 | R01-AC-002 | Passed six extensions, case-insensitivity, same/mixed delimited pairings, default, manual and custom drafts, and independent state. | Detect and parse using independent effective settings under R02. |
 | R01-AC-003 | Passed selection in both format directions. | Prepare and consume the selected worksheet and delimited dataset in one execution. |
 | R01-AC-004 | Passed the specified selection failure cases and checked actionable diagnostics. | Selection criterion verified. Actual record-level failure remains R02 verification. |

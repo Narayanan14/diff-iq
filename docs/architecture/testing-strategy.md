@@ -77,3 +77,16 @@ Use small deterministic synthetic files with independently calculated outcomes, 
 | Scheduled or manual | Full resource and benchmark matrix, concurrency and long-run lifecycle checks, output capacity and sanctioned platform compatibility. Record environment and evidence independently of routine CI. |
 
 These are proposed future gates. Coverage is a review signal and has no approved numerical threshold. Release and runtime checks depend on a working candidate, compatible dependencies and an approved environment. [Delivery workflow](deployment-architecture.md#delivery-workflow)
+
+## Decision 26 verification obligations
+
+These are future checks except for the existing R01 selection boundary. Use synthetic fixtures and independently calculated results.
+
+| Stage | Required verification |
+| --- | --- |
+| R01 selection | Retain zero-byte rejection under R01-AC-007. |
+| R02 ingestion | Verify blank-line-only delimited inputs and blank worksheets are rejected after configured parsing. Verify valid header-only fixtures in both formats publish zero rows with preserved columns and a warning, and malformed headers still follow structural validation. Check kept originals and dataset-specific retry guidance. |
+| R02 workbook safety | Exercise in-scope and out-of-scope missing caches, genuine blank cells, legitimately empty calculated values, available cached results, and cacheless formulas in explicit formula-text mode. Verify no execution, stale-cache warning, cell-level recovery details, and no automatic switch. Validate reliable cache evidence beyond a lone openpyxl `data_only` value of `None`. |
+| R03/R05/R07 setup | Verify unavailable type evidence, preserved schema and normal mapping/key checks on header-only inputs. |
+| R11/R12 execution and acceptance | Cross all three zero-record scenarios with all three modes. Include a populated side made wholly ineligible and a blocking-validation case. Check classifications, actual denominators, undefined versus inapplicable states, successful warning status, Strict failure and Informational status. |
+| R13/R14/R18 consumers | Verify empty or side-only investigation, report metric states and verdict preservation, and actionable warnings and blockers in the workflow. |

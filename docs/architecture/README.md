@@ -33,14 +33,14 @@ Batch 5 is ready for product owner review. Its audit found two Low documentation
 
 ## Planned subsequent work
 
-After product owner approval, begin with repository guidance and engineering foundation. R01 Data Source Selection is the planned first feature. M-02 gates R02 ingestion, M-03 gates configuration implementation, and M-01 gates metrics and configurable acceptance. The readiness assessment distinguishes approved logical design from unresolved product decisions and the technical evidence required for release. [Mandatory implementation gates](implementation-readiness.md#mandatory-implementation-gates) · [Technical validation](implementation-readiness.md#technical-risks-and-runtime-validation)
+After product owner approval, begin with repository guidance and engineering foundation. R01 selection is implemented. [Decision 26](../requirements/open-decisions.md#m-02-resolution) closes the M-02 product gate, M-03 gates configuration implementation, and M-01 gates metrics and configurable acceptance. The readiness assessment distinguishes approved logical design from unresolved product decisions and the technical evidence required for release. [Mandatory implementation gates](implementation-readiness.md#mandatory-implementation-gates) · [Technical validation](implementation-readiness.md#technical-risks-and-runtime-validation)
 
 ## Deferred audit findings
 
 | Finding | Current disposition | Designated resolution stage |
 | --- | --- | --- |
 | M-01 (R11–R14) | Open. Column conversion-error denominators and configurable acceptance for undefined, omitted, or inapplicable criteria. | Before metrics and configurable acceptance implementation |
-| M-02 (R02, R09, R11, R17) | Open. Zero-record and header-only ingestion, downstream missing formula-cache treatment, and reliable cache detection. | Before ingestion implementation |
+| M-02 (R02, R09, R11, R17) | Resolved by explicit product-owner approval in decision 26. | R02 must verify reliable cache detection during implementation |
 | M-03 (R01, R04, R15, R18) | Open. Missing expected worksheet, changed input format, and inactive mode-specific settings in reusable configuration. | Before configuration implementation |
 | M-04 (R02, R11, R14, R16, R18) | Resolved in logical design and approved product policy. Retain the latest successful result within the active session, subject to resources, and bind it to its own evidence. Physical storage, thresholds and eviction implementation require validation. [Provenance and retention](result-and-metrics-design.md#result-provenance-and-retention) | Architecture and result storage design |
 | M-05 (R10, R12, R17, R18) | Addressed in the UI design. Place acceptance thresholds in Review and Validation, ANY/ALL beside applicable numeric tolerances, and raw CSV opt-in with its warning in CSV settings. Validate discoverability during implementation. | UI design |

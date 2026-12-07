@@ -7,11 +7,11 @@
 | Area | Assessment |
 | --- | --- |
 | Engineering foundation and scaffolding | Design inputs are ready for owner review. After approval, start with repository guidance and the smallest foundation that supports the first feature. |
-| Feature implementation | The planned first feature is **R01 Data Source Selection**. Any R02 ingestion behavior exercised by R01 integration remains subject to M-02. Other features can proceed within their validated dependencies and applicable decision gates. |
+| Feature implementation | Independent R01 selection is implemented. R02 review and planning can follow product-owner review of the documented resolution. Ingestion-dependent R01 verification remains pending. Other features can proceed within their validated dependencies and applicable decision gates. |
 | Runtime validation | Pending for dependency compatibility, correctness, security, resource lifetime, capacity and hosting. |
 | Product release | Readiness has not been established. Runtime, acceptance and environment evidence is still required. |
 
-This assessment preserves the full initial release scope and its 18 requirements. The baseline contains 471 granular specifications and 25 approved product decisions. Logical coverage is established for all 18 requirements, with pending decisions recorded against the owning components. The requirements baseline remains at its existing implementation and verification statuses. [Canonical traceability](../requirements/traceability-matrix.md) · [Approved product decisions](../requirements/open-decisions.md#resolved-decisions)
+This assessment preserves the full initial release scope and its 18 requirements. The baseline contains 471 granular specifications and 26 approved product decisions. Logical coverage is established for all 18 requirements, with pending decisions recorded against the owning components. The requirements baseline remains at its existing implementation and verification statuses. [Canonical traceability](../requirements/traceability-matrix.md) · [Approved product decisions](../requirements/open-decisions.md#resolved-decisions)
 
 ## Final architecture audit
 
@@ -51,7 +51,7 @@ Two Low findings were corrected. The audit identified no new Critical, High or M
 
 | Finding | Gate | Required decision or evidence |
 | --- | --- | --- |
-| M-02 | **Before R02 ingestion implementation** | Obtain owner resolution of zero-record/header-only inputs and downstream treatment of missing formula caches. Confirm reliable detection with fixtures. Keep original Excel value/display and delimited record-locator work visible. |
+| M-02 | **Resolved** | [Decision 26](../requirements/open-decisions.md#m-02-resolution) records product-owner approval. Verify reliable cache detection with R02 fixtures. Native/display fidelity and delimited record locators remain technical work. |
 | M-03 | **Before configuration implementation** | Obtain owner resolution of missing expected worksheet, changed format and inactive mode settings on import. Define acceptance fixtures before allowing those policies to alter settings or inputs. |
 | M-01 | **Before metrics and configurable acceptance implementation** | Obtain owner resolution of column conversion-error denominators and undefined, omitted or inapplicable criteria. Establish independently calculated oracles for the approved combinations. |
 | M-04, M-06, L-02 | Approved and incorporated into logical design | Verify latest complete result retention and provenance, both explicit-clear boundaries and active ownership, and format-specific encoding of explicit metric states. |
@@ -62,7 +62,7 @@ The [decision log](../requirements/open-decisions.md) also tracks open settings 
 ## Recommended implementation dependency order
 
 1. After owner review, begin with repository guidance and minimal engineering foundation. Verify locked Python 3.12 dependencies and establish module boundaries, synthetic fixture conventions and planned quality checks as implementation starts.
-2. Implement **R01 Data Source Selection** first. Start with input selection, independent settings, worksheet selection flow and valid transitions. Keep the dataset management and adapter seams explicit. Resolve M-02 before implementing R02 ingestion, including the R01 integration path that depends on successful ingestion.
+2. Implement **R01 Data Source Selection** first. Start with input selection, independent settings, worksheet selection flow and valid transitions. Keep the dataset management and adapter seams explicit. Apply decision 26 in future R02 work. Verify R01 ingestion integration after R02 is available.
 3. Establish versioned dataset lineage and schema/profile evidence before the setup and reconciliation pipeline. Use schema, mapping, key and duplicate prerequisites to sequence mode and preparation work. Apply M-03 before building configuration persistence and compatibility behavior.
 4. Assemble canonical outcomes and result publication, applying M-01 before metrics and configurable acceptance. Make dashboard, investigation and export consume result-scoped data. Integrate secure and resource-aware adapters and the remaining UI surfaces without changing release scope.
 5. Accumulate executed requirement and lifecycle evidence as features land. Run the release gates on the actual candidate before claiming hosted or local release readiness.

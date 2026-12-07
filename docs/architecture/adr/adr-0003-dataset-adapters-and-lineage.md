@@ -38,7 +38,7 @@ R01, R02, R03, R05, R06, R11, R13, R14. [Approved requirements index](../../requ
 
 ## Implementation validation requirements
 
-Resolve M-02 before ingestion implementation. Verify worksheet selection, configured parsing, original value fidelity, collision-safe names, malformed input rejection and repeatable provenance across inputs and consumers.
+M-02 is resolved by [decision 26](../../requirements/open-decisions.md#m-02-resolution). Verify blank versus header-only handling and reliable cache detection under R02. Verify worksheet selection, configured parsing, original value fidelity, collision-safe names, malformed input rejection and repeatable provenance across inputs and consumers.
 
 ## Conditions for revisiting
 

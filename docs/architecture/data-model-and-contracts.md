@@ -63,3 +63,7 @@ Resolve effective configuration by starting with approved product defaults, appl
 | Result query and export | Given an authorized completed result reference and a query or export scope, resolve its own data and return a read-only projection. Export orchestration passes that projection to the selected adapter. |
 
 See [engine stages](reconciliation-engine-design.md#processing-pipeline), [validation and type ownership](ingestion-and-adapter-design.md#inferred-type-ownership), and [result ownership and retention](result-and-metrics-design.md#result-provenance-and-retention).
+
+## Zero-record dataset publication
+
+Under [decision 26](../requirements/open-decisions.md#m-02-resolution), a validated header-only dataset has its original column structure, zero records and a non-blocking warning. Type evidence stays unavailable where unsupported by values. Completely blank inputs and missing in-scope formula caches in cached-value mode produce no published dataset version. Retain originals for recovery and keep missing caches out of ordinary null and comparison data.
