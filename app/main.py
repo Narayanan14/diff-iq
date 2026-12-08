@@ -5,16 +5,24 @@ from math import ceil
 from os import environ
 from uuid import uuid4
 
+import polars as pl
 import streamlit as st
 
 from diffiq import __version__
-from diffiq.domain.dataset import Diagnostic
+from diffiq.domain.dataset import ColumnDescriptor, Diagnostic, ValueKind
+from diffiq.domain.profiling import DatasetProfile, OriginalValue, original_value
 from diffiq.infrastructure.session_resources import SessionResources
 from diffiq.ingestion.delimited import inspect_delimited
 from diffiq.ingestion.delimited_parser import parse_delimited
 from diffiq.ingestion.excel import ArchiveLimits, inspect_excel
 from diffiq.ingestion.excel_parser import parse_excel
 from diffiq.services.dataset_ingestion import AttemptStatus, DatasetIngestion, ParsingSettings
+from diffiq.services.dataset_profiling import (
+    DEFAULT_PREVIEW_ROWS,
+    DatasetProfiling,
+    ProfileUnavailable,
+    ProfilingLimits,
+)
 from diffiq.services.dataset_selection import (
     MIB,
     DatasetSelection,
@@ -84,6 +92,17 @@ def _session_selection() -> DatasetSelection:
             resources,
             parse_delimited,
             partial(parse_excel, archive_limits=archive),
+        )
+        st.session_state.dataset_profiling = DatasetProfiling(
+            st.session_state.dataset_selection,
+            st.session_state.dataset_ingestion,
+            ProfilingLimits.model_validate(
+                {
+                    field: environ[f"DIFFIQ_PROFILE_{field.upper()}"]
+                    for field in ProfilingLimits.model_fields
+                    if f"DIFFIQ_PROFILE_{field.upper()}" in environ
+                }
+            ),
         )
     selection: DatasetSelection = st.session_state.dataset_selection
     return selection
@@ -351,7 +370,143 @@ def _show_ingestion(service: DatasetIngestion, side: Side, selection: Selection)
         _diagnostic(error.diagnostic)
 
 
-def _panel(service: DatasetSelection, ingestion: DatasetIngestion, side: Side) -> None:
+def _column_label(column: ColumnDescriptor) -> str:
+    return f"{column.position}. {_bounded_label(column.label)}"
+
+
+def _bounded_label(label: str, limit: int = 256) -> str:
+    return label if len(label) <= limit else f"{label[:limit]}… [display shortened]"
+
+
+def _show_original(value: OriginalValue | None) -> str:
+    if value is None:
+        return "NULL"
+    if value.kind in (ValueKind.TEXT, ValueKind.FORMULA_TEXT):
+        return repr(value.value)
+    if value.kind is ValueKind.EXCEL_ERROR:
+        return f"Excel error: {value.value}"
+    if value.kind is ValueKind.BOOLEAN:
+        return "TRUE" if value.value else "FALSE"
+    return str(value.value)
+
+
+def _preview_location(row: dict[str, int]) -> str:
+    if "worksheet_row" in row:
+        return f"Worksheet row {row['worksheet_row']}"
+    start, end = row["line_start"], row["line_end"]
+    return f"Line {start}" if start == end else f"Lines {start}–{end}"
+
+
+def _stat(value: int | float | None, *, percentage: bool = False) -> str:
+    if value is None:
+        return "N/A"
+    return f"{value:.2f}%" if percentage else str(value)
+
+
+def _show_profile(profile: DatasetProfile) -> None:
+    st.text(f"Excess duplicate records: {profile.duplicate_count:,}")
+    st.text(f"Records with Excel errors: {profile.error_row_count:,}")
+    rows = []
+    for column in profile.columns:
+        inferred = column.inferred
+        dtype = inferred.kind.value if inferred.kind else "Mixed" if inferred.mixed else "N/A"
+        eligible = profile.row_count - column.null_count - column.error_count
+        bounds_missing = (
+            "Unavailable"
+            if not eligible or inferred.kind in (ValueKind.DATE, ValueKind.DATETIME, ValueKind.TIME)
+            else "Not applicable"
+        )
+        length_missing = "Not applicable" if eligible else "Unavailable"
+        rows.append(
+            {
+                "Column": _column_label(column.column),
+                "Inferred type": dtype,
+                "Nulls": column.null_count,
+                "Null %": _stat(column.null_percentage, percentage=True),
+                "Excel errors": column.error_count,
+                "Excel error %": _stat(column.error_percentage, percentage=True),
+                "Distinct": column.distinct_count,
+                "Distinct %": _stat(column.distinct_percentage, percentage=True),
+                "Minimum": _bounded_label(_show_original(column.minimum))
+                if column.minimum
+                else bounds_missing,
+                "Maximum": _bounded_label(_show_original(column.maximum))
+                if column.maximum
+                else bounds_missing,
+                "Shortest string": str(column.shortest)
+                if column.shortest is not None
+                else length_missing,
+                "Longest string": str(column.longest)
+                if column.longest is not None
+                else length_missing,
+                "Examples": _bounded_label(", ".join(map(_show_original, column.samples)), 512),
+            }
+        )
+    st.dataframe(pl.DataFrame(rows), hide_index=True)
+
+
+def _show_preview(profiling: DatasetProfiling, side: Side) -> None:
+    with st.expander(f"{side} dataset preview", expanded=True):
+        rows = st.number_input(
+            f"{side} preview records",
+            min_value=1,
+            max_value=profiling.limits.preview_rows,
+            value=DEFAULT_PREVIEW_ROWS,
+            key=f"{side}_preview_rows",
+        )
+        try:
+            preview = profiling.preview(side, rows)
+        except ProfileUnavailable as error:
+            st.info(str(error))
+            return
+        dataset = preview.dataset
+        identity = dataset.identity
+        st.text(
+            f"{identity.original_filename} · {identity.source_format} · "
+            f"{identity.size_bytes:,} bytes"
+        )
+        if identity.worksheet is not None:
+            st.text(f"Worksheet: {_bounded_label(identity.worksheet)}")
+        st.text(f"{dataset.row_count:,} records · {dataset.column_count:,} columns")
+        if preview.limited:
+            st.warning("The preview payload limit reduced the number of visible records.")
+        st.caption(f"Showing {preview.values.height:,} of {dataset.row_count:,} records")
+        data: dict[str, list[str]] = {
+            "Original location": [
+                _preview_location(row) for row in preview.lineage.iter_rows(named=True)
+            ]
+        }
+        for column in dataset.columns:
+            data[_column_label(column)] = [
+                _show_original(original_value(value))
+                for value in preview.values[column.internal_id]
+            ]
+        st.dataframe(pl.DataFrame(data, schema=dict.fromkeys(data, pl.String)), hide_index=True)
+        if not dataset.row_count:
+            st.info("This dataset has column headers and zero records.")
+
+    state = profiling.get(side)
+    with st.expander(
+        f"{side} detailed profiling",
+        expanded=state.profile is not None or state.diagnostic is not None,
+    ):
+        if state.profile is None and st.button(
+            "Run detailed profiling", key=f"{side}_run_profile", disabled=state.busy
+        ):
+            try:
+                with st.spinner(f"Profiling {side.value.lower()} data…"):
+                    state = profiling.run(side, version=identity.version)
+            except ProfileUnavailable as error:
+                st.info(str(error))
+        if state.diagnostic is not None:
+            _diagnostic(state.diagnostic)
+        if state.profile is not None and state.profile.version == identity.version:
+            _show_profile(state.profile)
+
+
+def _panel(
+    service: DatasetSelection, ingestion: DatasetIngestion, profiling: DatasetProfiling, side: Side
+) -> None:
     st.subheader(side.value)
     source_format = st.selectbox(f"{side} type", list(SourceFormat), index=0, key=f"{side}_type")
     assert source_format is not None
@@ -389,6 +544,8 @@ def _panel(service: DatasetSelection, ingestion: DatasetIngestion, side: Side) -
     elif selection.ready:
         st.success("Selection ready.")
         _show_ingestion(ingestion, side, selection)
+        if ingestion.get(side).dataset is not None:
+            _show_preview(profiling, side)
     elif selection.upload is not None:
         st.info("Choose a worksheet to complete this selection.")
     else:
@@ -427,9 +584,10 @@ def main() -> None:
     )
     service = _session_selection()
     ingestion: DatasetIngestion = st.session_state.dataset_ingestion
+    profiling: DatasetProfiling = st.session_state.dataset_profiling
     for side, column in zip(Side, st.columns(2), strict=True):
         with column:
-            _panel(service, ingestion, side)
+            _panel(service, ingestion, profiling, side)
     _show_readiness(service, ingestion)
 
 

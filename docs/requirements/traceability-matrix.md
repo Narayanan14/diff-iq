@@ -6,7 +6,7 @@ All 18 requirements are approved at the product level and have individual specif
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | R01 | Data Source Selection | [R01 specification](R01-data-source-selection.md) | Approved | Documented | In Progress | [Data Sources](../../app/main.py) · [Selection service](../../src/diffiq/services/dataset_selection.py) | [Selection tests](../../tests/unit/test_dataset_selection.py) · [UI tests](../../tests/integration/test_app.py) · [Excel tests](../../tests/integration/test_excel_selection.py) | Not Tested |
 | R02 | Data Ingestion and Parsing | [R02 specification](R02-data-ingestion-and-parsing.md) | Approved | Documented | In Progress | [Data Sources](../../app/main.py) · [Ingestion service](../../src/diffiq/services/dataset_ingestion.py) · [Delimited adapter](../../src/diffiq/ingestion/delimited_parser.py) · [Excel adapter](../../src/diffiq/ingestion/excel_parser.py) | [Streamlit tests](../../tests/integration/test_app.py) · [Delimited tests](../../tests/unit/test_delimited_ingestion.py) · [Ingestion lifecycle tests](../../tests/integration/test_dataset_ingestion.py) · [Excel tests](../../tests/integration/test_excel_ingestion.py) | Not Tested |
-| R03 | Data Preview and Profiling | [R03 specification](R03-data-preview-and-profiling.md) | Approved | Documented | Not Started | — | — | Not Tested |
+| R03 | Data Preview and Profiling | [R03 specification](R03-data-preview-and-profiling.md) | Approved | Documented | Implemented | [Data Sources](../../app/main.py) · [Profiling service](../../src/diffiq/services/dataset_profiling.py) · [Statistics](../../src/diffiq/domain/profiling.py) · [Schema inference](../../src/diffiq/domain/schema_inference.py) | [Streamlit tests](../../tests/integration/test_app.py) · [Profiling tests](../../tests/integration/test_dataset_profiling.py) | Not Tested |
 | R04 | Comparison Modes | [R04 specification](R04-comparison-modes.md) | Approved | Documented | Not Started | — | — | Not Tested |
 | R05 | Schema Comparison | [R05 specification](R05-schema-comparison.md) | Approved | Documented | Not Started | — | — | Not Tested |
 | R06 | Column Mapping | [R06 specification](R06-column-mapping.md) | Approved | Documented | Not Started | — | — | Not Tested |
@@ -25,7 +25,7 @@ All 18 requirements are approved at the product level and have individual specif
 
 ## Granular traceability
 
-Each acceptance criterion links to the approved statement IDs it verifies. R01 records selection-scope references and evidence below. Other implementation and test references are pending.
+Each acceptance criterion links to the approved statement IDs it verifies. R01–R03 record implementation and acceptance evidence below. Later implementation and test references are pending.
 
 ### M-04 — Latest-result retention
 
@@ -118,7 +118,7 @@ The R01 requirement remains In Progress. The results below distinguish completed
 | R01-AC-003 | Partial | Excel and delimited datasets prepare independently in both orientations. A reconciliation execution consuming the pair remains pending under R11. |
 | R01-AC-004 | Passed | Invalid, unsupported and inaccessible inputs and worksheet rejection are covered at the selection service and UI boundaries. |
 | R01-AC-005 | Partial | Missing and failed inputs keep preparation blocked. Upload and rerun start no parsing or execution. Verify the future R11 Run command with both orientations and failed ingestion. |
-| R01-AC-006 | Partial | Replacement, removal and worksheet changes invalidate the affected preparation, preserving the opposite side. Verify retained results, configured comparison rules and dependent configuration when available. |
+| R01-AC-006 | Partial | Replacement, removal and worksheet changes invalidate the affected preparation, preserving the opposite side. R03 verifies preview and profile invalidation for a replaced input and preservation of the opposite side. Retained results, configured comparison rules and dependent configuration remain pending. |
 | R01-AC-007 | Passed | Selection byte and actual archive expansion, unsafe inputs, ownership and cleanup limits passed at the configured boundaries. Deployment capacity remains separate. |
 
 ### R02 — [Data Ingestion and Parsing](R02-data-ingestion-and-parsing.md)
@@ -151,7 +151,7 @@ The R01 requirement remains In Progress. The results below distinguish completed
 | R02-BR-007 | Business rule | Lossless error handling | — | [Tokenizer](../../src/diffiq/ingestion/delimited_records.py) · [Excel adapter](../../src/diffiq/ingestion/excel_parser.py) | [Delimited tests](../../tests/unit/test_delimited_ingestion.py) · [Excel tests](../../tests/integration/test_excel_ingestion.py) | Not Tested |
 | R02-AC-001 | Acceptance criterion | Default Excel parsing | R02-FR-001, R02-BR-002 | [Excel adapter](../../src/diffiq/ingestion/excel_parser.py) | [Excel tests](../../tests/integration/test_excel_ingestion.py) | Not Tested |
 | R02-AC-002 | Acceptance criterion | Default CSV and TSV parsing | R02-FR-002, R02-FR-003 | [Delimited adapter](../../src/diffiq/ingestion/delimited_parser.py) | [Delimited tests](../../tests/unit/test_delimited_ingestion.py) | Not Tested |
-| R02-AC-003 | Acceptance criterion | Delimiter review and override | R02-FR-002, R02-FR-003 | [Delimited adapter](../../src/diffiq/ingestion/delimited_parser.py) | [Delimited tests](../../tests/unit/test_delimited_ingestion.py) | Not Tested |
+| R02-AC-003 | Acceptance criterion | Delimiter review and override | R02-FR-002, R02-FR-003 | [Streamlit tests](../../tests/integration/test_app.py) · [Delimited adapter](../../src/diffiq/ingestion/delimited_parser.py) | [Delimited tests](../../tests/unit/test_delimited_ingestion.py) | Passed |
 | R02-AC-004 | Acceptance criterion | Independent parsing | R02-FR-005 | [Ingestion service](../../src/diffiq/services/dataset_ingestion.py) · [Excel adapter](../../src/diffiq/ingestion/excel_parser.py) | [Ingestion lifecycle tests](../../tests/integration/test_dataset_ingestion.py) · [Excel tests](../../tests/integration/test_excel_ingestion.py) | Not Tested |
 | R02-AC-005 | Acceptance criterion | Header positioning and headerless data | R02-FR-001, R02-FR-002, R02-FR-006, R02-NFR-001 | [Delimited adapter](../../src/diffiq/ingestion/delimited_parser.py) · [Excel adapter](../../src/diffiq/ingestion/excel_parser.py) | [Delimited tests](../../tests/unit/test_delimited_ingestion.py) · [Excel tests](../../tests/integration/test_excel_ingestion.py) | Not Tested |
 | R02-AC-006 | Acceptance criterion | Footer and empty row controls | R02-FR-001, R02-FR-002, R02-FR-012 | [Delimited adapter](../../src/diffiq/ingestion/delimited_parser.py) · [Excel adapter](../../src/diffiq/ingestion/excel_parser.py) | [Delimited tests](../../tests/unit/test_delimited_ingestion.py) · [Excel tests](../../tests/integration/test_excel_ingestion.py) | Not Tested |
@@ -196,18 +196,18 @@ Streamlit controls were verified in a local Edge browser with real file uploads 
 | --- | --- | --- |
 | R02-AC-001 | Passed | Browser default Excel ingestion with populated and empty rows. Adapter tests verify native numeric and mixed kinds, lexical precision, format and epoch evidence. |
 | R02-AC-002 | Passed | CSV and TSV automatic detection, final row and empty-row behavior covered by the browser, Streamlit harness and parser tests. |
-| R02-AC-003 | Partial | Browser ambiguity and manual/custom recovery, and parser tests for manual precedence, single-column mode and metadata passed. Verify the parsed preview in R03. |
+| R02-AC-003 | Passed | Browser ambiguity and manual/custom recovery, and parser tests for manual precedence, single-column mode and metadata passed. R03 tests verify parsed columns and values after manual and custom overrides. |
 | R02-AC-004 | Passed | Browser and integration tests cover independent settings and datasets before and after applying a change. |
 | R02-AC-005 | Passed | Positional headers and headerless parsing in both adapters, with stable original positions and generated labels. |
 | R02-AC-006 | Passed | Streamlit footer edits and parser cases for original positional scope, both empty-row options, multiline records, typed values and Decision 39. |
-| R02-AC-007 | Partial | Retained header-only columns, original naming positions and duplicate and generated collisions pass in adapter tests. Verify schema and mapping consumers in R05 and R06. |
+| R02-AC-007 | Partial | Retained header-only columns, original naming positions and duplicate and generated collisions pass in adapter tests. R03 verifies distinct preview/profile columns despite duplicate labels. Schema and mapping consumers remain pending under R05 and R06. |
 | R02-AC-008 | Passed | Delimited tests verify exact text, whitespace, leading zeros, literal tokens, nulls, quoted empty fields and strict widths. |
 | R02-AC-009 | Passed | Tokenizer tests cover configurable grammar, escaped and multiline fields, and malformed input rejection. |
 | R02-AC-010 | Partial | Browser malformed and header-only inputs, blocked preparation, and adapter tests for encodings, BOM, NUL, blank files, strict structure and original retention. R11 execution blocking remains pending. |
 | R02-AC-011 | Passed | Browser formula-text selection and cached-mode status. Adapter tests and independent Excel fixtures verify qualified formula types and passive reading. |
 | R02-AC-012 | Passed | Browser cache failure, cell location, retry and formula-text recovery. Raw cache tests distinguish missing, empty, indeterminate and genuine blank cells. |
-| R02-AC-013 | Partial | Exact original logical, physical and worksheet locators, scoped IDs and re-ingestion versions are verified. Follow lineage through later processing and reporting under R03, R11, R13 and R14. |
-| R02-AC-014 | Partial | Explicit browser actions, discard, side isolation, and readiness transitions. Lifecycle tests verify stale completions, duplicate active requests and failed versions. Preview, profiling, schema, mapping and retained-result freshness remain pending. |
+| R02-AC-013 | Partial | Exact original logical, physical and worksheet locators, scoped IDs and re-ingestion versions are verified. R03 verifies location display and retained lineage. Carry the evidence through R11, R13 and R14. |
+| R02-AC-014 | Partial | Explicit browser actions, discard, side isolation, and readiness transitions. Lifecycle tests verify stale completions, duplicate active requests and failed versions. R03 verifies preview and profile lifecycle. Schema, mapping and retained-result freshness remain pending. |
 | R02-AC-015 | Partial | Existing tests exercise actual expansion, sparse coordinates, parsing caps, ownership and lease cleanup. Measure peak re-ingestion and concurrent resource capacity under R16. |
 | R02-AC-016 | Partial | Browser width diagnostics and retry, plus tested location and correction cases. Verify restored reconciliation eligibility through the R11 execution path. |
 | R02-AC-017 | Passed | Browser default reject and opt-in preserve on a typed Excel data error. Adapter tests cover cached and native errors, literal lookalikes and Decision 41 header recovery. |
@@ -217,30 +217,49 @@ Streamlit controls were verified in a local Edge browser with real file uploads 
 
 | Granular ID | Type | Summary | Verifies | Implementation references | Test references | Verification status |
 | --- | --- | --- | --- | --- | --- | --- |
-| R03-FR-001 | Functional requirement | Automatic basic profiling | — | — | — | Not Tested |
-| R03-FR-002 | Functional requirement | Configurable preview | — | — | — | Not Tested |
-| R03-FR-003 | Functional requirement | On-demand detailed profiling | — | — | — | Not Tested |
-| R03-FR-004 | Functional requirement | Detailed statistics | — | — | — | Not Tested |
-| R03-FR-005 | Functional requirement | Statistics presentation | — | — | — | Not Tested |
-| R03-FR-006 | Functional requirement | Profiling prerequisites and failure | — | — | — | Not Tested |
-| R03-NFR-001 | Non-functional requirement | Resource-aware profiling | — | — | — | Not Tested |
-| R03-BR-001 | Business rule | Preview order | — | — | — | Not Tested |
-| R03-BR-002 | Business rule | Preview and execution independence | — | — | — | Not Tested |
-| R03-BR-003 | Business rule | Statistics population | — | — | — | Not Tested |
-| R03-BR-004 | Business rule | Original record integrity | — | — | — | Not Tested |
-| R03-BR-005 | Business rule | Informational type inference | — | — | — | Not Tested |
-| R03-BR-006 | Business rule | Profiling invalidation | — | — | — | Not Tested |
-| R03-AC-001 | Acceptance criterion | Automatic basic profiles | R03-FR-001 | — | — | Not Tested |
-| R03-AC-002 | Acceptance criterion | Independent previews | R03-FR-001, R03-FR-002, R03-BR-001 | — | — | Not Tested |
-| R03-AC-003 | Acceptance criterion | Preview effect on processing | R03-FR-002, R03-BR-002, R03-BR-003, R03-BR-004 | — | — | Not Tested |
-| R03-AC-004 | Acceptance criterion | On-demand profiling | R03-FR-001, R03-FR-003 | — | — | Not Tested |
-| R03-AC-005 | Acceptance criterion | Null, distinct, and sample statistics | R03-FR-004, R03-FR-005, R03-BR-003 | — | — | Not Tested |
-| R03-AC-006 | Acceptance criterion | Exact duplicate statistics | R03-FR-004, R03-FR-005, R03-BR-003 | — | — | Not Tested |
-| R03-AC-007 | Acceptance criterion | Type-appropriate statistics | R03-FR-004, R03-FR-005 | — | — | Not Tested |
-| R03-AC-008 | Acceptance criterion | Informational inference and preservation | R03-FR-004, R03-BR-004, R03-BR-005 | — | — | Not Tested |
-| R03-AC-009 | Acceptance criterion | Parsing changes | R03-BR-003, R03-BR-006 | — | — | Not Tested |
-| R03-AC-010 | Acceptance criterion | Failure handling | R03-FR-006, R03-BR-004 | — | — | Not Tested |
-| R03-AC-011 | Acceptance criterion | Profiling resource limits | R03-NFR-001, R03-FR-006 | — | — | Not Tested |
+| R03-FR-001 | Functional requirement | Automatic basic profiling | — | [Data Sources](../../app/main.py) · [Profiling service](../../src/diffiq/services/dataset_profiling.py) | [Streamlit tests](../../tests/integration/test_app.py) · [Profiling tests](../../tests/integration/test_dataset_profiling.py) | Passed |
+| R03-FR-002 | Functional requirement | Configurable preview | — | [Data Sources](../../app/main.py) · [Profiling service](../../src/diffiq/services/dataset_profiling.py) | [Streamlit tests](../../tests/integration/test_app.py) · [Profiling tests](../../tests/integration/test_dataset_profiling.py) | Passed |
+| R03-FR-003 | Functional requirement | On-demand detailed profiling | — | [Data Sources](../../app/main.py) · [Profiling service](../../src/diffiq/services/dataset_profiling.py) | [Streamlit tests](../../tests/integration/test_app.py) · [Profiling tests](../../tests/integration/test_dataset_profiling.py) | Passed |
+| R03-FR-004 | Functional requirement | Detailed statistics | — | [Profiling service](../../src/diffiq/services/dataset_profiling.py) · [Statistics](../../src/diffiq/domain/profiling.py) | [Profiling tests](../../tests/integration/test_dataset_profiling.py) | Passed |
+| R03-FR-005 | Functional requirement | Statistics presentation | — | [Data Sources](../../app/main.py) · [Profiling service](../../src/diffiq/services/dataset_profiling.py) | [Streamlit tests](../../tests/integration/test_app.py) · [Profiling tests](../../tests/integration/test_dataset_profiling.py) | Passed |
+| R03-FR-006 | Functional requirement | Profiling prerequisites and failure | — | [Profiling service](../../src/diffiq/services/dataset_profiling.py) | [Profiling tests](../../tests/integration/test_dataset_profiling.py) | Passed |
+| R03-NFR-001 | Non-functional requirement | Resource-aware profiling | — | [Profiling service](../../src/diffiq/services/dataset_profiling.py) · [Statistics](../../src/diffiq/domain/profiling.py) | [Profiling tests](../../tests/integration/test_dataset_profiling.py) | Passed |
+| R03-BR-001 | Business rule | Preview order | — | [Profiling service](../../src/diffiq/services/dataset_profiling.py) · [Statistics](../../src/diffiq/domain/profiling.py) | [Profiling tests](../../tests/integration/test_dataset_profiling.py) | Passed |
+| R03-BR-002 | Business rule | Preview and execution independence | — | [Profiling service](../../src/diffiq/services/dataset_profiling.py) · [Statistics](../../src/diffiq/domain/profiling.py) | [Profiling tests](../../tests/integration/test_dataset_profiling.py) | Not Tested |
+| R03-BR-003 | Business rule | Statistics population | — | [Profiling service](../../src/diffiq/services/dataset_profiling.py) · [Statistics](../../src/diffiq/domain/profiling.py) | [Profiling tests](../../tests/integration/test_dataset_profiling.py) | Passed |
+| R03-BR-004 | Business rule | Original record integrity | — | [Profiling service](../../src/diffiq/services/dataset_profiling.py) · [Statistics](../../src/diffiq/domain/profiling.py) | [Profiling tests](../../tests/integration/test_dataset_profiling.py) | Passed |
+| R03-BR-005 | Business rule | Informational type inference | — | [Profiling service](../../src/diffiq/services/dataset_profiling.py) · [Statistics](../../src/diffiq/domain/profiling.py) · [Schema inference](../../src/diffiq/domain/schema_inference.py) | [Profiling tests](../../tests/integration/test_dataset_profiling.py) | Not Tested |
+| R03-BR-006 | Business rule | Profiling invalidation | — | [Profiling service](../../src/diffiq/services/dataset_profiling.py) · [Statistics](../../src/diffiq/domain/profiling.py) | [Profiling tests](../../tests/integration/test_dataset_profiling.py) | Passed |
+| R03-AC-001 | Acceptance criterion | Automatic basic profiles | R03-FR-001 | [Data Sources](../../app/main.py) · [Profiling service](../../src/diffiq/services/dataset_profiling.py) | [Streamlit tests](../../tests/integration/test_app.py) · [Profiling tests](../../tests/integration/test_dataset_profiling.py) | Passed |
+| R03-AC-002 | Acceptance criterion | Independent previews | R03-FR-001, R03-FR-002, R03-BR-001 | [Data Sources](../../app/main.py) · [Profiling service](../../src/diffiq/services/dataset_profiling.py) | [Streamlit tests](../../tests/integration/test_app.py) · [Profiling tests](../../tests/integration/test_dataset_profiling.py) | Passed |
+| R03-AC-003 | Acceptance criterion | Preview effect on processing | R03-FR-002, R03-BR-002, R03-BR-003, R03-BR-004 | [Data Sources](../../app/main.py) · [Profiling service](../../src/diffiq/services/dataset_profiling.py) | [Streamlit tests](../../tests/integration/test_app.py) · [Profiling tests](../../tests/integration/test_dataset_profiling.py) | Not Tested |
+| R03-AC-004 | Acceptance criterion | On-demand profiling | R03-FR-001, R03-FR-003 | [Data Sources](../../app/main.py) · [Profiling service](../../src/diffiq/services/dataset_profiling.py) | [Streamlit tests](../../tests/integration/test_app.py) · [Profiling tests](../../tests/integration/test_dataset_profiling.py) | Passed |
+| R03-AC-005 | Acceptance criterion | Null, distinct, and sample statistics | R03-FR-004, R03-FR-005, R03-BR-003 | [Profiling service](../../src/diffiq/services/dataset_profiling.py) · [Statistics](../../src/diffiq/domain/profiling.py) | [Profiling tests](../../tests/integration/test_dataset_profiling.py) | Passed |
+| R03-AC-006 | Acceptance criterion | Exact duplicate statistics | R03-FR-004, R03-FR-005, R03-BR-003 | [Profiling service](../../src/diffiq/services/dataset_profiling.py) · [Statistics](../../src/diffiq/domain/profiling.py) | [Profiling tests](../../tests/integration/test_dataset_profiling.py) | Passed |
+| R03-AC-007 | Acceptance criterion | Type-appropriate statistics | R03-FR-004, R03-FR-005 | [Data Sources](../../app/main.py) · [Profiling service](../../src/diffiq/services/dataset_profiling.py) · [Statistics](../../src/diffiq/domain/profiling.py) | [Streamlit tests](../../tests/integration/test_app.py) · [Profiling tests](../../tests/integration/test_dataset_profiling.py) | Passed |
+| R03-AC-008 | Acceptance criterion | Informational inference and preservation | R03-FR-004, R03-BR-004, R03-BR-005 | [Data Sources](../../app/main.py) · [Profiling service](../../src/diffiq/services/dataset_profiling.py) · [Statistics](../../src/diffiq/domain/profiling.py) · [Schema inference](../../src/diffiq/domain/schema_inference.py) | [Streamlit tests](../../tests/integration/test_app.py) · [Profiling tests](../../tests/integration/test_dataset_profiling.py) | Not Tested |
+| R03-AC-009 | Acceptance criterion | Parsing changes | R03-BR-003, R03-BR-006 | [Data Sources](../../app/main.py) · [Profiling service](../../src/diffiq/services/dataset_profiling.py) | [Streamlit tests](../../tests/integration/test_app.py) · [Profiling tests](../../tests/integration/test_dataset_profiling.py) | Passed |
+| R03-AC-010 | Acceptance criterion | Failure handling | R03-FR-006, R03-BR-004 | [Data Sources](../../app/main.py) · [Profiling service](../../src/diffiq/services/dataset_profiling.py) | [Streamlit tests](../../tests/integration/test_app.py) · [Profiling tests](../../tests/integration/test_dataset_profiling.py) | Passed |
+| R03-AC-011 | Acceptance criterion | Profiling resource limits | R03-NFR-001, R03-FR-006 | [Data Sources](../../app/main.py) · [Profiling service](../../src/diffiq/services/dataset_profiling.py) · [Statistics](../../src/diffiq/domain/profiling.py) | [Streamlit tests](../../tests/integration/test_app.py) · [Profiling tests](../../tests/integration/test_dataset_profiling.py) | Passed |
+
+
+#### R03 preview and profiling evidence
+
+Decisions [42–45](open-decisions.md#r03-product-decision-resolution) verify the interpretation of R03-FR-004–005 and R03-BR-003–005 through AC-005–008. Requirement-level verification stays Not Tested where downstream assertions remain open.
+
+| Criterion | Evidence status | Observed scope or remaining assertion |
+| --- | --- | --- |
+| R03-AC-001 | Passed | Excel and delimited browser and Streamlit previews show independent metadata, parsed columns and dimensions. |
+| R03-AC-002 | Passed | Ordered 100-row default, smaller complete dataset and configurable per-side rows. Duplicate labels retain distinct columns. |
+| R03-AC-003 | Partial | Changing preview size leaves both versions and stored statistics intact. Execute the full-dataset assertion under R11 when the Run workflow exists. |
+| R03-AC-004 | Passed | Detailed profiling starts on demand for the selected side only. |
+| R03-AC-005 | Passed | Full-population null, error, distinct and sample statistics checked with known denominators. |
+| R03-AC-006 | Passed | Exact duplicate excess includes records beyond the preview. Error rows and physically blank rows follow Decisions 44 and 45. |
+| R03-AC-007 | Passed | Exact numeric bounds, text lengths, defined zero and unavailable statistics verified. |
+| R03-AC-008 | Partial | Core inference works without profiles, original values and coordinates survive, typed Excel errors stay separate, and header-only evidence stays unavailable. Verify preservation of configured comparison types when that workflow exists. |
+| R03-AC-009 | Passed | Drafts preserve the current result, apply invalidates the affected side, fresh profiling uses the new version, and stale completion cannot publish. |
+| R03-AC-010 | Passed | Missing ingestion is rejected and an induced profiling failure is sanitized. The parsed dataset survives. |
+| R03-AC-011 | Passed | Operations over the configured profiling limit reject explicitly while preserving the dataset. Hosted resource qualification remains an R16 obligation. |
 
 ### R04 — [Comparison Modes](R04-comparison-modes.md)
 

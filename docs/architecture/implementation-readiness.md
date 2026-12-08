@@ -11,7 +11,7 @@
 | Runtime validation | Pending for dependency compatibility, correctness, security, resource lifetime, capacity and hosting. |
 | Product release | Readiness has not been established. Runtime, acceptance and environment evidence is still required. |
 
-This assessment preserves the full initial release scope and its 18 requirements. The baseline contains 475 granular specifications and 41 approved product decisions. Logical coverage is established for all 18 requirements, with pending decisions recorded against the owning components. R02 has moved to In Progress. Full acceptance remains Not Tested. [Canonical traceability](../requirements/traceability-matrix.md) · [Approved product decisions](../requirements/open-decisions.md#resolved-decisions)
+This assessment preserves the full initial release scope and its 18 requirements. The baseline contains 475 granular specifications and 45 approved product decisions. Logical coverage is established for all 18 requirements, with pending decisions recorded against the owning components. R02 has moved to In Progress. Full acceptance remains Not Tested. [Canonical traceability](../requirements/traceability-matrix.md) · [Approved product decisions](../requirements/open-decisions.md#resolved-decisions)
 
 ## Final architecture audit
 
@@ -99,3 +99,5 @@ Implementation order after authorization: qualify workbook caches/namespaces and
 ### R03 entry conditions
 
 The Data Sources step publishes stable, versioned datasets through the existing ingestion service. R03 can consume those originals and surface the accepted parsing outcome in preview and profiling. Keep the remaining [R01 acceptance](../requirements/traceability-matrix.md#r01-selection-evidence) and [R02 acceptance](../requirements/traceability-matrix.md#r02-integrated-acceptance) obligations open for the applicable preview, mapping, reconciliation and resource verification stages.
+
+R03 provides session-owned preview and profiling with Decisions 42–45. Execution and configured comparison-type acceptance remain downstream. Local synthetic qualification does not establish hosted capacity. [R03 evidence](../requirements/traceability-matrix.md#r03-preview-and-profiling-evidence)

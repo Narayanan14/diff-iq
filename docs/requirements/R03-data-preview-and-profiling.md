@@ -2,7 +2,7 @@
 
 ## Approval status
 
-Approved. Implementation is Not Started. Verification is Not Tested.
+Approved. Implementation is Implemented. Verification is Not Tested at the requirement level. See [criterion evidence](traceability-matrix.md#r03-preview-and-profiling-evidence).
 
 ## Objective
 
@@ -26,7 +26,7 @@ Preview and profiling of each successfully ingested dataset under its active [R0
 
 ## Configuration and defaults
 
-The default dataset preview size is 100 records. Users can configure the preview size for inspection and request detailed profiling for either dataset. The maximum supported preview size is subject to resource and UI validation.
+The default dataset preview size is 100 records. Users can configure the preview size for inspection and request detailed profiling for either dataset. The application sets a configurable engineering ceiling of 500 preview rows and also bounds the preview payload. If its byte budget limits the displayed prefix, the preview explains the reduced count. Deployment tuning remains subject to resource and UI validation.
 
 ## Business rules
 
@@ -36,6 +36,8 @@ The default dataset preview size is 100 records. Users can configure the preview
 - **R03-BR-004** — Original record integrity. Preview and profiling preserve record counts, record order, and original values. Preview leaves records unnormalized and retains duplicates. Detailed profiling does not convert original values.
 - **R03-BR-005** — Informational type inference. Treat inferred types as informational. They do not automatically become mandatory comparison types. Report inference evidence as unavailable where values are insufficient, including for header-only datasets. Preserve the schema and actual zero record count.
 - **R03-BR-006** — Profiling invalidation. Invalidate affected profiling results when changed parsing settings are applied or the active input is invalidated. Unapplied drafts leave published profiles for the current version intact.
+
+**Approved statistics semantics.** Count genuine parsed nulls and typed Excel errors separately. Their percentages use all ingested records. Distinct counts and percentages exclude nulls and typed Excel errors and use kind-aware original-value equality. Numeric equivalents share one value, while numeric text is distinct. Strings compare case-sensitively without normalization. Count excess duplicate occurrences over all ingested columns, excluding rows with typed Excel errors and reporting their record count separately. Nulls compare equal, including in retained physically blank and explicit all-null rows with equal ingested values. Formatting and lineage remain available in the originals and do not affect the counts. A zero denominator is N/A. Header-only inputs have zero counts and unavailable inference. See [Decisions 42–45](open-decisions.md#r03-product-decision-resolution).
 
 ## Validation and error handling
 
@@ -70,12 +72,6 @@ An ingested dataset is required for profiling. Represent inapplicable statistics
 
 See the product-level [deferred capabilities](future-enhancements.md).
 
-## Open technical decisions
+## Technical follow-through
 
-- Maximum supported preview size, pending resource and UI validation.
-- Null-counting semantics before normalization.
-- Distinct percentage denominator and treatment of nulls in distinct counts.
-- Exact duplicate record count definition.
-- Profiling type inference algorithm.
-
-The [decision log](open-decisions.md#resolved-decisions) records the approved preview default.
+The application uses conservative informational inference. Delimited numeric and Boolean inference requires consistent recognizable evidence from non-null strings. Excel uses original native kinds and reports mixed evidence. This operation is callable independently of optional detailed profiling. Preview payload and exact profile work limits remain deployment-tunable. Full reconciliation and comparison-type acceptance depend on their owning requirements.

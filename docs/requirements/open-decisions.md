@@ -24,10 +24,8 @@ Open topics will be addressed through technical design validation and implementa
 ### R03 — Preview and profiling
 
 - Maximum supported preview size and detailed pagination options, pending resource, UI and usability validation. The approved preview default remains 100 records. [R16](R16-performance-and-scalability.md#configuration-and-defaults)
-- Null-counting semantics before normalization.
-- Distinct percentage denominator and treatment of nulls in distinct counts.
-- Exact duplicate record count definition.
-- Profiling type inference algorithm.
+
+Decisions 42–45 resolve the profiling counts and denominators. See the [R03 resolution](#r03-product-decision-resolution).
 
 ## Open R04–R10 decisions
 
@@ -97,6 +95,10 @@ Open topics will be addressed through technical design validation and implementa
 | 39. Physically blank delimited records | R02 implementation discussion D12. | Product-owner approved. See [decision 39](#decision-39--physically-blank-delimited-records). |
 | 40. Decoded NUL rejection | R02 implementation discussion D14. | Product-owner approved. See [decision 40](#decision-40--decoded-nul-rejection). |
 | 41. Typed Excel errors in the header | R02 implementation discussion D13. | Product-owner approved. See [decision 41](#decision-41--typed-excel-errors-in-the-header). |
+| 42. D15: Null and Excel error statistics | R03 implementation discussion D15. | Product-owner approved. See [decision 42](#decision-42--null-and-excel-error-statistics). |
+| 43. D16: Distinct count and percentage | R03 implementation discussion D16. | Product-owner approved. See [decision 43](#decision-43--distinct-count-and-percentage). |
+| 44. D17: Duplicate row counting | R03 implementation discussion D17. | Product-owner approved. See [decision 44](#decision-44--duplicate-row-counting). |
+| 45. D18: Special records in duplicate profiling | R03 implementation discussion D18. | Product-owner approved. See [decision 45](#decision-45--special-records-in-duplicate-profiling). |
 
 ### M-02 resolution
 
@@ -170,6 +172,24 @@ Reject actual decoded U+0000 regardless of encoding. Distinguish raw zero bytes 
 #### Decision 41 — Typed Excel errors in the header
 
 An actual typed Excel error in the configured header row blocks ingestion under either Excel error policy. Report the affected dataset, worksheet and cell, and guide users to correct the workbook, choose a different header row or ingest without a header. Never turn a typed error into a generated or textual label. Literal text resembling an Excel error follows ordinary header validation. Preserve-error mode remains available for ordinary data cells.
+
+### R03 product decision resolution
+
+#### Decision 42 — Null and Excel error statistics
+
+Profile original ingested values without normalization. Count only genuine parsed nulls as nulls and report typed Excel errors separately. Empty strings, whitespace, zero, Boolean false and literal null-like or error-like strings remain ordinary non-null values. Use the total ingested record count for both percentages. For zero records, counts are zero and percentages are N/A. Preserve original values and native kinds.
+
+#### Decision 43 — Distinct count and percentage
+
+Exclude genuine nulls and typed Excel errors from both the distinct count and the eligible population. Divide distinct eligible values by total eligible values and multiply by 100. Empty strings, whitespace and literal null-like or error-like strings participate normally. Compare strings case-sensitively. Numeric values and their string representations are distinct, while numerically equivalent original numeric values such as 123 and 123.00 are equal. Ignore display formatting, equivalent lexical representations, internal identifiers and lineage. Apply no normalization, rounding or tolerance. An empty eligible population has distinct count zero and percentage N/A.
+
+#### Decision 44 — Duplicate row counting
+
+Count excess duplicate occurrences beyond the first occurrence of each identical eligible row across all ingested data columns. Use kind-aware equality of original values across the full dataset. Exclude internal IDs, row positions, lineage and display formatting from equality. Profiling preserves every original, its order and its values. Header-only inputs have zero duplicates. Duplicate group and duplicate-affected record counts, key-based statistics and deduplication strategies remain in R08.
+
+#### Decision 45 — Special records in duplicate profiling
+
+Exclude rows containing a typed Excel error from duplicate counting and report their record count separately. Literal error-like strings participate. Genuine nulls are equal to genuine nulls. Retained physically blank records and explicitly all-null records are equal when their ingested values are equal. Preserve physical representation and lineage. Duplicate count equals eligible row count minus distinct eligible row count. These rules govern R03 profiling. R08 and R11 retain their matching policies.
 
 ## Open audit findings
 

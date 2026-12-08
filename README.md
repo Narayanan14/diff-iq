@@ -4,7 +4,7 @@
 
 DiffIQ is a configurable data reconciliation platform for comparing datasets, validating consistency, and investigating discrepancies.
 
-The Data Sources workflow lets you select one source and one target. It verifies uploads and ingests Excel and delimited inputs using independent settings. Preview, profiling, and reconciliation are upcoming. The initial release scope includes Excel and delimited input, key-based, row-position and keyless matching, configurable comparison rules, discrepancy investigation, and report exports. [Product overview](docs/requirements/product-overview.md)
+The Data Sources workflow lets you select one source and one target. It verifies uploads and ingests Excel and delimited inputs using independent settings. After ingestion, review independent previews and request exact detailed profiling. Reconciliation is upcoming. The initial release scope includes Excel and delimited input, key-based, row-position and keyless matching, configurable comparison rules, discrepancy investigation, and report exports. [Product overview](docs/requirements/product-overview.md)
 
 ## Run locally
 
@@ -31,7 +31,13 @@ The provisional upload limits are 50 MiB per file (52,428,800 bytes) and 100 MiB
 
 Excel archive inspection defaults to 2,048 entries, 1 MiB for the central directory, 128 MiB total expanded, 64 MiB expanded per entry, and 2 MiB per parsed metadata part. These bounds limit index allocation, checksum work, and metadata memory. Override with `DIFFIQ_ARCHIVE_ENTRIES`, `DIFFIQ_ARCHIVE_DIRECTORY_BYTES`, `DIFFIQ_ARCHIVE_EXPANDED_BYTES`, `DIFFIQ_ARCHIVE_ENTRY_BYTES`, and `DIFFIQ_ARCHIVE_METADATA_BYTES`. The adapter checks actual decompressed sizes and checksums in chunks and only interprets worksheet metadata and worksheet root elements. These development limits have no hosted capacity benchmark.
 
-## Delimited resource controls
+## Preview and profile
+
+Each ingested side shows the first 100 records by default, original row locations and disambiguated column labels. Adjust **Preview records** without reparsing. Select **Run detailed profiling** to compute full-dataset statistics for that side. A draft preserves the current profile. Applying a change or replacing the input invalidates the affected version.
+
+Provisional row, payload and profile work defaults are 500 preview rows, 2 MiB of preview data and a 256 MiB estimated profile work budget. Configure them with `DIFFIQ_PROFILE_PREVIEW_ROWS` (at least 100), `DIFFIQ_PROFILE_PREVIEW_BYTES` and `DIFFIQ_PROFILE_WORK_BYTES`. The UI explains a reduced preview and rejects exact profiling that cannot fit the configured budget. These engineering defaults have local synthetic checks. Hosted capacity is pending.
+
+## Ingestion resource controls
 
 The headless adapter uses provisional IngestionLimits. Defaults include 500,000 output rows, 200 fields per record, 10 million retained cells, 1 Mi decoded characters per field, 4 Mi decoded characters per record and a bounded 64 Ki character delimiter sample. Scanned logical records and fields, the footer window, decoding chunks and frame batches have separate bounds. Configure limits when composing the parser. These bounds are engineering defaults. Hosted capacity and result retention remain pending.
 

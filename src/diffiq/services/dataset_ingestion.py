@@ -84,11 +84,21 @@ class DatasetIngestion:
         self._parse_excel = parse_excel
         self._states: dict[Side, IngestionState] = {}
         self._active: set[Side] = set()
+        self._dataset_invalidators: list[Callable[[Side], None]] = []
         self._selection.on_input_change(self._invalidate)
+
+    def on_dataset_invalidation(self, invalidate: Callable[[Side], None]) -> None:
+        with self._selection.locked():
+            self._dataset_invalidators.append(invalidate)
+
+    def _invalidate_dependents(self, side: Side) -> None:
+        for invalidate in self._dataset_invalidators:
+            invalidate(side)
 
     def _invalidate(self, side: Side) -> None:
         # An admitted worker retains its lease until terminal, even if its slot is retired.
         self._states.pop(side, None)
+        self._invalidate_dependents(side)
 
     def _get(self, side: Side, selection: Selection) -> IngestionState:
         if side in self._states:
@@ -176,6 +186,7 @@ class DatasetIngestion:
                 applied = state.draft
                 attempt = IngestionAttempt(identity, AttemptStatus.PARSING)
                 self._states[side] = IngestionState(applied, applied, revision, attempt)
+                self._invalidate_dependents(side)
                 self._active.add(side)
 
             dataset = None

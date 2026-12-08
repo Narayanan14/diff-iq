@@ -6,6 +6,7 @@ from pathlib import Path
 
 from openpyxl import Workbook
 from streamlit.testing.v1 import AppTest
+from test_excel_ingestion import sheet
 
 from diffiq.services.dataset_selection import Side, SourceFormat
 
@@ -145,6 +146,10 @@ def test_failed_ingestion_retry_and_custom_override_keep_original():
     widget(app.text_input, "Source custom delimiter").set_value(";").run()
     action(app, Side.SOURCE, "Apply & Re-ingest")
     assert ingest.get(Side.SOURCE).dataset.values.rows() == [("1,2", "3")]
+    assert app.dataframe[0].value.iloc[0].tolist() == ["Line 2", "'1,2'", "'3'"]
+    widget(app.selectbox, "Source delimiter").select("Comma").run()
+    action(app, Side.SOURCE, "Apply & Re-ingest")
+    assert app.dataframe[0].value.iloc[0].tolist() == ["Line 2", "'1'", "'2;3'"]
     assert not app.error and not app.exception
 
 
@@ -168,4 +173,95 @@ def test_excel_cache_diagnostic_and_formula_text_recovery():
     widget(app.selectbox, "Source formula mode").select("formula_text").run()
     action(app, Side.SOURCE, "Apply & Re-ingest")
     assert ingest.get(Side.SOURCE).dataset.values.row(0)[0]["text"] == "=1+2"
+    assert not app.exception
+
+
+def test_r03_preview_controls_and_profile_stay_versioned_across_reruns():
+    app = AppTest.from_file(str(APP_PATH), default_timeout=10).run()
+    app.selectbox(key="Source_type").select(SourceFormat.DELIMITED).run()
+    records = b"A,A\n" + b"".join(f"{i},0\n".encode() for i in range(105)) + b"104,0\n"
+    app.file_uploader(key="Source_upload").upload("source.csv", records).run()
+    app.file_uploader(key="Target_upload").upload("target.xlsx", excel_bytes(["native"])).run()
+    action(app, Side.SOURCE, "Ingest Data")
+    action(app, Side.TARGET, "Ingest Data")
+    assert not app.exception
+    assert any("source.csv · Delimited text" in value.value for value in app.text)
+    assert any("target.xlsx · Excel workbook" in value.value for value in app.text)
+    assert any(value.value == "Worksheet: Sheet" for value in app.text)
+    assert [len(frame.value) for frame in app.dataframe] == [100, 1]
+    assert list(app.dataframe[0].value.columns) == ["Original location", "1. A", "2. A"]
+    assert app.dataframe[0].value.iloc[-1].tolist() == ["Line 101", "'99'", "'0'"]
+    assert app.dataframe[1].value.iloc[0].tolist() == ["Worksheet row 2", "'native'"]
+    service = app.session_state["dataset_ingestion"]
+    profiling = app.session_state["dataset_profiling"]
+    current = service.get(Side.SOURCE).dataset
+    target = service.get(Side.TARGET).dataset
+    assert profiling.get(Side.SOURCE).profile is profiling.get(Side.TARGET).profile is None
+
+    action(app, Side.SOURCE, "Run detailed profiling")
+    profile = profiling.get(Side.SOURCE).profile
+    assert profile.duplicate_count == 1
+    assert profiling.get(Side.TARGET).profile is None
+    assert any(value.value == "Excess duplicate records: 1" for value in app.text)
+    widget(app.number_input, "Source preview records").set_value(3).run()
+    assert [len(frame.value) for frame in app.dataframe] == [3, 2, 1]
+    app.run()
+    assert profiling.get(Side.SOURCE).profile is profile
+    assert service.get(Side.SOURCE).dataset is current
+    assert service.get(Side.TARGET).dataset is target
+    action(app, Side.TARGET, "Run detailed profiling")
+    target_profile = profiling.get(Side.TARGET).profile
+    widget(app.number_input, "Source footer rows to skip").set_value(1).run()
+    assert profiling.get(Side.SOURCE).profile is profile
+    action(app, Side.SOURCE, "Apply & Re-ingest")
+    assert service.get(Side.SOURCE).dataset.row_count == 105
+    assert profiling.get(Side.SOURCE).profile is None
+    assert profiling.get(Side.TARGET).profile is target_profile
+    action(app, Side.SOURCE, "Run detailed profiling")
+    assert profiling.get(Side.SOURCE).profile.duplicate_count == 0
+    app.file_uploader(key="Source_upload").clear().run()
+    assert profiling.get(Side.SOURCE).profile is None
+    assert profiling.get(Side.TARGET).profile is target_profile
+    assert not app.exception
+
+
+def test_r03_preview_distinguishes_null_empty_and_literal_or_typed_excel_errors():
+    app = AppTest.from_file(str(APP_PATH), default_timeout=10).run()
+    headers = "".join(
+        f'<c r="{letter}1" t="inlineStr"><is><t>{label}</t></is></c>'
+        for letter, label in zip("ABCD", ("Error", "Text", "Null", "Empty"), strict=True)
+    )
+    content = sheet(
+        excel_bytes(["original"]),
+        f'<row r="1">{headers}</row><row r="2">'
+        '<c r="A2" t="e"><v>#DIV/0!</v></c>'
+        '<c r="B2" t="inlineStr"><is><t>#DIV/0!</t></is></c>'
+        '<c r="D2" t="inlineStr"><is><t></t></is></c></row>',
+    )
+    app.file_uploader(key="Source_upload").upload("errors.xlsx", content).run()
+    widget(app.selectbox, "Source Excel error policy").select("preserve").run()
+    action(app, Side.SOURCE, "Ingest Data")
+    assert not app.exception
+    assert app.dataframe[0].value.iloc[0].tolist() == [
+        "Worksheet row 2",
+        "Excel error: #DIV/0!",
+        "'#DIV/0!'",
+        "NULL",
+        "''",
+    ]
+    action(app, Side.SOURCE, "Run detailed profiling")
+    assert any(value.value == "Records with Excel errors: 1" for value in app.text)
+
+
+def test_r03_limit_message_keeps_preview_and_original_dataset(monkeypatch):
+    monkeypatch.setenv("DIFFIQ_PROFILE_WORK_BYTES", "1")
+    app = AppTest.from_file(str(APP_PATH), default_timeout=10).run()
+    app.file_uploader(key="Source_upload").upload("data.xlsx", excel_bytes([123])).run()
+    action(app, Side.SOURCE, "Ingest Data")
+    ingestion = app.session_state["dataset_ingestion"]
+    dataset = ingestion.get(Side.SOURCE).dataset
+    action(app, Side.SOURCE, "Run detailed profiling")
+    assert any("Exact profiling exceeds the resource limit" in item.value for item in app.error)
+    assert app.dataframe[0].value.iloc[0].tolist() == ["Worksheet row 2", "123"]
+    assert ingestion.get(Side.SOURCE).dataset is dataset
     assert not app.exception
