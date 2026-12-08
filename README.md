@@ -4,7 +4,7 @@
 
 DiffIQ is a configurable data reconciliation platform for comparing datasets, validating consistency, and investigating discrepancies.
 
-The Data Sources workflow lets you select one source and one target. It verifies uploads and ingests Excel and delimited inputs using independent settings. After ingestion, review independent previews and request exact detailed profiling. Reconciliation is upcoming. The initial release scope includes Excel and delimited input, key-based, row-position and keyless matching, configurable comparison rules, discrepancy investigation, and report exports. [Product overview](docs/requirements/product-overview.md)
+The Data Sources workflow lets you select one source and one target. It verifies uploads and ingests Excel and delimited inputs using independent settings. After ingestion, review independent previews and request exact detailed profiling. Comparison Setup lets you select a mode and see which prerequisites still need validation. The initial release scope includes Excel and delimited input, key-based, row-position and keyless matching, configurable comparison rules, discrepancy investigation, and report exports. [Product overview](docs/requirements/product-overview.md)
 
 ## Run locally
 
@@ -36,6 +36,10 @@ Excel archive inspection defaults to 2,048 entries, 1 MiB for the central direct
 Each ingested side shows the first 100 records by default, original row locations and disambiguated column labels. Adjust **Preview records** without reparsing. Select **Run detailed profiling** to compute full-dataset statistics for that side. A draft preserves the current profile. Applying a change or replacing the input invalidates the affected version.
 
 Provisional row, payload and profile work defaults are 500 preview rows, 2 MiB of preview data and a 256 MiB estimated profile work budget. Configure them with `DIFFIQ_PROFILE_PREVIEW_ROWS` (at least 100), `DIFFIQ_PROFILE_PREVIEW_BYTES` and `DIFFIQ_PROFILE_WORK_BYTES`. The UI explains a reduced preview and rejects exact profiling that cannot fit the configured budget. These engineering defaults have local synthetic checks. Hosted capacity is pending.
+
+## Compare setup
+
+Open **Comparison Setup** and select Key-based, Row position, or Keyless multiset. Key-based is the session default. Mode selection survives navigation and ingestion changes. Changing mode invalidates its prior validation evidence while the parsed inputs and profiles stay available. Missing input prerequisites block setup. Unavailable mapping, key or rule validation remains pending. See [R04](docs/requirements/R04-comparison-modes.md) for mode semantics and downstream execution scope.
 
 ## Ingestion resource controls
 

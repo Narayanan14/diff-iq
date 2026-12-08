@@ -50,6 +50,10 @@ Validation occurs for the affected input. The execution prerequisites still appl
 - Excel versus CSV or another supported delimited format.
 - Delimited inputs configured with different delimiters.
 
+## Imported worksheet and format expectations
+
+R15 applies [Decisions 46–48](open-decisions.md#m-03-resolution) when a reusable configuration supplies an expectation. An unresolved expectation requires explicit resolution. A sole differently named worksheet cannot satisfy a missing expected binding implicitly.
+
 ## Acceptance criteria
 
 - **R01-AC-001** — Excel preparation. Upload a single-worksheet workbook and a multi-worksheet workbook, then repeat with source and target reversed. Verify that each worksheet list appears, the sole worksheet is selected automatically, and the multi-worksheet dataset stays unprepared until the user selects one worksheet. Verify that changing the explicit selection leaves the other workbook’s selection intact and that both datasets can be prepared with one worksheet each. Exercise visible, hidden and very hidden worksheets, original names and order, chart sheet exclusion, and the no-eligible-worksheet message. (R01-FR-001, R01-FR-002, R01-FR-005, R01-FR-006)

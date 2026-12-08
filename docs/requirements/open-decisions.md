@@ -44,7 +44,7 @@ Decisions 42–45 resolve the profiling counts and denominators. See the [R03 re
 
 ## Open R15–R18 decisions
 
-- [R15 — Configuration portability contract](R15-configuration-persistence.md#open-technical-decisions). Define the JSON schema, version and migration conventions, supported versions, and template metadata. Compatibility edge cases are tracked in M-03.
+- [R15 — Configuration portability contract](R15-configuration-persistence.md#open-technical-decisions). Define the JSON schema, version and migration conventions, supported versions, and template metadata. Approved compatibility behavior is recorded in [Decisions 46–48](#m-03-resolution).
 - [R15 and R17 — Untrusted input limits](R17-security-and-data-privacy.md#open-technical-decisions). Determine configuration size and structural limits and workbook archive expansion limits under validated deployment constraints.
 - [R16 — Acceptance reevaluation](R16-performance-and-scalability.md#open-technical-decisions). Define the lifecycle of reevaluation while preserving the original immutable result and verdict.
 - [R18 — Visual identity and supported layouts](R18-ui-ux-design.md#open-technical-decisions). Validate the proposed palette and logo direction, typography, spacing, component styling, dark appearance, and responsive and keyboard behavior within Streamlit.
@@ -99,6 +99,9 @@ Decisions 42–45 resolve the profiling counts and denominators. See the [R03 re
 | 43. D16: Distinct count and percentage | R03 implementation discussion D16. | Product-owner approved. See [decision 43](#decision-43--distinct-count-and-percentage). |
 | 44. D17: Duplicate row counting | R03 implementation discussion D17. | Product-owner approved. See [decision 44](#decision-44--duplicate-row-counting). |
 | 45. D18: Special records in duplicate profiling | R03 implementation discussion D18. | Product-owner approved. See [decision 45](#decision-45--special-records-in-duplicate-profiling). |
+| 46. Missing expected worksheet | R15 compatibility and R04 configuration decision D19. | Product-owner approved. See [decision 46](#decision-46--missing-expected-worksheet). |
+| 47. Changed input file format | R15 compatibility and R04 configuration decision D20. | Product-owner approved. See [decision 47](#decision-47--changed-input-file-format). |
+| 48. Inactive mode-specific and format-specific settings | R15 compatibility and R04 configuration decision D21. | Product-owner approved. See [decision 48](#decision-48--inactive-mode-specific-and-format-specific-settings). |
 
 ### M-02 resolution
 
@@ -191,16 +194,31 @@ Count excess duplicate occurrences beyond the first occurrence of each identical
 
 Exclude rows containing a typed Excel error from duplicate counting and report their record count separately. Literal error-like strings participate. Genuine nulls are equal to genuine nulls. Retained physically blank records and explicitly all-null records are equal when their ingested values are equal. Preserve physical representation and lineage. Duplicate count equals eligible row count minus distinct eligible row count. These rules govern R03 profiling. R08 and R11 retain their matching policies.
 
+### M-03 resolution
+
+The product owner approved Decisions 46–48. The mandatory configuration implementation gate is satisfied. R15 owns the portable workflows and their acceptance fixtures.
+
+#### Decision 46 — Missing expected worksheet
+
+Accept a structurally valid import as an unresolved draft and preserve all other settings. Without an upload, keep the expected worksheet and await a file. Bind by exact worksheet identity when present. A missing expected worksheet blocks reconciliation. Let the user explicitly select an alternative in the current workbook or replace the workbook. Confirm any differently named worksheet explicitly, including a sole worksheet in a replacement. Allow repeated replacements while retaining the import. Bind the expected worksheet normally if a replacement contains it. Explain invalid replacements and allow retry. Apply Decision 47 for a different supported format. Invalidate the superseded dataset, profile and dependent validation on the affected side, preserve the other side, and require applicable ingestion and configuration revalidation.
+
+#### Decision 47 — Changed input file format
+
+Detect an expected-format mismatch while retaining the imported configuration. Let users replace the file with the expected format or explicitly confirm remapping to the uploaded supported format. Review the newly applicable parsing settings and preserve applicable common settings subject to review and validation. Preserve mode, mappings, keys, duplicate handling, normalization, comparison rules and acceptance settings, and revalidate them against the newly ingested data. Preserve inactive format-specific settings under Decision 48. Apply to Excel-to-delimited, delimited-to-Excel and relevant supported delimited-format changes. Never silently rewrite the expected format, remap columns, substitute worksheets, change parsing semantics or bypass validation. Keep the opposite dataset and configuration intact. Block reconciliation until required validations pass.
+
+#### Decision 48 — Inactive mode-specific and format-specific settings
+
+Active settings participate in applicable validation and execution. Preserve genuinely inapplicable settings as dormant, including keyed choices in row-position or keyless mode and Excel-specific parse settings in delimited mode. Dormant settings have no effect on reconciliation, readiness or result calculations. Restore applicable settings on activation and revalidate against current inputs and rules. Defer dormant dataset-dependent checks until activation. Preserve conflicting rules as incompatible with actionable blocking diagnostics and require correction. Numeric or temporal tolerances and disabled null equality remain incompatible in keyless mode. Future R15 portable configuration preserves active and dormant settings and structurally validates both, including version and security checks. Reject invalid dormant settings under existing validation policies. Existing unsupported-field and version policies apply. Exclude data, session-specific internal identifiers, credentials and other prohibited information.
+
 ## Open audit findings
 
 | Finding | Affected requirements | Open issue | Resolution stage |
 | --- | --- | --- | --- |
 | M-01 | R11–R14 | Define column conversion-error denominators and configurable acceptance handling for undefined, omitted, or inapplicable criteria. | Before metrics and configurable acceptance implementation |
-| M-03 | R01, R04, R15, R18 | Define missing expected worksheet behavior, changed input format, and inactive mode-specific settings in reusable configuration. | Before configuration implementation |
 | M-05 | R10, R12, R17, R18 | Locate discoverable controls for acceptance thresholds, ANY/ALL tolerance, and raw CSV opt-in. | UI design |
 | M-07 | R03, R05, R11, R12 | Define the acceptance evaluation handoff and ownership of inferred type information when detailed profiling is optional. | Architecture |
 
-H-01 through H-04 are resolved as product decisions 17–20. L-01 is corrected in R09-BR-005 and decision 8. Decisions 21–23 resolve M-04, M-06 and L-02. Physical retention, clearing enforcement and export encoding remain subject to implementation validation. M-05 is addressed in UI design and M-07 in logical architecture. M-01 and M-03 retain their designated resolution stages. M-02 is resolved by decision 26. Decisions 27–41 record the approved R02 policies. Decision 41 resolves D13 for Excel error-valued headers. Pending technical work and narrowly scoped escalation conditions are recorded in [R02 decision and technical follow-through](../architecture/implementation-readiness.md#r02-decision-and-technical-follow-through). R01 selection evidence is recorded in the [traceability matrix](traceability-matrix.md#r01-selection-evidence).
+H-01 through H-04 are resolved as product decisions 17–20. L-01 is corrected in R09-BR-005 and decision 8. Decisions 21–23 resolve M-04, M-06 and L-02. Physical retention, clearing enforcement and export encoding remain subject to implementation validation. M-05 is addressed in UI design and M-07 in logical architecture. M-01 retains its designated resolution stage. Decisions 46–48 resolve M-03. M-02 is resolved by decision 26. Decisions 27–41 record the approved R02 policies. Decision 41 resolves D13 for Excel error-valued headers. Pending technical work and narrowly scoped escalation conditions are recorded in [R02 decision and technical follow-through](../architecture/implementation-readiness.md#r02-decision-and-technical-follow-through). R01 selection evidence is recorded in the [traceability matrix](traceability-matrix.md#r01-selection-evidence).
 
 ## Product owner review
 

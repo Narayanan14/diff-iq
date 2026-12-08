@@ -8,6 +8,7 @@ from openpyxl import Workbook
 from streamlit.testing.v1 import AppTest
 from test_excel_ingestion import sheet
 
+from diffiq.domain.comparison import ComparisonMode
 from diffiq.services.dataset_selection import Side, SourceFormat
 
 APP_PATH = Path(__file__).resolve().parents[2] / "app" / "main.py"
@@ -264,4 +265,40 @@ def test_r03_limit_message_keeps_preview_and_original_dataset(monkeypatch):
     assert any("Exact profiling exceeds the resource limit" in item.value for item in app.error)
     assert app.dataframe[0].value.iloc[0].tolist() == ["Worksheet row 2", "123"]
     assert ingestion.get(Side.SOURCE).dataset is dataset
+    assert not app.exception
+
+
+def test_r04_mode_setup_preserves_data_and_selection_on_rerun():
+    app = AppTest.from_file(str(APP_PATH), default_timeout=15).run()
+    setup = app.session_state["comparison_setup"]
+    radio = app.radio(key="comparison_mode")
+    assert radio.value is ComparisonMode.KEY_BASED
+    assert radio.options == ["Key-based", "Row position", "Keyless multiset"]
+    assert any("Reconciliation keys validation is unavailable" in item.value for item in app.text)
+    assert any(item.value == "Comparison readiness: Blocked" for item in app.text)
+    radio.set_value(ComparisonMode.ROW_POSITION).run()
+    assert setup.settings.mode is ComparisonMode.ROW_POSITION
+    assert any("preprocessing can shift" in item.value for item in app.warning)
+    assert all("Reconciliation keys validation" not in item.value for item in app.text)
+    app.run()
+    assert setup.settings.revision == 1
+    app.radio(key="comparison_mode").set_value(ComparisonMode.KEYLESS).run()
+    assert any("requires null-to-null equality" in item.value for item in app.text)
+    assert setup.settings.revision == 2
+
+    app.file_uploader(key="Source_upload").upload("source.xlsx", excel_bytes([1])).run()
+    app.file_uploader(key="Target_upload").upload("target.xlsx", excel_bytes([2])).run()
+    action(app, Side.SOURCE, "Ingest Data")
+    action(app, Side.TARGET, "Ingest Data")
+    ingestion = app.session_state["dataset_ingestion"]
+    source, target = (ingestion.get(side).dataset for side in Side)
+    assert ingestion.ready
+    assert any(item.value == "Comparison readiness: Pending" for item in app.text)
+    assert all(button.label != "Run reconciliation" for button in app.button)
+    app.radio(key="comparison_mode").set_value(ComparisonMode.KEY_BASED).run()
+    assert ingestion.get(Side.SOURCE).dataset is source
+    assert ingestion.get(Side.TARGET).dataset is target
+    app.file_uploader(key="Target_upload").clear().run()
+    assert setup.settings.mode is ComparisonMode.KEY_BASED and setup.settings.revision == 3
+    assert any(item.value == "Comparison readiness: Blocked" for item in app.text)
     assert not app.exception

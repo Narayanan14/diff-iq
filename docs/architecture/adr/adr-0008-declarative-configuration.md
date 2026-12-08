@@ -38,7 +38,7 @@ R04, R06, R09, R10, R11, R15, R17, R18. [Approved requirements index](../../requ
 
 ## Implementation validation requirements
 
-Resolve M-03 before configuration implementation. Verify both import workflows, round trips, precedence, incompatible constraints, migration limits, reparsing and snapshot isolation.
+[Decisions 46–48](../../requirements/open-decisions.md#m-03-resolution) satisfy the M-03 gate before configuration implementation. Verify both import workflows, round trips, precedence, incompatible constraints, migration limits, reparsing and snapshot isolation.
 
 ## Conditions for revisiting
 

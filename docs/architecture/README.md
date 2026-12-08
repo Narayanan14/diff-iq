@@ -4,7 +4,7 @@ Approved Batches 1 and 2 establish the layered modular monolith, technology base
 
 ## Approved requirements baseline
 
-The consolidated audit cleared the baseline for architecture. It contains 18 high-level requirements and 475 granular entries (169 functional requirements, 21 non-functional requirements, 106 business rules, and 179 acceptance criteria). The 45 resolved product decisions include M-04 latest-result retention, M-06 active-operation clearing and L-02 explicit metric states. Independent R01 selection has executed evidence. R02 Excel and delimited ingestion has headless and Streamlit evidence. R03 preview and detailed profiling are implemented with scoped verification. Full downstream acceptance and resource verification remain pending. [Requirements index and audit status](../requirements/README.md#consolidated-audit-status) · [Product overview](../requirements/product-overview.md) · [Traceability matrix](../requirements/traceability-matrix.md) · [Resolved decisions](../requirements/open-decisions.md#resolved-decisions)
+The consolidated audit cleared the baseline for architecture. It contains 18 high-level requirements and 475 granular entries (169 functional requirements, 21 non-functional requirements, 106 business rules, and 179 acceptance criteria). The 48 resolved product decisions include M-04 latest-result retention, M-06 active-operation clearing and L-02 explicit metric states. Independent R01 selection has executed evidence. R02 Excel and delimited ingestion has headless and Streamlit evidence. R03 preview and detailed profiling are implemented with scoped verification. R04 has verified mode selection and preliminary diagnostics. Full mode execution remains downstream. Full downstream acceptance and resource verification remain pending. [Requirements index and audit status](../requirements/README.md#consolidated-audit-status) · [Product overview](../requirements/product-overview.md) · [Traceability matrix](../requirements/traceability-matrix.md) · [Resolved decisions](../requirements/open-decisions.md#resolved-decisions)
 
 ## Available architecture documents
 
@@ -33,7 +33,7 @@ Batch 5 is ready for product owner review. Its audit found two Low documentation
 
 ## Planned subsequent work
 
-After product owner approval, begin with repository guidance and engineering foundation. R01 selection is implemented. [Decision 26](../requirements/open-decisions.md#m-02-resolution) closes the M-02 product gate, M-03 gates configuration implementation, and M-01 gates metrics and configurable acceptance. The readiness assessment distinguishes approved logical design from unresolved product decisions and the technical evidence required for release. [Mandatory implementation gates](implementation-readiness.md#mandatory-implementation-gates) · [Technical validation](implementation-readiness.md#technical-risks-and-runtime-validation)
+After product owner approval, begin with repository guidance and engineering foundation. R01 selection is implemented. [Decision 26](../requirements/open-decisions.md#m-02-resolution) closes the M-02 product gate, [Decisions 46–48](../requirements/open-decisions.md#m-03-resolution) satisfy the M-03 configuration gate, and M-01 gates metrics and configurable acceptance. The readiness assessment distinguishes approved logical design from unresolved product decisions and the technical evidence required for release. [Mandatory implementation gates](implementation-readiness.md#mandatory-implementation-gates) · [Technical validation](implementation-readiness.md#technical-risks-and-runtime-validation)
 
 ## Deferred audit findings
 
@@ -41,7 +41,7 @@ After product owner approval, begin with repository guidance and engineering fou
 | --- | --- | --- |
 | M-01 (R11–R14) | Open. Column conversion-error denominators and configurable acceptance for undefined, omitted, or inapplicable criteria. | Before metrics and configurable acceptance implementation |
 | M-02 (R02, R09, R11, R17) | Resolved by explicit product-owner approval in decision 26. | R02 must verify reliable cache detection during implementation |
-| M-03 (R01, R04, R15, R18) | Open. Missing expected worksheet, changed input format, and inactive mode-specific settings in reusable configuration. | Before configuration implementation |
+| M-03 (R01, R04, R15, R18) | Resolved by Decisions 46–48. R15 import and compatibility verification remain pending. | Before configuration implementation |
 | M-04 (R02, R11, R14, R16, R18) | Resolved in logical design and approved product policy. Retain the latest successful result within the active session, subject to resources, and bind it to its own evidence. Physical storage, thresholds and eviction implementation require validation. [Provenance and retention](result-and-metrics-design.md#result-provenance-and-retention) | Architecture and result storage design |
 | M-05 (R10, R12, R17, R18) | Addressed in the UI design. Place acceptance thresholds in Review and Validation, ANY/ALL beside applicable numeric tolerances, and raw CSV opt-in with its warning in CSV settings. Validate discoverability during implementation. | UI design |
 | M-06 (R16–R18) | Approved and incorporated. Disable explicit clearing in the UI and reject it at the application boundary during active reconciliation or export generation. | Session lifecycle design |

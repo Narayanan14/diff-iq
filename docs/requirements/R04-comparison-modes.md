@@ -2,7 +2,7 @@
 
 ## Approval status
 
-Approved. Implementation is Not Started. Verification is Not Tested.
+Approved. Implementation is In Progress. The session configuration foundation has executed evidence. Full acceptance remains Not Tested. See [R04 acceptance evidence](traceability-matrix.md#r04-comparison-setup-evidence).
 
 ## Objective
 
@@ -23,7 +23,7 @@ Define matching and eligibility by mode. R11 defines the complete result classif
 
 ## Configuration and defaults
 
-Key-based comparison is the default.
+Key-based comparison is the default. Under [Decision 48](open-decisions.md#decision-48--inactive-mode-specific-and-format-specific-settings), preserve genuinely inapplicable settings as dormant and revalidate them on activation. Preserve incompatible active rules with blocking diagnostics, including prohibited keyless tolerances and disabled null equality.
 
 ## Business rules
 

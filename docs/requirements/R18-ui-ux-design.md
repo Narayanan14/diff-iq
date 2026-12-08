@@ -69,6 +69,10 @@ Show applicable blocking errors and nonblocking warnings before execution. Prese
 - A quick reconciliation uploads two compatible files, reviews automatic mappings, selects a key, reviews validation, and launches. Advanced rules stay available and collapsed where appropriate.
 - Editing a tolerance after a completed execution marks the existing result as based on an earlier configuration. Export uses that execution’s snapshot.
 
+## Configuration compatibility feedback
+
+Show unresolved imported worksheet and format bindings and the available explicit correction paths under [Decisions 46–48](open-decisions.md#m-03-resolution). Show incompatible active rules as blocking issues. Dormant settings can become applicable again and then require revalidation.
+
 ## Acceptance criteria
 
 - **R18-AC-001** — Home and quick workflow. Open home actions, privacy information and synthetic examples. Walk through all five steps using compatible data and default settings, reviewing mappings and explicitly selecting a recommended or manual key. Verify optional controls can stay collapsed and no automatic key selection, destructive normalization or deduplication is applied. (R18-FR-001, R18-FR-002, R18-FR-003, R18-FR-004, R18-FR-005, R18-FR-006, R18-NFR-001, R18-BR-001, R18-BR-004)

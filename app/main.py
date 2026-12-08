@@ -9,6 +9,7 @@ import polars as pl
 import streamlit as st
 
 from diffiq import __version__
+from diffiq.domain.comparison import ComparisonMode
 from diffiq.domain.dataset import ColumnDescriptor, Diagnostic, ValueKind
 from diffiq.domain.profiling import DatasetProfile, OriginalValue, original_value
 from diffiq.infrastructure.session_resources import SessionResources
@@ -16,6 +17,7 @@ from diffiq.ingestion.delimited import inspect_delimited
 from diffiq.ingestion.delimited_parser import parse_delimited
 from diffiq.ingestion.excel import ArchiveLimits, inspect_excel
 from diffiq.ingestion.excel_parser import parse_excel
+from diffiq.services.comparison_setup import ComparisonSetup
 from diffiq.services.dataset_ingestion import AttemptStatus, DatasetIngestion, ParsingSettings
 from diffiq.services.dataset_profiling import (
     DEFAULT_PREVIEW_ROWS,
@@ -103,6 +105,9 @@ def _session_selection() -> DatasetSelection:
                     if f"DIFFIQ_PROFILE_{field.upper()}" in environ
                 }
             ),
+        )
+        st.session_state.comparison_setup = ComparisonSetup(
+            owner, st.session_state.dataset_selection, st.session_state.dataset_ingestion
         )
     selection: DatasetSelection = st.session_state.dataset_selection
     return selection
@@ -570,25 +575,81 @@ def _show_readiness(service: DatasetSelection, ingestion: DatasetIngestion) -> N
         st.info("Worksheet selection pending.")
 
 
+_MODE_LABELS = {
+    ComparisonMode.KEY_BASED: "Key-based",
+    ComparisonMode.ROW_POSITION: "Row position",
+    ComparisonMode.KEYLESS: "Keyless multiset",
+}
+_MODE_GUIDANCE = {
+    ComparisonMode.KEY_BASED: (
+        "Match exact normalized values of a single or composite key regardless of row order. "
+        "Compare mapped values for established pairs."
+    ),
+    ComparisonMode.ROW_POSITION: (
+        "Pair records by eligible ingested position. Report any trailing records on their own side."
+    ),
+    ComparisonMode.KEYLESS: (
+        "Match occurrences of equal mapped value combinations regardless of order, preserving "
+        "duplicate counts. Report surplus occurrences by side. This mode provides occurrence "
+        "counts without ordinary record pairs or cell-level mismatch attribution."
+    ),
+}
+_MODE_WIDGET = "comparison_mode"
+
+
+def _select_mode(setup: ComparisonSetup) -> None:
+    setup.set_mode(st.session_state[_MODE_WIDGET])
+
+
+def _show_comparison_setup(setup: ComparisonSetup) -> None:
+    mode = setup.settings.mode
+    if st.session_state.get(_MODE_WIDGET) != mode:
+        st.session_state[_MODE_WIDGET] = mode
+    st.radio(
+        "Comparison mode",
+        list(ComparisonMode),
+        format_func=_MODE_LABELS.__getitem__,
+        key=_MODE_WIDGET,
+        on_change=_select_mode,
+        args=(setup,),
+    )
+    st.text(_MODE_GUIDANCE[mode])
+    if mode is ComparisonMode.ROW_POSITION:
+        st.warning("Deduplication or other preprocessing can shift the positions used for pairing.")
+    elif mode is ComparisonMode.KEYLESS:
+        st.text(
+            "Keyless comparison requires null-to-null equality and disallows numeric and temporal tolerances."
+        )
+    assessment = setup.assess()
+    st.text(f"Comparison readiness: {assessment.status.value}")
+    for check in assessment.checks:
+        st.text(f"{check.status.value} · {check.message}")
+
+
 def main() -> None:
     """Render the independent source and target selection panels."""
     st.set_page_config(page_title="DiffIQ", layout="wide")
     st.title("DiffIQ")
     st.subheader("Compare. Validate. Reconcile.")
     st.caption(f"Version {__version__}")
-    st.header("Data Sources")
-    st.info(
-        "Hosted files are processed on the application server. For confidential data, "
-        "use a trusted local deployment. Uploads and future results are scoped to your "
-        "session. Handle any downloaded reports as sensitive data."
-    )
     service = _session_selection()
     ingestion: DatasetIngestion = st.session_state.dataset_ingestion
     profiling: DatasetProfiling = st.session_state.dataset_profiling
-    for side, column in zip(Side, st.columns(2), strict=True):
-        with column:
-            _panel(service, ingestion, profiling, side)
-    _show_readiness(service, ingestion)
+    setup: ComparisonSetup = st.session_state.comparison_setup
+    data_sources, comparison_setup = st.tabs(["Data Sources", "Comparison Setup"])
+    with data_sources:
+        st.header("Data Sources")
+        st.info(
+            "Hosted files are processed on the application server. For confidential data, "
+            "use a trusted local deployment. Uploads and future results are scoped to your "
+            "session. Handle any downloaded reports as sensitive data."
+        )
+        for side, column in zip(Side, st.columns(2), strict=True):
+            with column:
+                _panel(service, ingestion, profiling, side)
+        _show_readiness(service, ingestion)
+    with comparison_setup:
+        _show_comparison_setup(setup)
 
 
 if __name__ == "__main__":

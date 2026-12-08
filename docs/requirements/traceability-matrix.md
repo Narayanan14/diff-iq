@@ -7,7 +7,7 @@ All 18 requirements are approved at the product level and have individual specif
 | R01 | Data Source Selection | [R01 specification](R01-data-source-selection.md) | Approved | Documented | In Progress | [Data Sources](../../app/main.py) · [Selection service](../../src/diffiq/services/dataset_selection.py) | [Selection tests](../../tests/unit/test_dataset_selection.py) · [UI tests](../../tests/integration/test_app.py) · [Excel tests](../../tests/integration/test_excel_selection.py) | Not Tested |
 | R02 | Data Ingestion and Parsing | [R02 specification](R02-data-ingestion-and-parsing.md) | Approved | Documented | In Progress | [Data Sources](../../app/main.py) · [Ingestion service](../../src/diffiq/services/dataset_ingestion.py) · [Delimited adapter](../../src/diffiq/ingestion/delimited_parser.py) · [Excel adapter](../../src/diffiq/ingestion/excel_parser.py) | [Streamlit tests](../../tests/integration/test_app.py) · [Delimited tests](../../tests/unit/test_delimited_ingestion.py) · [Ingestion lifecycle tests](../../tests/integration/test_dataset_ingestion.py) · [Excel tests](../../tests/integration/test_excel_ingestion.py) | Not Tested |
 | R03 | Data Preview and Profiling | [R03 specification](R03-data-preview-and-profiling.md) | Approved | Documented | Implemented | [Data Sources](../../app/main.py) · [Profiling service](../../src/diffiq/services/dataset_profiling.py) · [Statistics](../../src/diffiq/domain/profiling.py) · [Schema inference](../../src/diffiq/domain/schema_inference.py) | [Streamlit tests](../../tests/integration/test_app.py) · [Profiling tests](../../tests/integration/test_dataset_profiling.py) | Not Tested |
-| R04 | Comparison Modes | [R04 specification](R04-comparison-modes.md) | Approved | Documented | Not Started | — | — | Not Tested |
+| R04 | Comparison Modes | [R04 specification](R04-comparison-modes.md) | Approved | Documented | In Progress | [Mode policy](../../src/diffiq/domain/comparison.py) · [Setup service](../../src/diffiq/services/comparison_setup.py) · [Comparison Setup](../../app/main.py) | [Comparison tests](../../tests/integration/test_comparison_setup.py) · [Streamlit tests](../../tests/integration/test_app.py) | Not Tested |
 | R05 | Schema Comparison | [R05 specification](R05-schema-comparison.md) | Approved | Documented | Not Started | — | — | Not Tested |
 | R06 | Column Mapping | [R06 specification](R06-column-mapping.md) | Approved | Documented | Not Started | — | — | Not Tested |
 | R07 | Key Selection and Validation | [R07 specification](R07-key-selection-and-validation.md) | Approved | Documented | Not Started | — | — | Not Tested |
@@ -22,6 +22,14 @@ All 18 requirements are approved at the product level and have individual specif
 | R16 | Performance and Scalability | [R16 specification](R16-performance-and-scalability.md) | Approved | Documented | Not Started | — | — | Not Tested |
 | R17 | Security and Data Privacy | [R17 specification](R17-security-and-data-privacy.md) | Approved | Documented | Not Started | — | — | Not Tested |
 | R18 | UI/UX Design | [R18 specification](R18-ui-ux-design.md) | Approved | Documented | Not Started | — | — | Not Tested |
+
+## M-03 approved resolutions
+
+| Decision | Existing specification references | Implementation evidence |
+| --- | --- | --- |
+| [46](open-decisions.md#decision-46--missing-expected-worksheet) | R15-FR-006–009, R15-BR-003, R15-AC-003–004 | R15 import pending |
+| [47](open-decisions.md#decision-47--changed-input-file-format) | R15-FR-006–009, R15-BR-005–006, R15-AC-003–005 | R15 remapping pending |
+| [48](open-decisions.md#decision-48--inactive-mode-specific-and-format-specific-settings) | R04-FR-006, R04-BR-004–005, R04-AC-007, R15-FR-003–005, R15-FR-010, R15-AC-001, R15-AC-007 | R04 mode compatibility and future R15 round trip |
 
 ## Granular traceability
 
@@ -265,24 +273,44 @@ Decisions [42–45](open-decisions.md#r03-product-decision-resolution) verify th
 
 | Granular ID | Type | Summary | Verifies | Implementation references | Test references | Verification status |
 | --- | --- | --- | --- | --- | --- | --- |
-| R04-FR-001 | Functional requirement | Mode selection | — | — | — | Not Tested |
+| R04-FR-001 | Functional requirement | Mode selection | — | [Mode policy](../../src/diffiq/domain/comparison.py) · [Comparison Setup](../../app/main.py) | [Comparison tests](../../tests/integration/test_comparison_setup.py) · [Streamlit tests](../../tests/integration/test_app.py) | Not Tested |
 | R04-FR-002 | Functional requirement | Key-based pairing and results | — | — | — | Not Tested |
 | R04-FR-003 | Functional requirement | Positional pairing and results | — | — | — | Not Tested |
-| R04-FR-004 | Functional requirement | Positional alignment warning | — | — | — | Not Tested |
+| R04-FR-004 | Functional requirement | Positional alignment warning | — | [Comparison Setup](../../app/main.py) | [Streamlit tests](../../tests/integration/test_app.py) | Not Tested |
 | R04-FR-005 | Functional requirement | Keyless occurrence matching | — | — | — | Not Tested |
-| R04-FR-006 | Functional requirement | Mode validation | — | — | — | Not Tested |
+| R04-FR-006 | Functional requirement | Mode validation | — | [Mode policy](../../src/diffiq/domain/comparison.py) · [Setup service](../../src/diffiq/services/comparison_setup.py) | [Comparison tests](../../tests/integration/test_comparison_setup.py) | Not Tested |
 | R04-BR-001 | Business rule | Exact reconciliation keys | — | — | — | Not Tested |
 | R04-BR-002 | Business rule | Positional duplicates and lineage | — | — | — | Not Tested |
 | R04-BR-003 | Business rule | Multiset, attribution, and surplus | — | — | — | Not Tested |
-| R04-BR-004 | Business rule | Keyless rule restrictions | — | — | — | Not Tested |
-| R04-BR-005 | Business rule | Mode changes | — | — | — | Not Tested |
+| R04-BR-004 | Business rule | Keyless rule restrictions | — | [Mode policy](../../src/diffiq/domain/comparison.py) | [Comparison tests](../../tests/integration/test_comparison_setup.py) | Not Tested |
+| R04-BR-005 | Business rule | Mode changes | — | [Setup service](../../src/diffiq/services/comparison_setup.py) | [Comparison tests](../../tests/integration/test_comparison_setup.py) · [Streamlit tests](../../tests/integration/test_app.py) | Passed |
 | R04-AC-001 | Acceptance criterion | Key-based outcomes and order | R04-FR-001, R04-FR-002, R04-BR-001 | — | — | Not Tested |
 | R04-AC-002 | Acceptance criterion | Exact key matching | R04-FR-002, R04-BR-001, R07-BR-003, R11-BR-003 | — | — | Not Tested |
 | R04-AC-003 | Acceptance criterion | Positional pairing and excess records | R04-FR-001, R04-FR-003, R11-FR-005 | — | — | Not Tested |
-| R04-AC-004 | Acceptance criterion | Positional warning and lineage | R04-FR-003, R04-FR-004, R04-BR-002 | — | — | Not Tested |
+| R04-AC-004 | Acceptance criterion | Positional warning and lineage | R04-FR-003, R04-FR-004, R04-BR-002 | [Comparison Setup](../../app/main.py) | [Streamlit tests](../../tests/integration/test_app.py) | Not Tested |
 | R04-AC-005 | Acceptance criterion | Keyless multiset | R04-FR-001, R04-FR-005, R04-BR-003, R04-BR-004, R11-FR-006, R11-BR-003, R11-BR-006 | — | — | Not Tested |
 | R04-AC-006 | Acceptance criterion | Net keyless surplus | R04-FR-005, R04-BR-003 | — | — | Not Tested |
-| R04-AC-007 | Acceptance criterion | Mode validation and readiness | R04-FR-001, R04-BR-001, R04-BR-004, R04-BR-005, R04-FR-006 | — | — | Not Tested |
+| R04-AC-007 | Acceptance criterion | Mode validation and readiness | R04-FR-001, R04-BR-001, R04-BR-004, R04-BR-005, R04-FR-006 | [Mode policy](../../src/diffiq/domain/comparison.py) · [Setup service](../../src/diffiq/services/comparison_setup.py) · [Comparison Setup](../../app/main.py) | [Comparison tests](../../tests/integration/test_comparison_setup.py) · [Streamlit tests](../../tests/integration/test_app.py) | Not Tested |
+
+
+#### R04 Comparison Setup evidence
+
+| Scope | Evidence status | Observed behavior or remaining work |
+| --- | --- | --- |
+| FR-001 | Partial | Three typed modes selectable with a key-based default. Execution support remains in R11. |
+| FR-002, FR-003, FR-005 | Open | Keyed, positional and keyless matching and classifications depend on R05–R11. |
+| FR-004 | Partial | Comparison Setup explains the alignment risk in row-position mode. Verify applicability once real preprocessing is available. |
+| FR-006 | Partial | Mode-specific preliminary policy verified with explicit prerequisite facts. Integrated validators remain downstream. |
+| BR-001–003 | Open | Key equality, duplicate/position lineage, and occurrence attribution require preprocessing and execution evidence. |
+| BR-004 | Partial | Keyless incompatibilities block without modifying the supplied facts. Verify real rules and keyless signatures under R10 and R11. |
+| BR-005 | Passed | Mode changes invalidate prior validation. Same-mode selection and ordinary reruns keep the revision. |
+| AC-001 | Open | Default and keyed selection are verified. Pairing, shuffle, classifications and composite keys remain open. |
+| AC-002 | Open | Normalization, exact key matching, key errors and continuation dispositions require downstream execution. |
+| AC-003 | Open | Row-position selection is verified. Pairing, excess records and alignment after conversion errors remain open. |
+| AC-004 | Partial | The visible position warning was verified. Actual preprocessing, conditional warnings and original lineage remain open. |
+| AC-005 | Open | Keyless selection is verified. Multiset counts, rounding, null cases, signature errors and attribution require downstream execution. |
+| AC-006 | Open | Keyless guidance explains occurrence surplus. Result counts and mode-specific output applicability require R11. |
+| AC-007 | Partial | Tested preliminary mode rules, stale settings and dataset evidence, dormant keyed facts, blockers for prohibited keyless settings, and pending facts in Streamlit and Edge. Integrated mappings, keys, rules and execution admission remain open. |
 
 ### R05 — [Schema Comparison](R05-schema-comparison.md)
 
