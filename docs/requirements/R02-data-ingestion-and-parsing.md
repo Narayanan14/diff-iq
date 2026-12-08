@@ -2,7 +2,7 @@
 
 ## Approval status
 
-Approved. Implementation is In Progress. Both headless format adapters and the ingestion lifecycle have scoped automated evidence. Full R02 acceptance is Not Tested. Streamlit ingestion controls and downstream verification remain pending. [Scoped evidence](traceability-matrix.md#r02-headless-implementation-evidence)
+Approved. Implementation is In Progress. Both format adapters and their Streamlit controls are implemented. Full R02 acceptance remains Not Tested. Criteria involving downstream consumers or peak-resource evidence remain open. [Individual acceptance results](traceability-matrix.md#r02-integrated-acceptance)
 
 ## Objective
 

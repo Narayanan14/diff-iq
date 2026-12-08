@@ -2,7 +2,7 @@
 
 ## Approval status
 
-Approved. The selection flow is implemented and has selection-boundary test evidence. Full requirement implementation and verification remain pending downstream integration. See the [traceability matrix](traceability-matrix.md#r01-selection-evidence).
+Approved. Streamlit selection and preparation are implemented with selection and ingestion evidence. Full acceptance remains pending for execution and retained-result integration. See the [traceability matrix](traceability-matrix.md#r01-selection-evidence).
 
 ## Objective
 

@@ -7,7 +7,7 @@
 | Area | Assessment |
 | --- | --- |
 | Engineering foundation and scaffolding | Design inputs are ready for owner review. After approval, start with repository guidance and the smallest foundation that supports the first feature. |
-| Feature implementation | Independent R01 selection is implemented. Headless ingestion for both R02 formats is implemented. Streamlit integration and ingestion-dependent R01 verification remain pending. Other features can proceed within their validated dependencies and applicable decision gates. |
+| Feature implementation | Independent R01 selection is implemented. Streamlit selection and ingestion for both formats are implemented. Downstream acceptance and peak-resource verification remain pending. Other features can proceed within their validated dependencies and applicable decision gates. |
 | Runtime validation | Pending for dependency compatibility, correctness, security, resource lifetime, capacity and hosting. |
 | Product release | Readiness has not been established. Runtime, acceptance and environment evidence is still required. |
 
@@ -83,7 +83,7 @@ This order describes dependency edges and a recommended entry point. The approve
 
 ## R02 decision and technical follow-through
 
-Decisions 27–41 record the approved R02 policies. R02 is **In Progress** with scoped headless evidence for both formats. Full acceptance remains **Not Tested**. M-02 stays resolved under decision 26. M-01 and M-03 remain open for their designated stages.
+Decisions 27–41 record the approved R02 policies. R02 is **In Progress** with browser and automated evidence for both formats. Full acceptance remains **Not Tested**. M-02 stays resolved under decision 26. M-01 and M-03 remain open for their designated stages.
 
 | Finding | Product disposition | Pending implementation or verification |
 | --- | --- | --- |
@@ -96,6 +96,6 @@ Decisions 27–41 record the approved R02 policies. R02 is **In Progress** with 
 
 Implementation order after authorization: qualify workbook caches/namespaces and delimited grammar with independent fixtures, establish side-local contracts and ownership, update R01 admission with R02 encoding integration, implement bounded format adapters, then wire explicit Data Sources actions and verify R01/R02 integration. R03 and downstream error handling remain separate requirement work. [Approved R02 decisions](../requirements/open-decisions.md#r02-product-decision-resolution)
 
-### R02 Batch 5 entry conditions
+### R03 entry conditions
 
-Both headless adapters and the ingestion service have automated evidence. Decision 41 resolves D13. Wire explicit Streamlit Ingest, Apply, Discard and Retry controls and verify the two-format workflow, settings, warnings and actionable failure states. Retained-result integration, hosted capacity and full acceptance remain separate verification.
+The Data Sources step publishes stable, versioned datasets through the existing ingestion service. R03 can consume those originals and surface the accepted parsing outcome in preview and profiling. Keep the remaining [R01 acceptance](../requirements/traceability-matrix.md#r01-selection-evidence) and [R02 acceptance](../requirements/traceability-matrix.md#r02-integrated-acceptance) obligations open for the applicable preview, mapping, reconciliation and resource verification stages.

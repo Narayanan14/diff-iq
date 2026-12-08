@@ -4,7 +4,7 @@
 
 DiffIQ is a configurable data reconciliation platform for comparing datasets, validating consistency, and investigating discrepancies.
 
-The Data Sources workflow lets you select one source and one target. It verifies uploads and prepares worksheet and delimiter choices. Headless Excel and delimited ingestion are available. Streamlit ingestion controls, preview, profiling, and reconciliation are upcoming. The initial release scope includes Excel and delimited input, key-based, row-position and keyless matching, configurable comparison rules, discrepancy investigation, and report exports. [Product overview](docs/requirements/product-overview.md)
+The Data Sources workflow lets you select one source and one target. It verifies uploads and ingests Excel and delimited inputs using independent settings. Preview, profiling, and reconciliation are upcoming. The initial release scope includes Excel and delimited input, key-based, row-position and keyless matching, configurable comparison rules, discrepancy investigation, and report exports. [Product overview](docs/requirements/product-overview.md)
 
 ## Run locally
 
@@ -21,9 +21,9 @@ The stack uses Streamlit for presentation, Pydantic v2 for typed settings, and o
 
 ## Select data sources
 
-The browser currently operates at the selection boundary. The headless R02 path composes DatasetIngestion with DatasetSelection, SessionResources and both parse_delimited and parse_excel. Select an upload and a worksheet when applicable, optionally set a typed DelimitedSettings or ExcelSettings draft, then call ingest. Apply changed drafts using apply_and_reingest and retry a failed applied revision using retry. Reading the resulting state does not launch work.
+Select each file and worksheet as applicable. Review the parsing settings for that side and select **Ingest Data**. Uploads and widget reruns leave ingestion idle. Use **Apply & Re-ingest** to parse with changed settings, **Discard changes** to restore the applied settings, or **Retry ingestion** to reuse the original file and the last failed settings. Both sides need a successful current dataset with all drafts applied or discarded to proceed.
 
-Choose the format and upload one file in each panel. Supported Excel files use .xlsx. Delimited files support .csv, .tsv, .txt, .psv, .dat and .tab, regardless of case. The delimiter draft defaults to automatic detection and supports common or custom characters. Parsing will determine or apply the effective delimiter.
+Choose the format and upload one file in each panel. Supported Excel files use .xlsx. Delimited files support .csv, .tsv, .txt, .psv, .dat and .tab, regardless of case. The delimiter defaults to automatic detection. Select a named delimiter, a custom character, or single-column mode to override it. After ingestion, review the effective delimiter, detection outcome, encoding, BOM, dimensions, and any warnings or errors in that side’s panel.
 
 Excel lists eligible worksheets in workbook order, marks hidden and very hidden worksheets, and excludes chart sheets. A single eligible worksheet is selected automatically. Choose explicitly when several are available. You can replace or remove either upload independently. Selection readiness indicates that both sides have passed the selection checks and have the required worksheet and delimiter choices.
 
@@ -48,7 +48,7 @@ uv export --locked --all-groups --no-emit-project --output-file .audit-requireme
 uv run --locked pip-audit --strict --disable-pip --require-hashes -r .audit-requirements.txt
 ```
 
-Use `uv run --locked ruff format .` to apply formatting. Pytest and pytest-cov exercise package metadata, import isolation, selection and archive inspectors, resource isolation, Streamlit selection, and both headless parsers and the ingestion lifecycle. Hypothesis checks parsing invariance across decoder and dataframe batch boundaries. The dependency audit checks locked runtime and development packages applicable to the current platform and requires access to the advisory service.
+Use `uv run --locked ruff format .` to apply formatting. Pytest and pytest-cov exercise package metadata, import isolation, selection and archive inspectors, resource isolation, Streamlit selection and ingestion, both headless parsers, and the ingestion lifecycle. Hypothesis checks parsing invariance across decoder and dataframe batch boundaries. The dependency audit checks locked runtime and development packages applicable to the current platform and requires access to the advisory service.
 
 ## Repository layout
 

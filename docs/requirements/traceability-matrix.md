@@ -4,8 +4,8 @@ All 18 requirements are approved at the product level and have individual specif
 
 | Requirement ID | Requirement title | Specification document | Requirement approval status | Documentation status | Implementation status | Implementation references | Test references | Verification status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| R01 | Data Source Selection | [R01 specification](R01-data-source-selection.md) | Approved | Documented | Not Started | [Data Sources](../../app/main.py) · [Selection service](../../src/diffiq/services/dataset_selection.py) | [Selection tests](../../tests/unit/test_dataset_selection.py) · [UI tests](../../tests/integration/test_app.py) · [Excel tests](../../tests/integration/test_excel_selection.py) | Not Tested |
-| R02 | Data Ingestion and Parsing | [R02 specification](R02-data-ingestion-and-parsing.md) | Approved | Documented | In Progress | [Ingestion service](../../src/diffiq/services/dataset_ingestion.py) · [Delimited adapter](../../src/diffiq/ingestion/delimited_parser.py) · [Excel adapter](../../src/diffiq/ingestion/excel_parser.py) | [Delimited tests](../../tests/unit/test_delimited_ingestion.py) · [Ingestion lifecycle tests](../../tests/integration/test_dataset_ingestion.py) · [Excel tests](../../tests/integration/test_excel_ingestion.py) | Not Tested |
+| R01 | Data Source Selection | [R01 specification](R01-data-source-selection.md) | Approved | Documented | In Progress | [Data Sources](../../app/main.py) · [Selection service](../../src/diffiq/services/dataset_selection.py) | [Selection tests](../../tests/unit/test_dataset_selection.py) · [UI tests](../../tests/integration/test_app.py) · [Excel tests](../../tests/integration/test_excel_selection.py) | Not Tested |
+| R02 | Data Ingestion and Parsing | [R02 specification](R02-data-ingestion-and-parsing.md) | Approved | Documented | In Progress | [Data Sources](../../app/main.py) · [Ingestion service](../../src/diffiq/services/dataset_ingestion.py) · [Delimited adapter](../../src/diffiq/ingestion/delimited_parser.py) · [Excel adapter](../../src/diffiq/ingestion/excel_parser.py) | [Streamlit tests](../../tests/integration/test_app.py) · [Delimited tests](../../tests/unit/test_delimited_ingestion.py) · [Ingestion lifecycle tests](../../tests/integration/test_dataset_ingestion.py) · [Excel tests](../../tests/integration/test_excel_ingestion.py) | Not Tested |
 | R03 | Data Preview and Profiling | [R03 specification](R03-data-preview-and-profiling.md) | Approved | Documented | Not Started | — | — | Not Tested |
 | R04 | Comparison Modes | [R04 specification](R04-comparison-modes.md) | Approved | Documented | Not Started | — | — | Not Tested |
 | R05 | Schema Comparison | [R05 specification](R05-schema-comparison.md) | Approved | Documented | Not Started | — | — | Not Tested |
@@ -109,17 +109,17 @@ Each acceptance criterion links to the approved statement IDs it verifies. R01 r
 
 #### R01 selection evidence
 
-The formal columns retain the conservative baseline values for the requirement and full verification because the documented vocabulary has no partial status. The independently deliverable R01 selection flow is implemented. The following results describe the executed scope and establish which criteria remain incomplete. [Decisions 24 and 25](open-decisions.md#resolved-decisions) are covered by R01-FR-002, FR-005–006, AC-001 and AC-002.
+The R01 requirement remains In Progress. The results below distinguish completed checks from downstream obligations. [Streamlit tests](../../tests/integration/test_app.py) · [Selection tests](../../tests/unit/test_dataset_selection.py) · [Excel selection tests](../../tests/integration/test_excel_selection.py)
 
-| Criterion | Selection check result | Outstanding verification |
+| Criterion | Result | Evidence and remaining verification |
 | --- | --- | --- |
-| R01-AC-001 | Passed both orientations, sole and explicit sheet selection, visibility labels and order, chart exclusion, no eligible worksheet, and side independence. | The selected-sheet headless path is implemented. Verify the complete preparation in Streamlit. |
-| R01-AC-002 | Passed six extensions, case-insensitivity, same/mixed delimited pairings, default, manual and custom drafts, and independent state. | Headless delimited preparation and independent settings are implemented. BOM-less UTF-16/32 admission and representative binary rejection have automated evidence. Browser ingestion controls remain pending. |
-| R01-AC-003 | Passed selection in both format directions. | Headless cross-format preparation has lifecycle evidence. Verify browser preparation and consume both datasets in one execution. |
-| R01-AC-004 | Passed the specified selection failure cases and checked actionable diagnostics. | Selection criterion verified. Actual record-level failure remains R02 verification. |
-| R01-AC-005 | Passed missing or invalid selection states and confirmed upload and rerun expose no execution action. | Verify successful and failed ingestion prerequisites with the R11 Run command. |
-| R01-AC-006 | Passed replacement/removal, revision invalidation, opposite-side stability and resource cleanup. | Verify dependent configuration, preserved comparison rules and retained results. |
-| R01-AC-007 | Passed selection boundary checks for upload bytes, archive budgets, format and unsafe inputs, ownership and cleanup. | Selection criterion verified. Parser dimensions and hosted capacity require later verification. |
+| R01-AC-001 | Passed | Excel preparation with sole and explicit worksheet selection, worksheet changes and side independence. Selection tests cover workbook order, visibility, chart exclusion and absent eligible sheets. |
+| R01-AC-002 | Passed | CSV and TSV preparation, independent settings, and automatic and manual delimiter selection. Automated cases cover same-format pairing, all extensions and case, wide encoding admission and binary rejection. |
+| R01-AC-003 | Partial | Excel and delimited datasets prepare independently in both orientations. A reconciliation execution consuming the pair remains pending under R11. |
+| R01-AC-004 | Passed | Invalid, unsupported and inaccessible inputs and worksheet rejection are covered at the selection service and UI boundaries. |
+| R01-AC-005 | Partial | Missing and failed inputs keep preparation blocked. Upload and rerun start no parsing or execution. Verify the future R11 Run command with both orientations and failed ingestion. |
+| R01-AC-006 | Partial | Replacement, removal and worksheet changes invalidate the affected preparation, preserving the opposite side. Verify retained results, configured comparison rules and dependent configuration when available. |
+| R01-AC-007 | Passed | Selection byte and actual archive expansion, unsafe inputs, ownership and cleanup limits passed at the configured boundaries. Deployment capacity remains separate. |
 
 ### R02 — [Data Ingestion and Parsing](R02-data-ingestion-and-parsing.md)
 
@@ -187,6 +187,31 @@ These observations are scoped to the headless adapters and application service. 
 | R02-AC-010, R02-AC-013–016 | Exact Strict/Transitional worksheet alignment, actual-coordinate and XML resource bounds, actionable diagnostics, headless cross-format lifecycle and stale worksheet completion fencing. |
 
 [R02 delimited tests](../../tests/unit/test_delimited_ingestion.py) · [R02 application lifecycle tests](../../tests/integration/test_dataset_ingestion.py)
+
+#### R02 integrated acceptance
+
+Streamlit controls were verified in a local Edge browser with real file uploads and user interactions. The [Streamlit test harness](../../tests/integration/test_app.py) separately covers state and rendered output. The [delimited parser](../../tests/unit/test_delimited_ingestion.py), [Excel adapter](../../tests/integration/test_excel_ingestion.py) and [ingestion lifecycle](../../tests/integration/test_dataset_ingestion.py) suites supply value-level, ownership, resource and concurrency evidence. Full R02 acceptance remains Not Tested while the partial criteria below remain open.
+
+| Criterion | Result | Evidence and remaining verification |
+| --- | --- | --- |
+| R02-AC-001 | Passed | Browser default Excel ingestion with populated and empty rows. Adapter tests verify native numeric and mixed kinds, lexical precision, format and epoch evidence. |
+| R02-AC-002 | Passed | CSV and TSV automatic detection, final row and empty-row behavior covered by the browser, Streamlit harness and parser tests. |
+| R02-AC-003 | Partial | Browser ambiguity and manual/custom recovery, and parser tests for manual precedence, single-column mode and metadata passed. Verify the parsed preview in R03. |
+| R02-AC-004 | Passed | Browser and integration tests cover independent settings and datasets before and after applying a change. |
+| R02-AC-005 | Passed | Positional headers and headerless parsing in both adapters, with stable original positions and generated labels. |
+| R02-AC-006 | Passed | Streamlit footer edits and parser cases for original positional scope, both empty-row options, multiline records, typed values and Decision 39. |
+| R02-AC-007 | Partial | Retained header-only columns, original naming positions and duplicate and generated collisions pass in adapter tests. Verify schema and mapping consumers in R05 and R06. |
+| R02-AC-008 | Passed | Delimited tests verify exact text, whitespace, leading zeros, literal tokens, nulls, quoted empty fields and strict widths. |
+| R02-AC-009 | Passed | Tokenizer tests cover configurable grammar, escaped and multiline fields, and malformed input rejection. |
+| R02-AC-010 | Partial | Browser malformed and header-only inputs, blocked preparation, and adapter tests for encodings, BOM, NUL, blank files, strict structure and original retention. R11 execution blocking remains pending. |
+| R02-AC-011 | Passed | Browser formula-text selection and cached-mode status. Adapter tests and independent Excel fixtures verify qualified formula types and passive reading. |
+| R02-AC-012 | Passed | Browser cache failure, cell location, retry and formula-text recovery. Raw cache tests distinguish missing, empty, indeterminate and genuine blank cells. |
+| R02-AC-013 | Partial | Exact original logical, physical and worksheet locators, scoped IDs and re-ingestion versions are verified. Follow lineage through later processing and reporting under R03, R11, R13 and R14. |
+| R02-AC-014 | Partial | Explicit browser actions, discard, side isolation, and readiness transitions. Lifecycle tests verify stale completions, duplicate active requests and failed versions. Preview, profiling, schema, mapping and retained-result freshness remain pending. |
+| R02-AC-015 | Partial | Existing tests exercise actual expansion, sparse coordinates, parsing caps, ownership and lease cleanup. Measure peak re-ingestion and concurrent resource capacity under R16. |
+| R02-AC-016 | Partial | Browser width diagnostics and retry, plus tested location and correction cases. Verify restored reconciliation eligibility through the R11 execution path. |
+| R02-AC-017 | Passed | Browser default reject and opt-in preserve on a typed Excel data error. Adapter tests cover cached and native errors, literal lookalikes and Decision 41 header recovery. |
+| R02-AC-018 | Passed | Adapter tests cover merged metadata, original stored anchors, absent members and rejection of inconsistent non-anchor storage. |
 
 ### R03 — [Data Preview and Profiling](R03-data-preview-and-profiling.md)
 

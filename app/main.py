@@ -8,9 +8,13 @@ from uuid import uuid4
 import streamlit as st
 
 from diffiq import __version__
+from diffiq.domain.dataset import Diagnostic
 from diffiq.infrastructure.session_resources import SessionResources
 from diffiq.ingestion.delimited import inspect_delimited
+from diffiq.ingestion.delimited_parser import parse_delimited
 from diffiq.ingestion.excel import ArchiveLimits, inspect_excel
+from diffiq.ingestion.excel_parser import parse_excel
+from diffiq.services.dataset_ingestion import AttemptStatus, DatasetIngestion, ParsingSettings
 from diffiq.services.dataset_selection import (
     MIB,
     DatasetSelection,
@@ -20,6 +24,16 @@ from diffiq.services.dataset_selection import (
     UploadLimits,
     Visibility,
 )
+from diffiq.services.ingestion_contracts import (
+    DelimitedSettings,
+    DelimiterMethod,
+    EffectiveDelimitedSettings,
+    Encoding,
+    ExcelErrorPolicy,
+    ExcelSettings,
+    FormulaMode,
+    IngestionError,
+)
 
 _DELIMITERS = {
     "Automatic detection": None,
@@ -27,7 +41,8 @@ _DELIMITERS = {
     "Tab": "\t",
     "Pipe": "|",
     "Semicolon": ";",
-    "Custom": None,
+    "Single column": None,
+    "Custom": "",
 }
 _VISIBILITY_LABELS = {
     Visibility.VISIBLE: "visible",
@@ -53,14 +68,22 @@ def _session_selection() -> DatasetSelection:
                 if f"DIFFIQ_ARCHIVE_{field.upper()}" in environ
             }
         )
+        resources = SessionResources(owner)
         st.session_state.dataset_selection = DatasetSelection(
             owner,
-            SessionResources(owner),
+            resources,
             {
                 SourceFormat.EXCEL: partial(inspect_excel, limits=archive),
                 SourceFormat.DELIMITED: inspect_delimited,
             },
             upload,
+        )
+        st.session_state.dataset_ingestion = DatasetIngestion(
+            owner,
+            st.session_state.dataset_selection,
+            resources,
+            parse_delimited,
+            partial(parse_excel, archive_limits=archive),
         )
     selection: DatasetSelection = st.session_state.dataset_selection
     return selection
@@ -85,26 +108,250 @@ def _worksheet_control(service: DatasetSelection, side: Side, selection: Selecti
     service.choose_worksheet(side, selection.revision, choice)
 
 
-def _delimiter_control(service: DatasetSelection, side: Side, selection: Selection) -> None:
-    mode = st.selectbox(
-        f"{side} delimiter draft",
-        list(_DELIMITERS),
-        key=f"{side}_delimiter_{selection.revision}",
-        help="Delimiter detection and parsing take place during ingestion.",
+def _settings_controls(draft: ParsingSettings, side: Side, key: str) -> ParsingSettings:
+    has_header = st.checkbox(
+        f"{side} has a header", value=draft.header_row is not None, key=f"{key}_has_header"
     )
-    delimiter: str | None
-    if mode == "Custom":
-        delimiter = st.text_input(
-            f"{side} custom delimiter",
-            max_chars=1,
-            key=f"{side}_custom_{selection.revision}",
+    header = st.number_input(
+        f"{side} header row",
+        min_value=1,
+        value=draft.header_row or 1,
+        step=1,
+        disabled=not has_header,
+        key=f"{key}_header",
+    )
+    footer = st.number_input(
+        f"{side} footer rows to skip",
+        min_value=0,
+        value=draft.footer_rows,
+        step=1,
+        key=f"{key}_footer",
+    )
+    ignore_empty = st.checkbox(
+        f"{side} ignore empty rows", value=draft.ignore_empty_rows, key=f"{key}_empty"
+    )
+    if isinstance(draft, ExcelSettings):
+        formula_choices = {
+            FormulaMode.CACHED_VALUES: "Cached values",
+            FormulaMode.FORMULA_TEXT: "Formula text",
+        }
+        error_choices = {
+            ExcelErrorPolicy.REJECT: "Reject errors",
+            ExcelErrorPolicy.PRESERVE: "Preserve data-cell errors",
+        }
+        formula_mode = st.selectbox(
+            f"{side} formula mode",
+            list(formula_choices),
+            index=list(formula_choices).index(draft.formula_mode),
+            format_func=formula_choices.__getitem__,
+            key=f"{key}_formula",
         )
+        errors = st.selectbox(
+            f"{side} Excel error policy",
+            list(error_choices),
+            index=list(error_choices).index(draft.errors),
+            format_func=error_choices.__getitem__,
+            key=f"{key}_errors",
+        )
+        return ExcelSettings(
+            int(header) if has_header else None, int(footer), ignore_empty, formula_mode, errors
+        )
+
+    mode_names = list(_DELIMITERS)
+    if draft.delimiter_method is DelimiterMethod.AUTOMATIC:
+        current_mode = "Automatic detection"
     else:
-        delimiter = _DELIMITERS[mode]
-    service.set_delimiter(side, selection.revision, delimiter)
+        current_mode = next(
+            (name for name in mode_names[1:-1] if _DELIMITERS[name] == draft.delimiter), "Custom"
+        )
+    mode = st.selectbox(
+        f"{side} delimiter",
+        mode_names,
+        index=mode_names.index(current_mode),
+        key=f"{key}_delimiter",
+    )
+    custom = st.text_input(
+        f"{side} custom delimiter",
+        value=draft.delimiter or "" if current_mode == "Custom" else "",
+        max_chars=1,
+        disabled=mode != "Custom",
+        key=f"{key}_custom",
+    )
+    encodings = [None, *Encoding]
+    encoding = st.selectbox(
+        f"{side} encoding",
+        encodings,
+        index=encodings.index(draft.encoding),
+        format_func=lambda item: "Automatic (BOM or UTF-8)" if item is None else item.value,
+        key=f"{key}_encoding",
+    )
+    quoting = st.checkbox(
+        f"{side} use quoting", value=draft.quote is not None, key=f"{key}_quoting"
+    )
+    quote = st.text_input(
+        f"{side} quote character",
+        value=draft.quote if draft.quote is not None else '"',
+        max_chars=1,
+        disabled=not quoting,
+        key=f"{key}_quote",
+    )
+    escape = st.text_input(
+        f"{side} escape character", value=draft.escape or "", max_chars=1, key=f"{key}_escape"
+    )
+    doubled = st.checkbox(
+        f"{side} use doubled quotes",
+        value=draft.double_quote,
+        disabled=not quoting,
+        key=f"{key}_doubled",
+    )
+    return DelimitedSettings(
+        encoding=encoding,
+        delimiter_method=DelimiterMethod.AUTOMATIC
+        if mode == "Automatic detection"
+        else DelimiterMethod.MANUAL,
+        delimiter=custom if mode == "Custom" else _DELIMITERS[mode],
+        quote=quote if quoting else None,
+        escape=escape or None,
+        double_quote=doubled if quoting else False,
+        header_row=int(header) if has_header else None,
+        footer_rows=int(footer),
+        ignore_empty_rows=ignore_empty,
+    )
 
 
-def _panel(service: DatasetSelection, side: Side) -> None:
+def _diagnostic(item: Diagnostic, *, warning: bool = False) -> None:
+    (st.warning if warning else st.error)(item.message)
+    details = []
+    if item.worksheet:
+        details.append(f"Worksheet {item.worksheet}")
+    if item.location:
+        location = item.location
+        if location.cell:
+            details.append(f"Cell {location.cell}")
+        elif location.worksheet_row:
+            details.append(f"Worksheet row {location.worksheet_row}")
+        if location.record:
+            details.append(f"Record {location.record}")
+        if location.line_start:
+            lines = str(location.line_start)
+            if location.line_end and location.line_end != location.line_start:
+                lines += f"–{location.line_end}"
+            details.append(f"Lines {lines}")
+    if item.expected_fields is not None and item.actual_fields is not None:
+        details.append(f"Expected {item.expected_fields} fields, found {item.actual_fields}")
+    if details:
+        st.text(" · ".join(details))
+
+
+def _delimiter_name(delimiter: str | None) -> str:
+    return (
+        "Single column" if delimiter is None else ("Tab" if delimiter == "\t" else repr(delimiter))
+    )
+
+
+def _show_ingestion(service: DatasetIngestion, side: Side, selection: Selection) -> None:
+    state = service.get(side)
+    generation_key = f"{side}_settings_generation"
+    generation = st.session_state.get(generation_key, 0)
+    key = f"{side}_parse_{selection.revision}_{selection.worksheet_revision}_{generation}"
+    with st.expander(f"{side} parsing settings", expanded=True):
+        draft = _settings_controls(state.draft, side, key)
+    if draft != state.draft:
+        service.set_draft(side, draft)
+    state = service.get(side)
+    if state.applied is None:
+        st.info(
+            "Ingestion pending. Automatic delimiter detection runs on ingest when selected."
+            if isinstance(draft, DelimitedSettings)
+            else "Ingestion pending."
+        )
+    elif state.has_unapplied_changes:
+        st.warning("Unapplied settings. Apply them or discard the changes to proceed.")
+
+    if state.dataset is not None:
+        dataset = state.dataset
+        st.success(f"Ingested {dataset.row_count:,} rows and {dataset.column_count:,} columns.")
+        st.text(
+            "Applied settings"
+            if not state.has_unapplied_changes
+            else "Last successful applied settings"
+        )
+        effective = dataset.effective_settings
+        options = effective.requested
+        header = (
+            f"Header row {options.header_row}" if options.header_row is not None else "No header"
+        )
+        empty = "Ignore empty rows" if options.ignore_empty_rows else "Keep empty rows"
+        st.text(f"{header} · Footer rows skipped {options.footer_rows} · {empty}")
+        if isinstance(effective, EffectiveDelimitedSettings):
+            method = (
+                "Automatic" if effective.delimiter_method is DelimiterMethod.AUTOMATIC else "Manual"
+            )
+            detected = (
+                _delimiter_name(effective.detected_delimiter)
+                if effective.detection_reliable
+                else "Inconclusive"
+            )
+            bom = f" · BOM {effective.byte_order_mark.value}" if effective.byte_order_mark else ""
+            st.text(
+                f"Encoding {effective.encoding.value}{bom} · {method} delimiter {_delimiter_name(effective.delimiter)} · Detected {detected}"
+            )
+            dialect = effective.requested
+            quoting = (
+                f"Quote {dialect.quote!r}, doubled quotes {'on' if dialect.double_quote else 'off'}"
+                if dialect.quote is not None
+                else "Quoting off"
+            )
+            st.text(
+                f"{quoting} · Escape {dialect.escape!r}"
+                if dialect.escape
+                else f"{quoting} · No escape"
+            )
+        else:
+            st.text(
+                f"{'Cached values' if effective.requested.formula_mode is FormulaMode.CACHED_VALUES else 'Formula text'}"
+                f" · {'Reject errors' if effective.requested.errors is ExcelErrorPolicy.REJECT else 'Preserve data-cell errors'}"
+                f" · Workbook epoch {effective.evidence.epoch}"
+            )
+        for warning in dataset.warnings:
+            _diagnostic(warning, warning=True)
+    if state.attempt is not None and state.attempt.diagnostic is not None:
+        st.text("Last applied settings failed to ingest.")
+        _diagnostic(state.attempt.diagnostic)
+
+    active = state.attempt is not None and state.attempt.status is AttemptStatus.PARSING
+    if active:
+        st.info("Ingestion in progress.")
+        return
+    try:
+        if state.applied is None:
+            if st.button("Ingest Data", key=f"{key}_ingest"):
+                with st.spinner(f"Ingesting {side.value.lower()} data…"):
+                    service.ingest(side)
+                st.rerun()
+            default = ExcelSettings() if isinstance(draft, ExcelSettings) else DelimitedSettings()
+            can_discard = draft != default
+        else:
+            can_discard = state.has_unapplied_changes
+            if can_discard:
+                if st.button("Apply & Re-ingest", key=f"{key}_apply"):
+                    with st.spinner(f"Ingesting {side.value.lower()} data…"):
+                        service.apply_and_reingest(side)
+                    st.rerun()
+            elif state.attempt is not None and state.attempt.status is AttemptStatus.FAILED:
+                if st.button("Retry ingestion", key=f"{key}_retry"):
+                    with st.spinner(f"Ingesting {side.value.lower()} data…"):
+                        service.retry(side)
+                    st.rerun()
+        if can_discard and st.button("Discard changes", key=f"{key}_discard"):
+            service.discard_draft(side)
+            st.session_state[generation_key] = generation + 1
+            st.rerun()
+    except IngestionError as error:
+        _diagnostic(error.diagnostic)
+
+
+def _panel(service: DatasetSelection, ingestion: DatasetIngestion, side: Side) -> None:
     st.subheader(side.value)
     source_format = st.selectbox(f"{side} type", list(SourceFormat), index=0, key=f"{side}_type")
     assert source_format is not None
@@ -136,23 +383,24 @@ def _panel(service: DatasetSelection, side: Side) -> None:
         st.text(f"{meta.filename} · {meta.source_format} · {meta.size_bytes:,} bytes")
         if meta.source_format is SourceFormat.EXCEL:
             _worksheet_control(service, side, selection)
-        else:
-            _delimiter_control(service, side, selection)
     selection = service.get(side)
     if selection.error is not None:
         st.error(selection.error)
     elif selection.ready:
         st.success("Selection ready.")
+        _show_ingestion(ingestion, side, selection)
     elif selection.upload is not None:
         st.info("Choose a worksheet to complete this selection.")
     else:
         st.info(f"Select a {side.value.lower()} file.")
 
 
-def _show_readiness(service: DatasetSelection) -> None:
+def _show_readiness(service: DatasetSelection, ingestion: DatasetIngestion) -> None:
     source, target = (service.get(side) for side in Side)
-    if service.ready:
-        st.success("Both selections are ready. Ingestion controls are not yet available.")
+    if ingestion.ready:
+        st.success("Both datasets are ingested and ready for the next step.")
+    elif service.ready:
+        st.info("Ingest both datasets and apply or discard any pending settings to proceed.")
     elif source.error or target.error:
         st.warning("Correct the invalid selection before both files can be ready.")
     elif source.upload is None and target.upload is None:
@@ -178,10 +426,11 @@ def main() -> None:
         "session. Handle any downloaded reports as sensitive data."
     )
     service = _session_selection()
+    ingestion: DatasetIngestion = st.session_state.dataset_ingestion
     for side, column in zip(Side, st.columns(2), strict=True):
         with column:
-            _panel(service, side)
-    _show_readiness(service)
+            _panel(service, ingestion, side)
+    _show_readiness(service, ingestion)
 
 
 if __name__ == "__main__":
