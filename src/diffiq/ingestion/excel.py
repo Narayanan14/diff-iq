@@ -3,6 +3,9 @@
 import posixpath
 import struct
 import zlib
+from collections.abc import Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass
 from io import BytesIO
 from pathlib import PurePosixPath
 from urllib.parse import unquote, urlsplit
@@ -40,6 +43,22 @@ class ArchiveLimits(BaseModel):
 
 
 class _NoDoctype(ET.TreeBuilder):
+    def __init__(self) -> None:
+        super().__init__()
+        self._depth = 0
+        self._nodes = 0
+
+    def start(self, tag: str, attrs: dict[str, str]) -> ET.Element:
+        self._depth += 1
+        self._nodes += 1
+        if self._depth > 64 or self._nodes > 100_000:
+            raise SelectionError(_LIMIT)
+        return super().start(tag, attrs)
+
+    def end(self, tag: str) -> ET.Element:
+        self._depth -= 1
+        return super().end(tag)
+
     def doctype(self, name: str, pubid: str | None, system: str | None) -> None:
         raise BadZipFile("Workbook metadata cannot contain a DTD.")
 
@@ -56,10 +75,8 @@ class _RootOnly(_NoDoctype):
 def inspect_excel(content: bytes, *, limits: ArchiveLimits | None = None) -> tuple[Worksheet, ...]:
     budget = limits or ArchiveLimits()
     try:
-        count = _central_directory_count(content, budget)
-        with BytesIO(content) as stream, ZipFile(stream) as archive:
-            _validate_archive(content, archive, count, budget)
-            return _worksheet_metadata(archive, budget)
+        with open_excel(content, budget) as (_, workbook):
+            return tuple(part.worksheet for part in workbook.sheets)
     except SelectionError:
         raise
     except (
@@ -74,6 +91,40 @@ def inspect_excel(content: bytes, *, limits: ArchiveLimits | None = None) -> tup
         zlib.error,
     ):
         raise SelectionError(_INVALID) from None
+
+
+@dataclass(frozen=True, slots=True)
+class WorksheetPart:
+    worksheet: Worksheet
+    path: str
+
+
+@dataclass(frozen=True, slots=True)
+class WorkbookParts:
+    namespace: str
+    relationships_namespace: str
+    path: str
+    workbook: ET.Element
+    relationships: dict[str, ET.Element]
+    sheets: tuple[WorksheetPart, ...]
+
+    def supporting_part(self, role: str) -> str | None:
+        matches = [
+            relationship
+            for relationship in self.relationships.values()
+            if relationship.get("Type") == f"{self.relationships_namespace}/{role}"
+        ]
+        if len(matches) > 1:
+            raise BadZipFile
+        return _part_target(self.path, matches[0]) if matches else None
+
+
+@contextmanager
+def open_excel(content: bytes, limits: ArchiveLimits) -> Iterator[tuple[ZipFile, WorkbookParts]]:
+    count = _central_directory_count(content, limits)
+    with BytesIO(content) as stream, ZipFile(stream) as archive:
+        _validate_archive(content, archive, count, limits)
+        yield archive, _workbook_parts(archive, limits)
 
 
 def _central_directory_count(content: bytes, limits: ArchiveLimits) -> int:
@@ -228,7 +279,7 @@ def _check_worksheet_root(archive: ZipFile, path: str, namespace: str, limit: in
     raise BadZipFile
 
 
-def _worksheet_metadata(archive: ZipFile, limits: ArchiveLimits) -> tuple[Worksheet, ...]:
+def _workbook_parts(archive: ZipFile, limits: ArchiveLimits) -> WorkbookParts:
     manifest = _read_xml(archive, "[Content_Types].xml", limits, f"{{{_CONTENT_TYPES}}}Types")
     content_types = {
         item.attrib["PartName"].removeprefix("/"): item.attrib["ContentType"]
@@ -258,7 +309,7 @@ def _worksheet_metadata(archive: ZipFile, limits: ArchiveLimits) -> tuple[Worksh
     workbook = _read_xml(archive, workbook_path, limits, f"{{{main_ns}}}workbook")
     sheets = workbook.find(f"{{{main_ns}}}sheets")
     if sheets is None or not len(sheets):
-        return ()
+        return WorkbookParts(main_ns, rel_ns, workbook_path, workbook, {}, ())
     part = PurePosixPath(workbook_path)
     relations = _read_xml(
         archive,
@@ -274,10 +325,11 @@ def _worksheet_metadata(archive: ZipFile, limits: ArchiveLimits) -> tuple[Worksh
     paths: set[str] = set()
     worksheets = []
     for element in sheets.findall(f"{{{main_ns}}}sheet"):
-        identifier = element.attrib.pop(f"{{{rel_ns}}}id")
+        properties = ET.Element(element.tag, element.attrib)
+        identifier = properties.attrib.pop(f"{{{rel_ns}}}id")
         # Decode only sheet name, ID and visibility with openpyxl. Related objects
         # and worksheet XML are never parsed by the metadata inspector.
-        sheet = ChildSheet.from_tree(element)
+        sheet = ChildSheet.from_tree(properties)
         relationship = by_id[identifier]
         if relationship.get("Type") != f"{rel_ns}/worksheet":
             continue
@@ -293,5 +345,5 @@ def _worksheet_metadata(archive: ZipFile, limits: ArchiveLimits) -> tuple[Worksh
         _check_worksheet_root(archive, path, main_ns, limits.metadata_bytes)
         names.add(sheet.name.casefold())
         paths.add(path)
-        worksheets.append(Worksheet(sheet.name, Visibility(sheet.state)))
-    return tuple(worksheets)
+        worksheets.append(WorksheetPart(Worksheet(sheet.name, Visibility(sheet.state)), path))
+    return WorkbookParts(main_ns, rel_ns, workbook_path, workbook, by_id, tuple(worksheets))

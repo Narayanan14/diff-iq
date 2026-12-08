@@ -91,7 +91,7 @@ These are future checks except for the existing R01 selection boundary. Use synt
 | R11/R12 execution and acceptance | Cross all three zero-record scenarios with all three modes. Include a populated side made wholly ineligible and a blocking-validation case. Check classifications, actual denominators, undefined versus inapplicable states, successful warning status, Strict failure and Informational status. |
 | R13/R14/R18 consumers | Verify empty or side-only investigation, report metric states and verdict preservation, and actionable warnings and blockers in the workflow. |
 
-## Decisions 27–38 verification obligations
+## Decisions 27–41 verification obligations
 
 | Stage | Prospective checks |
 | --- | --- |
@@ -107,4 +107,4 @@ These checks are pending. Keep decision 26 verification and its independently ge
 
 Trace Decision 39 to R02-AC-006 and R02-AC-013. Verify scope before empty-row filtering, explicit all-null versus physical blanks, stored markers, multiline blank content and unchanged malformed width rejection. Trace Decision 40 to R02-AC-010 and R17-AC-002. Use UTF-8 and wide/legacy fixtures to separate decoded NUL from encoded zero bytes. Verify original retention, safe diagnostics, no fallback and preserved binary rejection.
 
-The headless unit and lifecycle tests provide scoped evidence. Excel-specific and integrated R02 acceptance remains pending.
+The headless automated suite covers both adapters and their lifecycle. Synthetic OOXML cases cover actual coordinates, Strict and Transitional identity, error and merge behavior, and cache and formula representations. For Decision 41, check actual native and cached errors in headers independently of reading mode and error policy, and exercise literal text and recovery. Independently generated Excel fixtures verify representative producer behavior. Broader producer coverage, UI, integrated acceptance and hosted resource checks remain pending.

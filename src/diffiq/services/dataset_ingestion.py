@@ -14,11 +14,17 @@ from diffiq.services.ingestion_contracts import (
     DelimitedSettings,
     DelimiterMethod,
     EffectiveDelimitedSettings,
+    EffectiveExcelSettings,
+    ExcelSettings,
     IngestionError,
 )
 
-ParsedDataset = Dataset[EffectiveDelimitedSettings]
-DelimitedParser = Callable[[bytes, DatasetIdentity, DelimitedSettings], ParsedDataset]
+ParsingSettings = DelimitedSettings | ExcelSettings
+ParsedDataset = Dataset[EffectiveDelimitedSettings] | Dataset[EffectiveExcelSettings]
+DelimitedParser = Callable[
+    [bytes, DatasetIdentity, DelimitedSettings], Dataset[EffectiveDelimitedSettings]
+]
+ExcelParser = Callable[[bytes, DatasetIdentity, ExcelSettings], Dataset[EffectiveExcelSettings]]
 
 
 class OriginalResources(Protocol):
@@ -47,8 +53,8 @@ class IngestionAttempt:
 
 @dataclass(frozen=True, slots=True)
 class IngestionState:
-    draft: DelimitedSettings
-    applied: DelimitedSettings | None = None
+    draft: ParsingSettings
+    applied: ParsingSettings | None = None
     applied_revision: int = 0
     attempt: IngestionAttempt | None = None
     dataset: ParsedDataset | None = None
@@ -69,11 +75,13 @@ class DatasetIngestion:
         selection: DatasetSelection,
         resources: OriginalResources,
         parse_delimited: DelimitedParser,
+        parse_excel: ExcelParser | None = None,
     ) -> None:
         self._owner = owner
         self._selection = selection
         self._resources = resources
         self._parse_delimited = parse_delimited
+        self._parse_excel = parse_excel
         self._states: dict[Side, IngestionState] = {}
         self._active: set[Side] = set()
         self._selection.on_input_change(self._invalidate)
@@ -85,6 +93,8 @@ class DatasetIngestion:
     def _get(self, side: Side, selection: Selection) -> IngestionState:
         if side in self._states:
             return self._states[side]
+        if selection.upload and selection.upload.source_format is SourceFormat.EXCEL:
+            return IngestionState(ExcelSettings())
         delimiter = selection.delimiter
         return IngestionState(
             DelimitedSettings(
@@ -102,16 +112,21 @@ class DatasetIngestion:
         with self._selection.locked():
             return self._selection.ready and all(self.get(side).ready for side in Side)
 
-    def set_draft(self, side: Side, settings: DelimitedSettings) -> None:
+    def set_draft(self, side: Side, settings: ParsingSettings) -> None:
         with self._selection.locked():
             selection = self._selection.get(side)
-            self._require_delimited(side, selection)
-            self._states[side] = replace(self._get(side, selection), draft=settings)
+            self._require_selection(side, selection)
+            current = self._get(side, selection)
+            if type(settings) is not type(current.draft):
+                raise self._error(
+                    side, "SETTINGS_FORMAT", "Choose settings for the selected format."
+                )
+            self._states[side] = replace(current, draft=settings)
 
     def discard_draft(self, side: Side) -> None:
         with self._selection.locked():
             selection = self._selection.get(side)
-            self._require_delimited(side, selection)
+            self._require_selection(side, selection)
             current = self._get(side, selection)
             if current.applied is not None:
                 self._states[side] = replace(current, draft=current.applied)
@@ -131,7 +146,7 @@ class DatasetIngestion:
         with ExitStack() as resources:
             with self._selection.locked():
                 selection = self._selection.get(side)
-                self._require_delimited(side, selection)
+                self._require_selection(side, selection)
                 upload = selection.upload
                 assert upload is not None
                 state = self._get(side, selection)
@@ -172,7 +187,7 @@ class DatasetIngestion:
             )
             terminal = replace(attempt, status=AttemptStatus.FAILED, diagnostic=failure)
             try:
-                dataset = self._parse_delimited(content, identity, applied)
+                dataset = self._parse(content, identity, applied)
                 if dataset.identity != identity or dataset.effective_settings.requested != applied:
                     raise ValueError("Parser returned a different dataset identity.")
                 terminal = replace(attempt, status=AttemptStatus.SUCCEEDED)
@@ -199,6 +214,14 @@ class DatasetIngestion:
                         )
             return terminal if published else replace(attempt, status=AttemptStatus.SUPERSEDED)
 
+    def _parse(
+        self, content: bytes, identity: DatasetIdentity, settings: ParsingSettings
+    ) -> ParsedDataset:
+        if isinstance(settings, ExcelSettings):
+            assert self._parse_excel is not None
+            return self._parse_excel(content, identity, settings)
+        return self._parse_delimited(content, identity, settings)
+
     def _validate_command(self, side: Side, state: IngestionState, action: _Action) -> None:
         if side in self._active:
             raise self._error(side, "INGESTION_ACTIVE", "Wait for the active ingestion to finish.")
@@ -219,13 +242,14 @@ class DatasetIngestion:
                 side, "RETRY_UNAVAILABLE", "Apply changed settings or select a failed attempt."
             )
 
-    @classmethod
-    def _require_delimited(cls, side: Side, selection: Selection) -> None:
+    def _require_selection(self, side: Side, selection: Selection) -> None:
         if selection.upload is None or not selection.ready:
-            raise cls._error(side, "SELECTION_UNAVAILABLE", "Select a valid file first.")
-        if selection.upload.source_format is not SourceFormat.DELIMITED:
-            raise cls._error(
-                side, "FORMAT_UNAVAILABLE", "This ingestion path handles delimited text."
+            raise self._error(side, "SELECTION_UNAVAILABLE", "Select a valid file first.")
+        if selection.upload.source_format is SourceFormat.EXCEL and self._parse_excel is None:
+            raise self._error(
+                side,
+                "FORMAT_UNAVAILABLE",
+                "This ingestion path handles delimited text. Configure the Excel adapter to ingest workbooks.",
             )
 
     @staticmethod

@@ -96,6 +96,7 @@ Open topics will be addressed through technical design validation and implementa
 | 38. Downstream classification of preserved Excel errors | R02 review discussion D11. | Product-owner approved. See [decision 38](#decision-38--downstream-classification-of-preserved-excel-errors). |
 | 39. Physically blank delimited records | R02 implementation discussion D12. | Product-owner approved. See [decision 39](#decision-39--physically-blank-delimited-records). |
 | 40. Decoded NUL rejection | R02 implementation discussion D14. | Product-owner approved. See [decision 40](#decision-40--decoded-nul-rejection). |
+| 41. Typed Excel errors in the header | R02 implementation discussion D13. | Product-owner approved. See [decision 41](#decision-41--typed-excel-errors-in-the-header). |
 
 ### M-02 resolution
 
@@ -166,6 +167,10 @@ Identify a completely blank logical record as a separate representation. Resolve
 
 Reject actual decoded U+0000 regardless of encoding. Distinguish raw zero bytes in valid wide encodings from decoded NUL. Do not strip, replace or normalize decoded NUL. Give corrective guidance and report only reliable original locations. Preserve admitted uploaded bytes for retry or replacement and keep binary signature safeguards.
 
+#### Decision 41 — Typed Excel errors in the header
+
+An actual typed Excel error in the configured header row blocks ingestion under either Excel error policy. Report the affected dataset, worksheet and cell, and guide users to correct the workbook, choose a different header row or ingest without a header. Never turn a typed error into a generated or textual label. Literal text resembling an Excel error follows ordinary header validation. Preserve-error mode remains available for ordinary data cells.
+
 ## Open audit findings
 
 | Finding | Affected requirements | Open issue | Resolution stage |
@@ -175,7 +180,7 @@ Reject actual decoded U+0000 regardless of encoding. Distinguish raw zero bytes 
 | M-05 | R10, R12, R17, R18 | Locate discoverable controls for acceptance thresholds, ANY/ALL tolerance, and raw CSV opt-in. | UI design |
 | M-07 | R03, R05, R11, R12 | Define the acceptance evaluation handoff and ownership of inferred type information when detailed profiling is optional. | Architecture |
 
-H-01 through H-04 are resolved as product decisions 17–20. L-01 is corrected in R09-BR-005 and decision 8. Decisions 21–23 resolve M-04, M-06 and L-02. Physical retention, clearing enforcement and export encoding remain subject to implementation validation. M-05 is addressed in UI design and M-07 in logical architecture. M-01 and M-03 retain their designated resolution stages. M-02 is resolved by decision 26. Decisions 27–40 record the approved R02 policies. D13 for Excel error-valued headers remains deferred to Batch 4. Pending technical work and narrowly scoped escalation conditions are recorded in [R02 decision and technical follow-through](../architecture/implementation-readiness.md#r02-decision-and-technical-follow-through). R01 selection evidence is recorded in the [traceability matrix](traceability-matrix.md#r01-selection-evidence).
+H-01 through H-04 are resolved as product decisions 17–20. L-01 is corrected in R09-BR-005 and decision 8. Decisions 21–23 resolve M-04, M-06 and L-02. Physical retention, clearing enforcement and export encoding remain subject to implementation validation. M-05 is addressed in UI design and M-07 in logical architecture. M-01 and M-03 retain their designated resolution stages. M-02 is resolved by decision 26. Decisions 27–41 record the approved R02 policies. Decision 41 resolves D13 for Excel error-valued headers. Pending technical work and narrowly scoped escalation conditions are recorded in [R02 decision and technical follow-through](../architecture/implementation-readiness.md#r02-decision-and-technical-follow-through). R01 selection evidence is recorded in the [traceability matrix](traceability-matrix.md#r01-selection-evidence).
 
 ## Product owner review
 
