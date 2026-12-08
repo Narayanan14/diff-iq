@@ -4,6 +4,8 @@ from dataclasses import dataclass
 from enum import StrEnum
 from uuid import UUID
 
+from diffiq.domain.schema import SchemaSettings
+
 
 class ComparisonMode(StrEnum):
     KEY_BASED = "key_based"
@@ -15,6 +17,7 @@ class ComparisonMode(StrEnum):
 class ComparisonSettings:
     mode: ComparisonMode = ComparisonMode.KEY_BASED
     revision: int = 0
+    schema: SchemaSettings = SchemaSettings()
 
 
 @dataclass(frozen=True, slots=True)
@@ -79,6 +82,7 @@ def assess_comparison(
     *,
     inputs_ready: bool,
     evidence: ModeValidationEvidence | None = None,
+    schema_check: ComparisonCheck | None = None,
 ) -> ComparisonAssessment:
     if evidence is None or evidence.basis != basis:
         evidence = ModeValidationEvidence(basis)
@@ -88,6 +92,7 @@ def assess_comparison(
             "Input datasets",
             "Ingest both datasets and apply or discard outstanding parsing changes.",
         ),
+        schema_check or ComparisonCheck(CheckStatus.PENDING, "Schema comparison is unavailable."),
         _check(
             evidence.mappings_valid,
             "Comparison mappings",

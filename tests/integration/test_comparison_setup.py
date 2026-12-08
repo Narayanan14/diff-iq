@@ -53,6 +53,8 @@ def test_ingestion_and_comparison_readiness_use_independent_evidence():
     keyed = ModeValidationEvidence(
         pending.basis, mappings_valid=True, keys_valid=True, rules_valid=True
     )
+    assert setup.assess(keyed).status is CheckStatus.PENDING
+    assert setup.schema.refresh().report is not None
     assert setup.assess(keyed).status is CheckStatus.PASSED
     assert setup.assess(replace(keyed, mappings_valid=False)).status is CheckStatus.BLOCKED
     assert setup.assess(replace(keyed, keys_valid=False)).status is CheckStatus.BLOCKED
@@ -112,6 +114,7 @@ def test_dataset_transitions_preserve_settings_and_reject_old_validation(side, t
     settings = setup.set_mode(ComparisonMode.ROW_POSITION)
     previous = setup.assess().basis
     evidence = ModeValidationEvidence(previous, mappings_valid=True, rules_valid=True)
+    assert setup.schema.refresh().report is not None
     assert setup.assess(evidence).status is CheckStatus.PASSED
 
     if transition == "replace":

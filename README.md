@@ -41,6 +41,12 @@ Provisional row, payload and profile work defaults are 500 preview rows, 2 MiB o
 
 Open **Comparison Setup** and select Key-based, Row position, or Keyless multiset. Key-based is the session default. Mode selection survives navigation and ingestion changes. Changing mode invalidates its prior validation evidence while the parsed inputs and profiles stay available. Missing input prerequisites block setup. Unavailable mapping, key or rule validation remains pending. See [R04](docs/requirements/R04-comparison-modes.md) for mode semantics and downstream execution scope.
 
+## Review schemas
+
+Comparison Setup shows both ingested schemas automatically. Column names are case-insensitive and the schema policy is Flexible by default. Review common-name candidates, side-only columns, ambiguity, inferred kinds and order. Select case-sensitive matching to compare exact labels. Strict blocks unresolved structural differences while inferred types and ordering remain informational. Mapping and rule prerequisites remain visible as pending.
+
+Schema inference runs once per active dataset version within the session. Set the estimated full-inference work budget with `DIFFIQ_SCHEMA_WORK_BYTES` (default 256 MiB). The app reports an explicit failure when the estimate exceeds the budget and preserves the original datasets. Hosted capacity remains subject to qualification.
+
 ## Ingestion resource controls
 
 The headless adapter uses provisional IngestionLimits. Defaults include 500,000 output rows, 200 fields per record, 10 million retained cells, 1 Mi decoded characters per field, 4 Mi decoded characters per record and a bounded 64 Ki character delimiter sample. Scanned logical records and fields, the footer window, decoding chunks and frame batches have separate bounds. Configure limits when composing the parser. These bounds are engineering defaults. Hosted capacity and result retention remain pending.

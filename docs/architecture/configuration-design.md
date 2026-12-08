@@ -75,6 +75,12 @@ Changing preview size only changes the display slice. Revalidation preserves exp
 
 [Comparison mode and preliminary policy](../../src/diffiq/domain/comparison.py) provide stable mode identifiers and checks over explicit prerequisite facts. [Comparison Setup](../../src/diffiq/services/comparison_setup.py) retains a session mode and revision. It assesses both current dataset versions under the dataset selection lock. An assessment uses evidence only for its own session, exact settings revision and both input versions. Missing validators remain pending. Missing uploads or unapplied parsing drafts block preliminary readiness. Naturally inapplicable key facts are dormant outside keyed mode. Active keyless conflicts stay blocking. Future settings owners supply real evidence and retain their actual values.
 
+## R05 schema evidence
+
+[Core schema comparison](../../src/diffiq/domain/schema.py) groups effective labels under the case setting, retains all identities and reports unique name candidates, ambiguities, relative order and inferred type evidence. [Schema comparison service](../../src/diffiq/services/schema_comparison.py) uses immutable dataset versions, a schema settings revision and session ownership. Cache semantic types once per inferred version. Case and policy changes rebuild the projection, and mode changes retain it. Discard stale work after new published versions or changed schema settings. Preserve the current report during unapplied parsing drafts.
+
+The initial policy check uses the original structural findings. R06 owns explicit mapping and exclusions. R09 and R11 supply actual conversion and preparation evidence. Preserve original findings when later compatible choices resolve a difference.
+
 ## M-03 import compatibility decisions
 
 [Decisions 46–48](../requirements/open-decisions.md#m-03-resolution) satisfy the mandatory gate. The R15 service stages structurally valid unresolved drafts and preserves settings through replacement attempts. Bind the exact expected worksheet when found. Require explicit alternative selection even for a sole differently named worksheet. Report format mismatch and require either a matching replacement or explicit remapping and parser-setting review. Re-ingest and revalidate only affected dependencies, preserving the opposite side.

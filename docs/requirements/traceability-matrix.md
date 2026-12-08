@@ -8,7 +8,7 @@ All 18 requirements are approved at the product level and have individual specif
 | R02 | Data Ingestion and Parsing | [R02 specification](R02-data-ingestion-and-parsing.md) | Approved | Documented | In Progress | [Data Sources](../../app/main.py) · [Ingestion service](../../src/diffiq/services/dataset_ingestion.py) · [Delimited adapter](../../src/diffiq/ingestion/delimited_parser.py) · [Excel adapter](../../src/diffiq/ingestion/excel_parser.py) | [Streamlit tests](../../tests/integration/test_app.py) · [Delimited tests](../../tests/unit/test_delimited_ingestion.py) · [Ingestion lifecycle tests](../../tests/integration/test_dataset_ingestion.py) · [Excel tests](../../tests/integration/test_excel_ingestion.py) | Not Tested |
 | R03 | Data Preview and Profiling | [R03 specification](R03-data-preview-and-profiling.md) | Approved | Documented | Implemented | [Data Sources](../../app/main.py) · [Profiling service](../../src/diffiq/services/dataset_profiling.py) · [Statistics](../../src/diffiq/domain/profiling.py) · [Schema inference](../../src/diffiq/domain/schema_inference.py) | [Streamlit tests](../../tests/integration/test_app.py) · [Profiling tests](../../tests/integration/test_dataset_profiling.py) | Not Tested |
 | R04 | Comparison Modes | [R04 specification](R04-comparison-modes.md) | Approved | Documented | In Progress | [Mode policy](../../src/diffiq/domain/comparison.py) · [Setup service](../../src/diffiq/services/comparison_setup.py) · [Comparison Setup](../../app/main.py) | [Comparison tests](../../tests/integration/test_comparison_setup.py) · [Streamlit tests](../../tests/integration/test_app.py) | Not Tested |
-| R05 | Schema Comparison | [R05 specification](R05-schema-comparison.md) | Approved | Documented | Not Started | — | — | Not Tested |
+| R05 | Schema Comparison | [R05 specification](R05-schema-comparison.md) | Approved | Documented | In Progress | [Comparison Setup](../../app/main.py) · [Schema core](../../src/diffiq/domain/schema.py) · [Schema service](../../src/diffiq/services/schema_comparison.py) | [Schema tests](../../tests/integration/test_schema_comparison.py) · [Streamlit tests](../../tests/integration/test_app.py) | Not Tested |
 | R06 | Column Mapping | [R06 specification](R06-column-mapping.md) | Approved | Documented | Not Started | — | — | Not Tested |
 | R07 | Key Selection and Validation | [R07 specification](R07-key-selection-and-validation.md) | Approved | Documented | Not Started | — | — | Not Tested |
 | R08 | Duplicate Handling | [R08 specification](R08-duplicate-handling.md) | Approved | Documented | Not Started | — | — | Not Tested |
@@ -126,7 +126,7 @@ The R01 requirement remains In Progress. The results below distinguish completed
 | R01-AC-003 | Partial | Excel and delimited datasets prepare independently in both orientations. A reconciliation execution consuming the pair remains pending under R11. |
 | R01-AC-004 | Passed | Invalid, unsupported and inaccessible inputs and worksheet rejection are covered at the selection service and UI boundaries. |
 | R01-AC-005 | Partial | Missing and failed inputs keep preparation blocked. Upload and rerun start no parsing or execution. Verify the future R11 Run command with both orientations and failed ingestion. |
-| R01-AC-006 | Partial | Replacement, removal and worksheet changes invalidate the affected preparation, preserving the opposite side. R03 verifies preview and profile invalidation for a replaced input and preservation of the opposite side. Retained results, configured comparison rules and dependent configuration remain pending. |
+| R01-AC-006 | Partial | Replacement, removal and worksheet changes invalidate the affected preparation, preserving the opposite side. R03 verifies preview and profile invalidation. R05 verifies schema invalidation and refresh after input replacement. Retained results, configured comparison rules and downstream configuration remain pending. |
 | R01-AC-007 | Passed | Selection byte and actual archive expansion, unsafe inputs, ownership and cleanup limits passed at the configured boundaries. Deployment capacity remains separate. |
 
 ### R02 — [Data Ingestion and Parsing](R02-data-ingestion-and-parsing.md)
@@ -208,14 +208,14 @@ Streamlit controls were verified in a local Edge browser with real file uploads 
 | R02-AC-004 | Passed | Browser and integration tests cover independent settings and datasets before and after applying a change. |
 | R02-AC-005 | Passed | Positional headers and headerless parsing in both adapters, with stable original positions and generated labels. |
 | R02-AC-006 | Passed | Streamlit footer edits and parser cases for original positional scope, both empty-row options, multiline records, typed values and Decision 39. |
-| R02-AC-007 | Partial | Retained header-only columns, original naming positions and duplicate and generated collisions pass in adapter tests. R03 verifies distinct preview/profile columns despite duplicate labels. Schema and mapping consumers remain pending under R05 and R06. |
+| R02-AC-007 | Partial | Retained header-only columns, original naming positions and duplicate and generated collisions pass in adapter tests. R03 verifies distinct preview/profile columns despite duplicate labels. R05 verifies schema ambiguity reporting. R06 mapping consumption remains pending. |
 | R02-AC-008 | Passed | Delimited tests verify exact text, whitespace, leading zeros, literal tokens, nulls, quoted empty fields and strict widths. |
 | R02-AC-009 | Passed | Tokenizer tests cover configurable grammar, escaped and multiline fields, and malformed input rejection. |
 | R02-AC-010 | Partial | Browser malformed and header-only inputs, blocked preparation, and adapter tests for encodings, BOM, NUL, blank files, strict structure and original retention. R11 execution blocking remains pending. |
 | R02-AC-011 | Passed | Browser formula-text selection and cached-mode status. Adapter tests and independent Excel fixtures verify qualified formula types and passive reading. |
 | R02-AC-012 | Passed | Browser cache failure, cell location, retry and formula-text recovery. Raw cache tests distinguish missing, empty, indeterminate and genuine blank cells. |
 | R02-AC-013 | Partial | Exact original logical, physical and worksheet locators, scoped IDs and re-ingestion versions are verified. R03 verifies location display and retained lineage. Carry the evidence through R11, R13 and R14. |
-| R02-AC-014 | Partial | Explicit browser actions, discard, side isolation, and readiness transitions. Lifecycle tests verify stale completions, duplicate active requests and failed versions. R03 verifies preview and profile lifecycle. Schema, mapping and retained-result freshness remain pending. |
+| R02-AC-014 | Partial | Explicit browser actions, discard, side isolation, and readiness transitions. Lifecycle tests verify stale completions, duplicate active requests and failed versions. R03 verifies preview and profile lifecycle. R05 verifies schema draft preservation and invalidation. Mapping and retained-result freshness remain pending. |
 | R02-AC-015 | Partial | Existing tests exercise actual expansion, sparse coordinates, parsing caps, ownership and lease cleanup. Measure peak re-ingestion and concurrent resource capacity under R16. |
 | R02-AC-016 | Partial | Browser width diagnostics and retry, plus tested location and correction cases. Verify restored reconciliation eligibility through the R11 execution path. |
 | R02-AC-017 | Passed | Browser default reject and opt-in preserve on a typed Excel data error. Adapter tests cover cached and native errors, literal lookalikes and Decision 41 header recovery. |
@@ -316,19 +316,36 @@ Decisions [42–45](open-decisions.md#r03-product-decision-resolution) verify th
 
 | Granular ID | Type | Summary | Verifies | Implementation references | Test references | Verification status |
 | --- | --- | --- | --- | --- | --- | --- |
-| R05-FR-001 | Functional requirement | Structural comparison | — | — | — | Not Tested |
-| R05-FR-002 | Functional requirement | Column name matching | — | — | — | Not Tested |
-| R05-FR-003 | Functional requirement | Schema policies | — | — | — | Not Tested |
-| R05-FR-004 | Functional requirement | Revalidation | — | — | — | Not Tested |
-| R05-BR-001 | Business rule | Informational differences | — | — | — | Not Tested |
-| R05-BR-002 | Business rule | Strict exclusions and type compatibility | — | — | — | Not Tested |
-| R05-BR-003 | Business rule | Flexible policy | — | — | — | Not Tested |
-| R05-AC-001 | Acceptance criterion | Schema report | R05-FR-001 | — | — | Not Tested |
-| R05-AC-002 | Acceptance criterion | Case policy and ambiguity | R05-FR-001, R05-FR-002, R05-FR-004 | — | — | Not Tested |
-| R05-AC-003 | Acceptance criterion | Order and Strict type compatibility | R05-FR-001, R05-BR-001, R05-BR-002, R11-BR-002 | — | — | Not Tested |
-| R05-AC-004 | Acceptance criterion | Strict exclusions, mapping, and blocking | R05-FR-001, R05-FR-003, R05-FR-004, R05-BR-002 | — | — | Not Tested |
-| R05-AC-005 | Acceptance criterion | Flexible mapping and warnings | R05-FR-003, R05-BR-003 | — | — | Not Tested |
-| R05-AC-006 | Acceptance criterion | Invalidation and empty comparison scope | R05-FR-004, R05-BR-002, R05-BR-003 | — | — | Not Tested |
+| R05-FR-001 | Functional requirement | Structural comparison | — | [Schema core](../../src/diffiq/domain/schema.py) · [Schema service](../../src/diffiq/services/schema_comparison.py) · [Comparison Setup](../../app/main.py) | [Schema tests](../../tests/integration/test_schema_comparison.py) · [Streamlit tests](../../tests/integration/test_app.py) | Not Tested |
+| R05-FR-002 | Functional requirement | Column name matching | — | [Schema core](../../src/diffiq/domain/schema.py) · [Schema service](../../src/diffiq/services/schema_comparison.py) · [Comparison Setup](../../app/main.py) | [Schema tests](../../tests/integration/test_schema_comparison.py) · [Streamlit tests](../../tests/integration/test_app.py) | Passed |
+| R05-FR-003 | Functional requirement | Schema policies | — | [Schema core](../../src/diffiq/domain/schema.py) · [Schema service](../../src/diffiq/services/schema_comparison.py) · [Comparison Setup](../../app/main.py) | [Schema tests](../../tests/integration/test_schema_comparison.py) · [Streamlit tests](../../tests/integration/test_app.py) | Not Tested |
+| R05-FR-004 | Functional requirement | Revalidation | — | [Schema core](../../src/diffiq/domain/schema.py) · [Schema service](../../src/diffiq/services/schema_comparison.py) | [Schema tests](../../tests/integration/test_schema_comparison.py) · [Streamlit tests](../../tests/integration/test_app.py) | Not Tested |
+| R05-BR-001 | Business rule | Informational differences | — | [Schema core](../../src/diffiq/domain/schema.py) · [Schema service](../../src/diffiq/services/schema_comparison.py) | [Schema tests](../../tests/integration/test_schema_comparison.py) · [Streamlit tests](../../tests/integration/test_app.py) | Passed |
+| R05-BR-002 | Business rule | Strict exclusions and type compatibility | — | [Schema core](../../src/diffiq/domain/schema.py) · [Schema service](../../src/diffiq/services/schema_comparison.py) | [Schema tests](../../tests/integration/test_schema_comparison.py) · [Streamlit tests](../../tests/integration/test_app.py) | Not Tested |
+| R05-BR-003 | Business rule | Flexible policy | — | [Schema core](../../src/diffiq/domain/schema.py) · [Schema service](../../src/diffiq/services/schema_comparison.py) | [Schema tests](../../tests/integration/test_schema_comparison.py) · [Streamlit tests](../../tests/integration/test_app.py) | Not Tested |
+| R05-AC-001 | Acceptance criterion | Schema report | R05-FR-001 | [Schema core](../../src/diffiq/domain/schema.py) · [Schema service](../../src/diffiq/services/schema_comparison.py) · [Comparison Setup](../../app/main.py) | [Schema tests](../../tests/integration/test_schema_comparison.py) · [Streamlit tests](../../tests/integration/test_app.py) | Passed |
+| R05-AC-002 | Acceptance criterion | Case policy and ambiguity | R05-FR-001, R05-FR-002, R05-FR-004 | [Schema core](../../src/diffiq/domain/schema.py) · [Schema service](../../src/diffiq/services/schema_comparison.py) · [Comparison Setup](../../app/main.py) | [Schema tests](../../tests/integration/test_schema_comparison.py) · [Streamlit tests](../../tests/integration/test_app.py) | Passed |
+| R05-AC-003 | Acceptance criterion | Order and Strict type compatibility | R05-FR-001, R05-BR-001, R05-BR-002, R11-BR-002 | [Schema core](../../src/diffiq/domain/schema.py) · [Schema service](../../src/diffiq/services/schema_comparison.py) | [Schema tests](../../tests/integration/test_schema_comparison.py) · [Streamlit tests](../../tests/integration/test_app.py) | Not Tested |
+| R05-AC-004 | Acceptance criterion | Strict exclusions, mapping, and blocking | R05-FR-001, R05-FR-003, R05-FR-004, R05-BR-002 | [Schema core](../../src/diffiq/domain/schema.py) · [Schema service](../../src/diffiq/services/schema_comparison.py) | [Schema tests](../../tests/integration/test_schema_comparison.py) · [Streamlit tests](../../tests/integration/test_app.py) | Not Tested |
+| R05-AC-005 | Acceptance criterion | Flexible mapping and warnings | R05-FR-003, R05-BR-003 | [Schema core](../../src/diffiq/domain/schema.py) · [Schema service](../../src/diffiq/services/schema_comparison.py) · [Comparison Setup](../../app/main.py) | [Schema tests](../../tests/integration/test_schema_comparison.py) · [Streamlit tests](../../tests/integration/test_app.py) | Not Tested |
+| R05-AC-006 | Acceptance criterion | Invalidation and empty comparison scope | R05-FR-004, R05-BR-002, R05-BR-003 | [Schema core](../../src/diffiq/domain/schema.py) · [Schema service](../../src/diffiq/services/schema_comparison.py) · [Comparison Setup](../../app/main.py) | [Schema tests](../../tests/integration/test_schema_comparison.py) · [Streamlit tests](../../tests/integration/test_app.py) | Not Tested |
+
+
+#### R05 schema comparison evidence
+
+| Scope | Evidence status | Observed behavior or remaining work |
+| --- | --- | --- |
+| FR-001 | Partial | Original columns, counts, unique common names, side-only columns, ambiguity, inferred kinds and order have evidence. Explicit exclusions require R06. |
+| FR-002 | Passed | Default case-insensitive and exact case modes, retained original labels, duplicate and case-fold groups and generated-label collisions verified. |
+| FR-003–004 | Partial | Flexible and Strict initial policy, version changes, revalidation and draft behavior verified. Mapping and integrated execution remain pending. |
+| BR-001 | Passed | Order and inferred type differences are informational. Header-only, mixed and unavailable type evidence stays distinct. |
+| BR-002–003 | Partial | Strict blocks unresolved structural differences and Flexible reports them. Mapping/exclusion resolution and applicable conversions require R06, R09 and R11. |
+| AC-001 | Passed | Verified identical and different schemas, counts, original labels, and both sides of unmatched columns. |
+| AC-002 | Passed | Verified original case, both case modes, duplicate labels, and case-fold ambiguities without choosing a candidate. |
+| AC-003 | Partial | Informational order and inferred type differences preserve original values. Explicit conversions, preparation and execution require R06, R09 and R11. |
+| AC-004 | Partial | Strict blocks initial unresolved structural differences. Explicit resolution and execution with remaining valid scope require R06 and R11. |
+| AC-005 | Partial | Flexible defaults, informational type warnings and unavailable inference in header-only schemas verified. Mapping validation and execution require R06 and R11. |
+| AC-006 | Partial | Case/policy refresh, unchanged draft evidence, and replacement and re-ingestion invalidation verified. Mapping revalidation and empty-scope admission require R06 and R11. |
 
 ### R06 — [Column Mapping](R06-column-mapping.md)
 

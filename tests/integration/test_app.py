@@ -9,6 +9,7 @@ from streamlit.testing.v1 import AppTest
 from test_excel_ingestion import sheet
 
 from diffiq.domain.comparison import ComparisonMode
+from diffiq.domain.schema import NameMatching, SchemaPolicy
 from diffiq.services.dataset_selection import Side, SourceFormat
 
 APP_PATH = Path(__file__).resolve().parents[2] / "app" / "main.py"
@@ -30,6 +31,50 @@ def test_data_sources_screen_displays_identity_privacy_and_status() -> None:
     assert "trusted local deployment" in app.info[0].value
     assert app.info[-1].value == "No files selected."
     assert not app.button and not app.dataframe
+
+
+def test_r05_comparison_tab_uses_ingested_schema_without_detailed_profiles():
+    app = AppTest.from_file(str(APP_PATH), default_timeout=15).run()
+    app.selectbox(key="Source_type").select(SourceFormat.DELIMITED).run()
+    app.file_uploader(key="Source_upload").upload(
+        "schema.csv", b"value,Value,Extra\n1,text,x\n3,label,y\n"
+    ).run()
+    app.file_uploader(key="Target_upload").upload("schema.xlsx", excel_bytes([123])).run()
+    action(app, Side.SOURCE, "Ingest Data")
+    action(app, Side.TARGET, "Ingest Data")
+    setup = app.session_state["comparison_setup"]
+    assert setup.schema.current().report is None
+    app.session_state["workflow_step"] = "Comparison Setup"
+    app.run()
+    report = setup.schema.current().report
+    assert any(item.value == "Source columns: 3 · Target columns: 1" for item in app.text)
+    assert any(item.value == "Ambiguous name groups: 1" for item in app.text)
+    assert app.radio(key="schema_policy").value is SchemaPolicy.FLEXIBLE
+    assert app.radio(key="schema_names").value is NameMatching.INSENSITIVE
+    assert report.ambiguous and not report.common
+    profiles = app.session_state["dataset_profiling"]
+    assert profiles.get(Side.SOURCE).profile is profiles.get(Side.TARGET).profile is None
+    app.radio(key="schema_names").set_value(NameMatching.SENSITIVE).run()
+    sensitive = setup.schema.current().report
+    assert len(sensitive.common) == 1 and not sensitive.ambiguous
+    assert any(item.value == "Common-name candidates: 1" for item in app.text)
+    assert any("Inferred types differ" in item.value for item in app.warning)
+    assert any("Conversion checks are unavailable" in item.value for item in app.text)
+    app.radio(key="schema_policy").set_value(SchemaPolicy.STRICT).run()
+    assert any("Strict schema policy requires resolution" in item.value for item in app.text)
+    strict = setup.schema.current().report
+    app.run()
+    assert setup.schema.current().report is strict
+    app.session_state["workflow_step"] = "Data Sources"
+    app.run()
+    widget(app.number_input, "Source footer rows to skip").set_value(1).run()
+    assert setup.schema.current().report is strict
+    action(app, Side.SOURCE, "Apply & Re-ingest")
+    assert setup.schema.current().report is None
+    app.session_state["workflow_step"] = "Comparison Setup"
+    app.run()
+    assert setup.schema.current().report.basis.source_version != strict.basis.source_version
+    assert not app.exception
 
 
 def test_upload_replace_clear_and_rerun_through_widgets(workbook_bytes):

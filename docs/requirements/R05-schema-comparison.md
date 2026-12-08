@@ -2,7 +2,7 @@
 
 ## Approval status
 
-Approved. Implementation is Not Started. Verification is Not Tested.
+Approved. Implementation is In Progress. Structural reporting and preliminary policy have executed evidence. Integrated acceptance is Not Tested. See [criterion evidence](traceability-matrix.md#r05-schema-comparison-evidence).
 
 ## Objective
 

@@ -69,4 +69,4 @@ Assign each entry a stable, unique ID. For example, `R08-FR-001` identifies a fu
 
 Proposed approaches and unvalidated performance targets carry no product guarantees.
 
-Decisions 46–48 satisfy the M-03 gate. R04 mode selection and preliminary compatibility have [scoped evidence](traceability-matrix.md#r04-comparison-setup-evidence). Decisions 42–45 define R03 null, Excel error, distinct and duplicate statistics. R03 is Implemented with acceptance evidence and the remaining downstream assertions in the [traceability matrix](traceability-matrix.md#r03-preview-and-profiling-evidence).
+Decisions 46–48 satisfy the M-03 gate. R04 mode selection and preliminary compatibility have [scoped evidence](traceability-matrix.md#r04-comparison-setup-evidence). R05 schema findings and preliminary policy have [scoped evidence](traceability-matrix.md#r05-schema-comparison-evidence). Decisions 42–45 define R03 null, Excel error, distinct and duplicate statistics. R03 is Implemented with acceptance evidence and the remaining downstream assertions in the [traceability matrix](traceability-matrix.md#r03-preview-and-profiling-evidence).

@@ -12,6 +12,13 @@ from diffiq import __version__
 from diffiq.domain.comparison import ComparisonMode
 from diffiq.domain.dataset import ColumnDescriptor, Diagnostic, ValueKind
 from diffiq.domain.profiling import DatasetProfile, OriginalValue, original_value
+from diffiq.domain.schema import (
+    AmbiguousName,
+    NameMatching,
+    SchemaColumn,
+    SchemaPolicy,
+    TypeFinding,
+)
 from diffiq.infrastructure.session_resources import SessionResources
 from diffiq.ingestion.delimited import inspect_delimited
 from diffiq.ingestion.delimited_parser import parse_delimited
@@ -44,6 +51,7 @@ from diffiq.services.ingestion_contracts import (
     FormulaMode,
     IngestionError,
 )
+from diffiq.services.schema_comparison import SchemaLimits
 
 _DELIMITERS = {
     "Automatic detection": None,
@@ -107,7 +115,12 @@ def _session_selection() -> DatasetSelection:
             ),
         )
         st.session_state.comparison_setup = ComparisonSetup(
-            owner, st.session_state.dataset_selection, st.session_state.dataset_ingestion
+            owner,
+            st.session_state.dataset_selection,
+            st.session_state.dataset_ingestion,
+            schema_limits=SchemaLimits.model_validate(
+                {"work_bytes": environ.get("DIFFIQ_SCHEMA_WORK_BYTES", SchemaLimits().work_bytes)}
+            ),
         )
     selection: DatasetSelection = st.session_state.dataset_selection
     return selection
@@ -601,7 +614,125 @@ def _select_mode(setup: ComparisonSetup) -> None:
     setup.set_mode(st.session_state[_MODE_WIDGET])
 
 
-def _show_comparison_setup(setup: ComparisonSetup) -> None:
+def _select_schema_policy(setup: ComparisonSetup) -> None:
+    setup.set_schema(policy=st.session_state["schema_policy"])
+
+
+def _select_schema_names(setup: ComparisonSetup) -> None:
+    setup.set_schema(name_matching=st.session_state["schema_names"])
+
+
+def _inferred_label(column: SchemaColumn) -> str:
+    evidence = column.inferred
+    if evidence.mixed:
+        return "Mixed"
+    return evidence.kind.value if evidence.kind is not None else "Unavailable"
+
+
+def _show_schema(setup: ComparisonSetup) -> None:
+    st.subheader("Schema comparison")
+    schema = setup.settings.schema
+    if st.session_state.get("schema_policy") != schema.policy:
+        st.session_state["schema_policy"] = schema.policy
+    if st.session_state.get("schema_names") != schema.name_matching:
+        st.session_state["schema_names"] = schema.name_matching
+    policy, names = st.columns(2)
+    with policy:
+        st.radio(
+            "Schema policy",
+            list(SchemaPolicy),
+            key="schema_policy",
+            on_change=_select_schema_policy,
+            args=(setup,),
+        )
+    with names:
+        st.radio(
+            "Column-name matching",
+            list(NameMatching),
+            key="schema_names",
+            on_change=_select_schema_names,
+            args=(setup,),
+        )
+    state = setup.schema.current()
+    if state.basis is None:
+        st.text("Ingest both datasets to compare their schemas.")
+        return
+    if state.report is None and state.diagnostic is None and not state.busy:
+        with st.spinner("Comparing the ingested schemas…"):
+            state = setup.schema.refresh()
+    if state.diagnostic is not None and st.button("Retry schema comparison"):
+        state = setup.schema.refresh(retry=True)
+    if state.diagnostic is not None:
+        _diagnostic(state.diagnostic)
+    if state.report is None:
+        if state.busy:
+            st.text("Schema comparison in progress.")
+        return
+    report = state.report
+    st.text(f"Source columns: {len(report.source)} · Target columns: {len(report.target)}")
+    for side, columns, side_only in (
+        (Side.SOURCE, report.source, report.source_only),
+        (Side.TARGET, report.target, report.target_only),
+    ):
+        with st.expander(f"{side} schema", expanded=True):
+            st.dataframe(
+                pl.DataFrame(
+                    [
+                        {
+                            "Position": column.descriptor.position,
+                            "Column": _bounded_label(column.descriptor.label),
+                            "Name origin": "Generated"
+                            if column.descriptor.generated
+                            else "Original",
+                            "Inferred type": _inferred_label(column),
+                        }
+                        for column in columns
+                    ]
+                ),
+                hide_index=True,
+            )
+            st.text(f"{side}-only columns: {len(side_only)}")
+            for column in side_only:
+                st.text(_column_label(column.descriptor))
+
+    with st.expander("Name and type findings", expanded=True):
+        st.text(f"Common-name candidates: {len(report.common)}")
+        if report.common:
+            st.dataframe(
+                pl.DataFrame(
+                    [
+                        {
+                            "Source": _column_label(item.source.descriptor),
+                            "Target": _column_label(item.target.descriptor),
+                            "Source type": _inferred_label(item.source),
+                            "Target type": _inferred_label(item.target),
+                            "Type finding": item.type_finding.value,
+                        }
+                        for item in report.common
+                    ]
+                ),
+                hide_index=True,
+            )
+        st.text(f"Ambiguous name groups: {len(report.ambiguous)}")
+        for group in report.ambiguous:
+            for side, members in ((Side.SOURCE, group.source), (Side.TARGET, group.target)):
+                if members:
+                    notes = ", ".join(AmbiguousName.issues(members)) or "Unresolved counterpart"
+                    st.text(
+                        f"{side} · {notes} · "
+                        + ", ".join(_column_label(item.descriptor) for item in members)
+                    )
+        if report.order_differs:
+            st.text("Common columns appear in a different order. This finding is informational.")
+        if any(item.type_finding is TypeFinding.DIFFERENT for item in report.common):
+            st.warning(
+                "Inferred types differ for some candidates. Review type compatibility when configuring mappings."
+            )
+            st.text("Conversion checks are unavailable until comparison types are configured.")
+        st.text("Name candidates require mapping review. Inferred type findings are informational.")
+
+
+def _show_comparison_setup(setup: ComparisonSetup, *, show_schema: bool) -> None:
     mode = setup.settings.mode
     if st.session_state.get(_MODE_WIDGET) != mode:
         st.session_state[_MODE_WIDGET] = mode
@@ -620,6 +751,8 @@ def _show_comparison_setup(setup: ComparisonSetup) -> None:
         st.text(
             "Keyless comparison requires null-to-null equality and disallows numeric and temporal tolerances."
         )
+    if show_schema:
+        _show_schema(setup)
     assessment = setup.assess()
     st.text(f"Comparison readiness: {assessment.status.value}")
     for check in assessment.checks:
@@ -636,7 +769,9 @@ def main() -> None:
     ingestion: DatasetIngestion = st.session_state.dataset_ingestion
     profiling: DatasetProfiling = st.session_state.dataset_profiling
     setup: ComparisonSetup = st.session_state.comparison_setup
-    data_sources, comparison_setup = st.tabs(["Data Sources", "Comparison Setup"])
+    data_sources, comparison_setup = st.tabs(
+        ["Data Sources", "Comparison Setup"], key="workflow_step", on_change="rerun"
+    )
     with data_sources:
         st.header("Data Sources")
         st.info(
@@ -649,7 +784,7 @@ def main() -> None:
                 _panel(service, ingestion, profiling, side)
         _show_readiness(service, ingestion)
     with comparison_setup:
-        _show_comparison_setup(setup)
+        _show_comparison_setup(setup, show_schema=bool(comparison_setup.open))
 
 
 if __name__ == "__main__":
