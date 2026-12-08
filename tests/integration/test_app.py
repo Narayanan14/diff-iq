@@ -48,7 +48,7 @@ def test_upload_replace_clear_and_rerun_through_widgets(workbook_bytes):
     assert sheets.value is None
     sheets.select("Référence").run()
     assert not app.exception
-    assert "Ingestion is not yet implemented" in app.success[-1].value
+    assert "Ingestion controls are not yet available" in app.success[-1].value
     app.selectbox(key=f"Target_delimiter_{target.revision}").select("Tab").run()
     assert service.get(Side.SOURCE).worksheet == "Référence"
     app.run()

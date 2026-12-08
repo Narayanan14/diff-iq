@@ -1,27 +1,22 @@
 """Application contracts and transitions for the two dataset selection slots."""
 
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass, replace
+from contextlib import AbstractContextManager
+from dataclasses import dataclass, field, replace
 from enum import StrEnum
 from hashlib import sha256
 from pathlib import PurePosixPath
+from threading import RLock
 from typing import Protocol
 
 from pydantic import BaseModel, ConfigDict, PositiveInt
 
+from diffiq.domain.sources import Side as Side
+from diffiq.domain.sources import SourceFormat as SourceFormat
+
 MIB = 1024 * 1024
 EXCEL_SUFFIXES = frozenset({".xlsx"})
 DELIMITED_SUFFIXES = frozenset({".csv", ".tsv", ".txt", ".psv", ".dat", ".tab"})
-
-
-class Side(StrEnum):
-    SOURCE = "Source"
-    TARGET = "Target"
-
-
-class SourceFormat(StrEnum):
-    EXCEL = "Excel workbook"
-    DELIMITED = "Delimited text"
 
 
 class Visibility(StrEnum):
@@ -48,6 +43,9 @@ class SelectionError(ValueError):
 
 
 class UploadResources(Protocol):
+    @property
+    def size_bytes(self) -> int: ...
+
     def acquire(self, owner: str, content: bytes) -> str: ...
     def release(self, owner: str, handle: str) -> None: ...
 
@@ -62,6 +60,7 @@ class UploadMetadata:
     source_format: SourceFormat
     size_bytes: int
     sha256: str
+    original_filename: str = field(default="", repr=False)
 
 
 @dataclass(frozen=True)
@@ -72,6 +71,7 @@ class Selection:
     worksheet: str | None = None
     delimiter: str | None = None
     error: str | None = None
+    worksheet_revision: int = 0
 
     @property
     def ready(self) -> bool:
@@ -102,52 +102,76 @@ class DatasetSelection:
         self._inspectors = inspectors
         self.limits = limits
         self._slots = {side: Selection() for side in Side}
+        self._lock = RLock()
+        self._invalidators: list[Callable[[Side], None]] = []
+
+    def locked(self) -> AbstractContextManager[object]:
+        """Serialize selection changes with ingestion admission and publication."""
+        return self._lock
+
+    def on_input_change(self, invalidate: Callable[[Side], None]) -> None:
+        with self._lock:
+            self._invalidators.append(invalidate)
+
+    def _invalidate(self, side: Side) -> None:
+        for invalidate in self._invalidators:
+            invalidate(side)
 
     def get(self, side: Side) -> Selection:
-        return self._slots[side]
+        with self._lock:
+            return self._slots[side]
 
     @property
     def ready(self) -> bool:
-        return all(selection.ready for selection in self._slots.values())
+        with self._lock:
+            return all(selection.ready for selection in self._slots.values())
 
     def remove(self, side: Side) -> None:
-        current = self.get(side)
-        if current.upload is not None:
-            self._resources.release(self._owner, current.upload.handle)
-        self._slots[side] = Selection(revision=current.revision + 1)
+        with self._lock:
+            current = self.get(side)
+            if current.upload is not None:
+                self._resources.release(self._owner, current.upload.handle)
+            self._slots[side] = Selection(revision=current.revision + 1)
+            self._invalidate(side)
 
     def submit(
         self, side: Side, source_format: SourceFormat, filename: str, content: bytes | None
     ) -> None:
-        # The incoming upload is already held by the caller. Drop the old slot before
-        # inspecting so its original is no longer retained by the application.
-        self.remove(side)
-        current = self.get(side)
-        try:
-            if content is None:
-                raise SelectionError(
-                    "This upload is unavailable. Remove it and upload the file again."
-                )
-            suffix = self._validate_upload(source_format, filename, len(content))
-            worksheets = self._inspectors[source_format](content)
-            if source_format is SourceFormat.EXCEL and not worksheets:
-                raise SelectionError(
-                    "This workbook has no selectable worksheet. Upload another workbook."
-                )
-            digest = sha256(content).hexdigest()
-        except SelectionError as error:
-            self._slots[side] = replace(current, error=str(error))
-            return
+        with self._lock:
+            # The incoming upload is already held by the caller. Drop the old slot before
+            # inspecting so its original is no longer retained by the application.
+            self.remove(side)
+            current = self.get(side)
+            try:
+                if content is None:
+                    raise SelectionError(
+                        "This upload is unavailable. Remove it and upload the file again."
+                    )
+                suffix = self._validate_upload(source_format, filename, len(content))
+                worksheets = self._inspectors[source_format](content)
+                if source_format is SourceFormat.EXCEL and not worksheets:
+                    raise SelectionError(
+                        "This workbook has no selectable worksheet. Upload another workbook."
+                    )
+                digest = sha256(content).hexdigest()
+            except SelectionError as error:
+                self._slots[side] = replace(current, error=str(error))
+                return
 
-        handle = self._resources.acquire(self._owner, content)
-        self._slots[side] = replace(
-            current,
-            upload=UploadMetadata(
-                handle, _display_filename(filename, suffix), source_format, len(content), digest
-            ),
-            worksheets=worksheets,
-            worksheet=worksheets[0].name if len(worksheets) == 1 else None,
-        )
+            handle = self._resources.acquire(self._owner, content)
+            self._slots[side] = replace(
+                current,
+                upload=UploadMetadata(
+                    handle,
+                    _display_filename(filename, suffix),
+                    source_format,
+                    len(content),
+                    digest,
+                    filename.replace("\\", "/").rsplit("/", 1)[-1],
+                ),
+                worksheets=worksheets,
+                worksheet=worksheets[0].name if len(worksheets) == 1 else None,
+            )
 
     def _validate_upload(self, source_format: SourceFormat, filename: str, size: int) -> str:
         basename = filename.replace("\\", "/").rsplit("/", 1)[-1]
@@ -164,7 +188,7 @@ class DatasetSelection:
             raise SelectionError(
                 f"Upload a file no larger than {self.limits.per_file_bytes:,} bytes."
             )
-        existing = sum(slot.upload.size_bytes for slot in self._slots.values() if slot.upload)
+        existing = self._resources.size_bytes
         if existing + size > self.limits.combined_bytes:
             raise SelectionError(
                 f"Choose smaller files. Both uploads must total at most {self.limits.combined_bytes:,} bytes."
@@ -172,31 +196,36 @@ class DatasetSelection:
         return suffix
 
     def choose_worksheet(self, side: Side, revision: int, name: str | None) -> None:
-        current = self.get(side)
-        if (
-            current.revision != revision
-            or not current.worksheets
-            or (name is None and len(current.worksheets) == 1)
-            or (name is not None and name not in {sheet.name for sheet in current.worksheets})
-        ):
-            raise SelectionError("Choose a worksheet from the current workbook.")
-        if current.worksheet != name:
-            self._slots[side] = replace(current, worksheet=name)
+        with self._lock:
+            current = self.get(side)
+            if (
+                current.revision != revision
+                or not current.worksheets
+                or (name is None and len(current.worksheets) == 1)
+                or (name is not None and name not in {sheet.name for sheet in current.worksheets})
+            ):
+                raise SelectionError("Choose a worksheet from the current workbook.")
+            if current.worksheet != name:
+                self._slots[side] = replace(
+                    current, worksheet=name, worksheet_revision=current.worksheet_revision + 1
+                )
+                self._invalidate(side)
 
     def set_delimiter(self, side: Side, revision: int, delimiter: str | None) -> None:
-        current = self.get(side)
-        if (
-            current.revision != revision
-            or current.upload is None
-            or current.upload.source_format is not SourceFormat.DELIMITED
-        ):
-            raise SelectionError("Choose a delimiter for the current delimited file.")
-        if delimiter is not None and (
-            len(delimiter) != 1 or (not delimiter.isprintable() and delimiter != "\t")
-        ):
-            self._slots[side] = replace(
-                current, error="Enter one printable delimiter character or choose Tab."
-            )
-            return
-        if current.delimiter != delimiter or current.error is not None:
-            self._slots[side] = replace(current, delimiter=delimiter, error=None)
+        with self._lock:
+            current = self.get(side)
+            if (
+                current.revision != revision
+                or current.upload is None
+                or current.upload.source_format is not SourceFormat.DELIMITED
+            ):
+                raise SelectionError("Choose a delimiter for the current delimited file.")
+            if delimiter is not None and (
+                len(delimiter) != 1 or (not delimiter.isprintable() and delimiter != "\t")
+            ):
+                self._slots[side] = replace(
+                    current, error="Enter one printable delimiter character or choose Tab."
+                )
+                return
+            if current.delimiter != delimiter or current.error is not None:
+                self._slots[side] = replace(current, delimiter=delimiter, error=None)

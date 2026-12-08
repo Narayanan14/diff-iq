@@ -5,7 +5,7 @@ All 18 requirements are approved at the product level and have individual specif
 | Requirement ID | Requirement title | Specification document | Requirement approval status | Documentation status | Implementation status | Implementation references | Test references | Verification status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | R01 | Data Source Selection | [R01 specification](R01-data-source-selection.md) | Approved | Documented | Not Started | [Data Sources](../../app/main.py) · [Selection service](../../src/diffiq/services/dataset_selection.py) | [Selection tests](../../tests/unit/test_dataset_selection.py) · [UI tests](../../tests/integration/test_app.py) · [Excel tests](../../tests/integration/test_excel_selection.py) | Not Tested |
-| R02 | Data Ingestion and Parsing | [R02 specification](R02-data-ingestion-and-parsing.md) | Approved | Documented | Not Started | — | — | Not Tested |
+| R02 | Data Ingestion and Parsing | [R02 specification](R02-data-ingestion-and-parsing.md) | Approved | Documented | In Progress | [Ingestion service](../../src/diffiq/services/dataset_ingestion.py) · [Delimited adapter](../../src/diffiq/ingestion/delimited_parser.py) | [Delimited tests](../../tests/unit/test_delimited_ingestion.py) · [Ingestion lifecycle tests](../../tests/integration/test_dataset_ingestion.py) | Not Tested |
 | R03 | Data Preview and Profiling | [R03 specification](R03-data-preview-and-profiling.md) | Approved | Documented | Not Started | — | — | Not Tested |
 | R04 | Comparison Modes | [R04 specification](R04-comparison-modes.md) | Approved | Documented | Not Started | — | — | Not Tested |
 | R05 | Schema Comparison | [R05 specification](R05-schema-comparison.md) | Approved | Documented | Not Started | — | — | Not Tested |
@@ -62,7 +62,7 @@ Each acceptance criterion links to the approved statement IDs it verifies. R01 r
 
 ### R02 product decision coverage
 
-[Decisions 27–38](open-decisions.md#r02-product-decision-resolution) map to approved specification and acceptance IDs. New items remain Not Tested. Existing R01 evidence remains separate from the pending R02 integration.
+[Decisions 27–40](open-decisions.md#r02-product-decision-resolution) map to approved specification and acceptance IDs. Existing R01 selection and scoped R02 headless evidence are listed separately from integrated acceptance.
 
 | Decision | Statements | Verification |
 | --- | --- | --- |
@@ -78,6 +78,8 @@ Each acceptance criterion links to the approved statement IDs it verifies. R01 r
 | 36 — D9 | R02-FR-001, R02-FR-002, R02-FR-012, R02-BR-001, R02-BR-007 | R02-AC-005, R02-AC-006, R02-AC-010 |
 | 37 — D10 | R02-FR-009, R02-FR-013, R13-FR-007, R14-FR-003 | R02-AC-013, R02-AC-016, R13-AC-006, R14-AC-002 |
 | 38 — D11 | R02-FR-014, R03-FR-004, R07-BR-003, R08-BR-006, R09-BR-002, R10-BR-003, R11-BR-003, R11-BR-007, R12-BR-004, R13-FR-007, R14-FR-003, R15-FR-002 | R02-AC-017, R03-AC-008, R06-AC-004, R07-AC-004, R08-AC-009, R09-AC-008, R10-AC-008, R11-AC-008, R11-AC-010, R12-AC-007, R13-AC-006, R14-AC-002, R15-AC-001 |
+| 39 — D12 | R02-BR-003, R02-BR-007, R02-FR-009 | R02-AC-006, R02-AC-013 |
+| 40 — D14 | R01-FR-002, R02-FR-011, R17-FR-003 | R02-AC-010, R17-AC-002 |
 
 ### R01 — [Data Source Selection](R01-data-source-selection.md)
 
@@ -111,7 +113,7 @@ The formal columns retain the conservative baseline values for the requirement a
 | Criterion | Selection check result | Outstanding verification |
 | --- | --- | --- |
 | R01-AC-001 | Passed both orientations, sole and explicit sheet selection, visibility labels and order, chart exclusion, no eligible worksheet, and side independence. | Prepare both ingested worksheets under R02 using decision 26. |
-| R01-AC-002 | Passed six extensions, case-insensitivity, same/mixed delimited pairings, default, manual and custom drafts, and independent state. | Detect and parse using independent effective settings under R02. Correct the R01 false rejection of supported BOM-less Unicode and verify binary rejection remains intact under decision 31. |
+| R01-AC-002 | Passed six extensions, case-insensitivity, same/mixed delimited pairings, default, manual and custom drafts, and independent state. | Headless delimited preparation and independent settings are implemented. BOM-less UTF-16/32 admission and representative binary rejection have automated evidence. Browser ingestion controls remain pending. |
 | R01-AC-003 | Passed selection in both format directions. | Prepare and consume the selected worksheet and delimited dataset in one execution. |
 | R01-AC-004 | Passed the specified selection failure cases and checked actionable diagnostics. | Selection criterion verified. Actual record-level failure remains R02 verification. |
 | R01-AC-005 | Passed missing or invalid selection states and confirmed upload and rerun expose no execution action. | Verify successful and failed ingestion prerequisites with the R11 Run command. |
@@ -123,47 +125,60 @@ The formal columns retain the conservative baseline values for the requirement a
 | Granular ID | Type | Summary | Verifies | Implementation references | Test references | Verification status |
 | --- | --- | --- | --- | --- | --- | --- |
 | R02-FR-001 | Functional requirement | Excel parsing settings | — | — | — | Not Tested |
-| R02-FR-002 | Functional requirement | Delimited parsing settings | — | — | — | Not Tested |
-| R02-FR-003 | Functional requirement | Delimiter review and override | — | — | — | Not Tested |
-| R02-FR-004 | Functional requirement | Quoted fields | — | — | — | Not Tested |
-| R02-FR-005 | Functional requirement | Independent parsing | — | — | — | Not Tested |
-| R02-FR-006 | Functional requirement | Generated names | — | — | — | Not Tested |
-| R02-FR-007 | Functional requirement | Ambiguous names | — | — | — | Not Tested |
+| R02-FR-002 | Functional requirement | Delimited parsing settings | — | [Delimited adapter](../../src/diffiq/ingestion/delimited_parser.py) | [Delimited tests](../../tests/unit/test_delimited_ingestion.py) | Not Tested |
+| R02-FR-003 | Functional requirement | Delimiter review and override | — | [Delimited adapter](../../src/diffiq/ingestion/delimited_parser.py) | [Delimited tests](../../tests/unit/test_delimited_ingestion.py) | Not Tested |
+| R02-FR-004 | Functional requirement | Quoted fields | — | [Tokenizer](../../src/diffiq/ingestion/delimited_records.py) | [Delimited tests](../../tests/unit/test_delimited_ingestion.py) | Not Tested |
+| R02-FR-005 | Functional requirement | Independent parsing | — | [Ingestion service](../../src/diffiq/services/dataset_ingestion.py) | [Ingestion lifecycle tests](../../tests/integration/test_dataset_ingestion.py) | Not Tested |
+| R02-FR-006 | Functional requirement | Generated names | — | [Delimited adapter](../../src/diffiq/ingestion/delimited_parser.py) | [Delimited tests](../../tests/unit/test_delimited_ingestion.py) | Not Tested |
+| R02-FR-007 | Functional requirement | Ambiguous names | — | [Delimited adapter](../../src/diffiq/ingestion/delimited_parser.py) | [Delimited tests](../../tests/unit/test_delimited_ingestion.py) | Not Tested |
 | R02-FR-008 | Functional requirement | Formula modes | — | — | — | Not Tested |
-| R02-FR-009 | Functional requirement | Record traceability | — | — | — | Not Tested |
-| R02-FR-010 | Functional requirement | Reparsing | — | — | — | Not Tested |
-| R02-FR-011 | Functional requirement | Parsing validation | — | — | — | Not Tested |
+| R02-FR-009 | Functional requirement | Record traceability | — | [Dataset contracts](../../src/diffiq/domain/dataset.py) · [Delimited adapter](../../src/diffiq/ingestion/delimited_parser.py) | [Delimited tests](../../tests/unit/test_delimited_ingestion.py) · [Ingestion lifecycle tests](../../tests/integration/test_dataset_ingestion.py) | Not Tested |
+| R02-FR-010 | Functional requirement | Reparsing | — | [Ingestion service](../../src/diffiq/services/dataset_ingestion.py) | [Ingestion lifecycle tests](../../tests/integration/test_dataset_ingestion.py) | Not Tested |
+| R02-FR-011 | Functional requirement | Parsing validation | — | [Delimited adapter](../../src/diffiq/ingestion/delimited_parser.py) · [Decoder](../../src/diffiq/ingestion/text_encoding.py) | [Delimited tests](../../tests/unit/test_delimited_ingestion.py) · [Ingestion lifecycle tests](../../tests/integration/test_dataset_ingestion.py) | Not Tested |
 | R02-FR-012 | Functional requirement | Missing formula cache reporting | — | — | — | Not Tested |
-| R02-FR-013 | Functional requirement | Malformed record diagnostics and retry | — | — | — | Not Tested |
+| R02-FR-013 | Functional requirement | Malformed record diagnostics and retry | — | [Delimited adapter](../../src/diffiq/ingestion/delimited_parser.py) · [Decoder](../../src/diffiq/ingestion/text_encoding.py) | [Delimited tests](../../tests/unit/test_delimited_ingestion.py) · [Ingestion lifecycle tests](../../tests/integration/test_dataset_ingestion.py) | Not Tested |
 | R02-FR-014 | Functional requirement | Excel error policy | — | — | — | Not Tested |
 | R02-FR-015 | Functional requirement | Merged ranges | — | — | — | Not Tested |
-| R02-NFR-001 | Non-functional requirement | Header row usability | — | — | — | Not Tested |
-| R02-NFR-002 | Non-functional requirement | Resource and security validation | — | — | — | Not Tested |
-| R02-BR-001 | Business rule | Column boundaries and retention | — | — | — | Not Tested |
-| R02-BR-002 | Business rule | Original value fidelity | — | — | — | Not Tested |
-| R02-BR-003 | Business rule | Null and text distinctions | — | — | — | Not Tested |
-| R02-BR-004 | Business rule | Original data integrity | — | — | — | Not Tested |
-| R02-BR-005 | Business rule | Dependent state | — | — | — | Not Tested |
+| R02-NFR-001 | Non-functional requirement | Header row usability | — | [Delimited adapter](../../src/diffiq/ingestion/delimited_parser.py) | [Delimited tests](../../tests/unit/test_delimited_ingestion.py) | Not Tested |
+| R02-NFR-002 | Non-functional requirement | Resource and security validation | — | [Delimited adapter](../../src/diffiq/ingestion/delimited_parser.py) · [Session resources](../../src/diffiq/infrastructure/session_resources.py) | [Delimited tests](../../tests/unit/test_delimited_ingestion.py) · [Ingestion lifecycle tests](../../tests/integration/test_dataset_ingestion.py) | Not Tested |
+| R02-BR-001 | Business rule | Column boundaries and retention | — | [Delimited adapter](../../src/diffiq/ingestion/delimited_parser.py) | [Delimited tests](../../tests/unit/test_delimited_ingestion.py) | Not Tested |
+| R02-BR-002 | Business rule | Original value fidelity | — | [Delimited adapter](../../src/diffiq/ingestion/delimited_parser.py) | [Delimited tests](../../tests/unit/test_delimited_ingestion.py) | Not Tested |
+| R02-BR-003 | Business rule | Null and text distinctions | — | [Delimited adapter](../../src/diffiq/ingestion/delimited_parser.py) | [Delimited tests](../../tests/unit/test_delimited_ingestion.py) | Not Tested |
+| R02-BR-004 | Business rule | Original data integrity | — | [Ingestion service](../../src/diffiq/services/dataset_ingestion.py) | [Ingestion lifecycle tests](../../tests/integration/test_dataset_ingestion.py) | Not Tested |
+| R02-BR-005 | Business rule | Dependent state | — | [Ingestion service](../../src/diffiq/services/dataset_ingestion.py) | [Ingestion lifecycle tests](../../tests/integration/test_dataset_ingestion.py) | Not Tested |
 | R02-BR-006 | Business rule | Passive workbook ingestion | — | — | — | Not Tested |
-| R02-BR-007 | Business rule | Lossless error handling | — | — | — | Not Tested |
+| R02-BR-007 | Business rule | Lossless error handling | — | [Tokenizer](../../src/diffiq/ingestion/delimited_records.py) | [Delimited tests](../../tests/unit/test_delimited_ingestion.py) | Not Tested |
 | R02-AC-001 | Acceptance criterion | Default Excel parsing | R02-FR-001, R02-BR-002 | — | — | Not Tested |
-| R02-AC-002 | Acceptance criterion | Default CSV and TSV parsing | R02-FR-002, R02-FR-003 | — | — | Not Tested |
-| R02-AC-003 | Acceptance criterion | Delimiter review and override | R02-FR-002, R02-FR-003 | — | — | Not Tested |
-| R02-AC-004 | Acceptance criterion | Independent parsing | R02-FR-005 | — | — | Not Tested |
-| R02-AC-005 | Acceptance criterion | Header positioning and headerless data | R02-FR-001, R02-FR-002, R02-FR-006, R02-NFR-001 | — | — | Not Tested |
-| R02-AC-006 | Acceptance criterion | Footer and empty row controls | R02-FR-001, R02-FR-002, R02-FR-012 | — | — | Not Tested |
-| R02-AC-007 | Acceptance criterion | Column retention and naming | R02-FR-006, R02-FR-007, R02-BR-001 | — | — | Not Tested |
-| R02-AC-008 | Acceptance criterion | Delimited value fidelity | R02-BR-002, R02-BR-003 | — | — | Not Tested |
-| R02-AC-009 | Acceptance criterion | Quoted field parsing | R02-FR-002, R02-FR-004, R02-BR-007 | — | — | Not Tested |
-| R02-AC-010 | Acceptance criterion | Invalid input handling | R02-FR-011, R02-BR-007 | — | — | Not Tested |
+| R02-AC-002 | Acceptance criterion | Default CSV and TSV parsing | R02-FR-002, R02-FR-003 | [Delimited adapter](../../src/diffiq/ingestion/delimited_parser.py) | [Delimited tests](../../tests/unit/test_delimited_ingestion.py) | Not Tested |
+| R02-AC-003 | Acceptance criterion | Delimiter review and override | R02-FR-002, R02-FR-003 | [Delimited adapter](../../src/diffiq/ingestion/delimited_parser.py) | [Delimited tests](../../tests/unit/test_delimited_ingestion.py) | Not Tested |
+| R02-AC-004 | Acceptance criterion | Independent parsing | R02-FR-005 | [Ingestion service](../../src/diffiq/services/dataset_ingestion.py) | [Ingestion lifecycle tests](../../tests/integration/test_dataset_ingestion.py) | Not Tested |
+| R02-AC-005 | Acceptance criterion | Header positioning and headerless data | R02-FR-001, R02-FR-002, R02-FR-006, R02-NFR-001 | [Delimited adapter](../../src/diffiq/ingestion/delimited_parser.py) | [Delimited tests](../../tests/unit/test_delimited_ingestion.py) | Not Tested |
+| R02-AC-006 | Acceptance criterion | Footer and empty row controls | R02-FR-001, R02-FR-002, R02-FR-012 | [Delimited adapter](../../src/diffiq/ingestion/delimited_parser.py) | [Delimited tests](../../tests/unit/test_delimited_ingestion.py) | Not Tested |
+| R02-AC-007 | Acceptance criterion | Column retention and naming | R02-FR-006, R02-FR-007, R02-BR-001 | [Delimited adapter](../../src/diffiq/ingestion/delimited_parser.py) | [Delimited tests](../../tests/unit/test_delimited_ingestion.py) | Not Tested |
+| R02-AC-008 | Acceptance criterion | Delimited value fidelity | R02-BR-002, R02-BR-003 | [Delimited adapter](../../src/diffiq/ingestion/delimited_parser.py) | [Delimited tests](../../tests/unit/test_delimited_ingestion.py) | Not Tested |
+| R02-AC-009 | Acceptance criterion | Quoted field parsing | R02-FR-002, R02-FR-004, R02-BR-007 | [Tokenizer](../../src/diffiq/ingestion/delimited_records.py) | [Delimited tests](../../tests/unit/test_delimited_ingestion.py) | Not Tested |
+| R02-AC-010 | Acceptance criterion | Invalid input handling | R02-FR-011, R02-BR-007 | [Delimited adapter](../../src/diffiq/ingestion/delimited_parser.py) · [Decoder](../../src/diffiq/ingestion/text_encoding.py) | [Delimited tests](../../tests/unit/test_delimited_ingestion.py) · [Ingestion lifecycle tests](../../tests/integration/test_dataset_ingestion.py) | Not Tested |
 | R02-AC-011 | Acceptance criterion | Formula modes | R02-FR-008, R02-BR-006 | — | — | Not Tested |
 | R02-AC-012 | Acceptance criterion | Missing cache | R02-FR-012 | — | — | Not Tested |
-| R02-AC-013 | Acceptance criterion | Original record lineage | R02-FR-009, R02-BR-004 | — | — | Not Tested |
-| R02-AC-014 | Acceptance criterion | Configuration changes | R02-FR-005, R02-FR-010, R02-BR-004, R02-BR-005 | — | — | Not Tested |
-| R02-AC-015 | Acceptance criterion | Limit violations | R02-NFR-002 | — | — | Not Tested |
-| R02-AC-016 | Acceptance criterion | Malformed record diagnostics and retry | R02-FR-013, R02-BR-007 | — | — | Not Tested |
+| R02-AC-013 | Acceptance criterion | Original record lineage | R02-FR-009, R02-BR-004 | [Dataset contracts](../../src/diffiq/domain/dataset.py) · [Delimited adapter](../../src/diffiq/ingestion/delimited_parser.py) | [Delimited tests](../../tests/unit/test_delimited_ingestion.py) · [Ingestion lifecycle tests](../../tests/integration/test_dataset_ingestion.py) | Not Tested |
+| R02-AC-014 | Acceptance criterion | Configuration changes | R02-FR-005, R02-FR-010, R02-BR-004, R02-BR-005 | [Ingestion service](../../src/diffiq/services/dataset_ingestion.py) | [Ingestion lifecycle tests](../../tests/integration/test_dataset_ingestion.py) | Not Tested |
+| R02-AC-015 | Acceptance criterion | Limit violations | R02-NFR-002 | [Delimited adapter](../../src/diffiq/ingestion/delimited_parser.py) · [Session resources](../../src/diffiq/infrastructure/session_resources.py) | [Delimited tests](../../tests/unit/test_delimited_ingestion.py) · [Ingestion lifecycle tests](../../tests/integration/test_dataset_ingestion.py) | Not Tested |
+| R02-AC-016 | Acceptance criterion | Malformed record diagnostics and retry | R02-FR-013, R02-BR-007 | [Delimited adapter](../../src/diffiq/ingestion/delimited_parser.py) · [Decoder](../../src/diffiq/ingestion/text_encoding.py) | [Delimited tests](../../tests/unit/test_delimited_ingestion.py) · [Ingestion lifecycle tests](../../tests/integration/test_dataset_ingestion.py) | Not Tested |
 | R02-AC-017 | Acceptance criterion | Excel error ingestion | R02-FR-014, R02-FR-012 | — | — | Not Tested |
 | R02-AC-018 | Acceptance criterion | Merged range ingestion | R02-FR-015, R02-FR-006, R02-FR-007 | — | — | Not Tested |
+
+#### R02 headless implementation evidence
+
+The delimited acceptance observations below are scoped to the headless adapter and application service. Integrated R02 acceptance stays Not Tested. R02-AC-001, AC-011, AC-012, AC-017 and AC-018 remain pending Excel ingestion. Related UI, profiling, reconciliation and retained-result observations remain pending.
+
+| Criteria | Observed headless verification |
+| --- | --- |
+| R02-AC-002–004 | Content-based CSV/TSV detection, manual/custom and single-column settings, ambiguous sample review and per-side settings isolation. |
+| R02-AC-005–009 | Original logical position, positional footer, physical-blank marker and null-only filtering, generated and duplicate labels, quoted/unquoted empty distinctions, strict grammar and original text. |
+| R02-AC-010, R02-AC-015–016 | Strict BOM-aware decoding and no fallback, decoded NUL rejection, valid header-only and blank rejection cases, malformed diagnostics and position, actual parser bounds, retry and lease cleanup. |
+| R02-AC-013–014 | Original logical records and physical spans, ingested positions, independent drafts, apply/retry, stale-completion rejection and immutable dataset versions. |
+
+[R02 delimited tests](../../tests/unit/test_delimited_ingestion.py) · [R02 application lifecycle tests](../../tests/integration/test_dataset_ingestion.py)
 
 ### R03 — [Data Preview and Profiling](R03-data-preview-and-profiling.md)
 

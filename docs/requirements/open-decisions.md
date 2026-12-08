@@ -94,6 +94,8 @@ Open topics will be addressed through technical design validation and implementa
 | 36. Positional scope and empty-row order | R02 review discussion D9. | Product-owner approved. See [decision 36](#decision-36--positional-scope-and-empty-row-order). |
 | 37. Complete original and ingested record lineage | R02 review discussion D10. | Product-owner approved. See [decision 37](#decision-37--complete-original-and-ingested-record-lineage). |
 | 38. Downstream classification of preserved Excel errors | R02 review discussion D11. | Product-owner approved. See [decision 38](#decision-38--downstream-classification-of-preserved-excel-errors). |
+| 39. Physically blank delimited records | R02 implementation discussion D12. | Product-owner approved. See [decision 39](#decision-39--physically-blank-delimited-records). |
+| 40. Decoded NUL rejection | R02 implementation discussion D14. | Product-owner approved. See [decision 40](#decision-40--decoded-nul-rejection). |
 
 ### M-02 resolution
 
@@ -156,6 +158,14 @@ Keep one-based positions, dataset side, original filename, version-scoped record
 
 Use EXCEL_CELL_ERROR as a distinct reason in the existing data-quality framework. Actual errors never match, even equal codes, and cannot be cured through normalization, rounding or tolerance. Apply invalid-key policy for reconciliation keys and signature conversion-failure policy in keyless mode. Under applicable continuation policy a compared non-key paired failure uses CONVERSION_ERROR, extends that outcome’s meaning to this failure, and remains an eligible comparison unit. Side-only records retain their primary outcome with secondary diagnostics. Excluded columns report quality information without independently affecting comparison or Strict acceptance unless used by another active operation. Reject errors as identical-first evidence. Preserve original error values and locations, stage precedence, existing eligibility and strict validation. Strict acceptance fails when errors affect reconciliation. Any active-operation case beyond existing applicable policy requires owner resolution before its implementation.
 
+#### Decision 39 — Physically blank delimited records
+
+Identify a completely blank logical record as a separate representation. Resolve original positions and the configured header and footer before applying the empty-row policy. Remove physically blank data records when that policy is enabled. When disabled, materialize an all-null record at the established dataset width and preserve both original logical and physical lineage and the physical-blank marker. Preserve the distinction from explicitly represented all-null records. This is the sole short-width exception for physically blank records. Ordinary short and long records remain malformed. A blank physical line inside a quoted field is part of the field. Blank rows cannot establish a usable schema.
+
+#### Decision 40 — Decoded NUL rejection
+
+Reject actual decoded U+0000 regardless of encoding. Distinguish raw zero bytes in valid wide encodings from decoded NUL. Do not strip, replace or normalize decoded NUL. Give corrective guidance and report only reliable original locations. Preserve admitted uploaded bytes for retry or replacement and keep binary signature safeguards.
+
 ## Open audit findings
 
 | Finding | Affected requirements | Open issue | Resolution stage |
@@ -165,7 +175,7 @@ Use EXCEL_CELL_ERROR as a distinct reason in the existing data-quality framework
 | M-05 | R10, R12, R17, R18 | Locate discoverable controls for acceptance thresholds, ANY/ALL tolerance, and raw CSV opt-in. | UI design |
 | M-07 | R03, R05, R11, R12 | Define the acceptance evaluation handoff and ownership of inferred type information when detailed profiling is optional. | Architecture |
 
-H-01 through H-04 are resolved as product decisions 17–20. L-01 is corrected in R09-BR-005 and decision 8. Decisions 21–23 resolve M-04, M-06 and L-02. Physical retention, clearing enforcement and export encoding remain subject to implementation validation. M-05 is addressed in UI design and M-07 in logical architecture. M-01 and M-03 retain their designated resolution stages. M-02 is resolved by decision 26. Decisions 27–38 resolve the approved R02 product questions. Pending technical work and narrowly scoped escalation conditions are recorded in [R02 decision and technical follow-through](../architecture/implementation-readiness.md#r02-decision-and-technical-follow-through). R01 selection evidence is recorded in the [traceability matrix](traceability-matrix.md#r01-selection-evidence).
+H-01 through H-04 are resolved as product decisions 17–20. L-01 is corrected in R09-BR-005 and decision 8. Decisions 21–23 resolve M-04, M-06 and L-02. Physical retention, clearing enforcement and export encoding remain subject to implementation validation. M-05 is addressed in UI design and M-07 in logical architecture. M-01 and M-03 retain their designated resolution stages. M-02 is resolved by decision 26. Decisions 27–40 record the approved R02 policies. D13 for Excel error-valued headers remains deferred to Batch 4. Pending technical work and narrowly scoped escalation conditions are recorded in [R02 decision and technical follow-through](../architecture/implementation-readiness.md#r02-decision-and-technical-follow-through). R01 selection evidence is recorded in the [traceability matrix](traceability-matrix.md#r01-selection-evidence).
 
 ## Product owner review
 

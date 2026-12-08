@@ -152,7 +152,7 @@ def _panel(service: DatasetSelection, side: Side) -> None:
 def _show_readiness(service: DatasetSelection) -> None:
     source, target = (service.get(side) for side in Side)
     if service.ready:
-        st.success("Both selections are ready. Ingestion is not yet implemented.")
+        st.success("Both selections are ready. Ingestion controls are not yet available.")
     elif source.error or target.error:
         st.warning("Correct the invalid selection before both files can be ready.")
     elif source.upload is None and target.upload is None:

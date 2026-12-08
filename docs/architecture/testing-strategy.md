@@ -102,3 +102,9 @@ These are future checks except for the existing R01 selection boundary. Use synt
 | R03 and R07–R15 | Separate error/null profiling, role-specific error outcomes and Strict, identical-first safeguards, immutable provenance and consumer parity, applied options round-trip under M-03. Preserve outcome eligibility and reason distinction. |
 
 These checks are pending. Keep decision 26 verification and its independently generated cache evidence requirements.
+
+## Delimited blank and NUL verification
+
+Trace Decision 39 to R02-AC-006 and R02-AC-013. Verify scope before empty-row filtering, explicit all-null versus physical blanks, stored markers, multiline blank content and unchanged malformed width rejection. Trace Decision 40 to R02-AC-010 and R17-AC-002. Use UTF-8 and wide/legacy fixtures to separate decoded NUL from encoded zero bytes. Verify original retention, safe diagnostics, no fallback and preserved binary rejection.
+
+The headless unit and lifecycle tests provide scoped evidence. Excel-specific and integrated R02 acceptance remains pending.

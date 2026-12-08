@@ -11,7 +11,7 @@
 | Runtime validation | Pending for dependency compatibility, correctness, security, resource lifetime, capacity and hosting. |
 | Product release | Readiness has not been established. Runtime, acceptance and environment evidence is still required. |
 
-This assessment preserves the full initial release scope and its 18 requirements. The baseline contains 475 granular specifications and 38 approved product decisions. Logical coverage is established for all 18 requirements, with pending decisions recorded against the owning components. The requirements baseline remains at its existing implementation and verification statuses. [Canonical traceability](../requirements/traceability-matrix.md) · [Approved product decisions](../requirements/open-decisions.md#resolved-decisions)
+This assessment preserves the full initial release scope and its 18 requirements. The baseline contains 475 granular specifications and 40 approved product decisions. Logical coverage is established for all 18 requirements, with pending decisions recorded against the owning components. R02 has moved to In Progress. Full acceptance remains Not Tested. [Canonical traceability](../requirements/traceability-matrix.md) · [Approved product decisions](../requirements/open-decisions.md#resolved-decisions)
 
 ## Final architecture audit
 
@@ -83,15 +83,19 @@ This order describes dependency edges and a recommended entry point. The approve
 
 ## R02 decision and technical follow-through
 
-Decisions 27–38 resolve the approved product questions from R02 review. R02 remains **Not Started / Not Tested**. M-02 stays resolved under decision 26. M-01 and M-03 remain open for their designated stages.
+Decisions 27–40 resolve the approved R02 policies. R02 is **In Progress** with scoped headless delimited evidence. Full acceptance remains **Not Tested**. M-02 stays resolved under decision 26. M-01 and M-03 remain open for their designated stages.
 
 | Finding | Product disposition | Pending implementation or verification |
 | --- | --- | --- |
 | F1 — Formula-cache evidence | Decisions 26 and 30 retain the missing-cache blocker and reject indeterminate required interpretation. | Qualify cached/empty/missing/indeterminate cases using independently generated and recalculated workbooks. Confirm formula shapes, workbook namespaces, producer semantics and safe diagnostics. |
 | F2 — Excel value meaning | Decisions 27–30 and 38 settle native versus display values, Excel error policy, merges, supported special formula behavior and downstream classification. | Prove numeric fidelity, stored types, dates/epoch, bounded mixed native storage and producer compatibility. Escalate any active-operation scenario that existing rules do not resolve, including exact-record deduplication or ordering cases outside established failure policy. |
-| F3 — Reader handoff, strict parsing and admission | Approved policy defines the required behavior. | Resolve and verify the workbook namespace handoff, bounded actual worksheet/supporting-part reads, strict grammar and record width, owner-checked resources and stale-completion protection. |
-| F4 — Encoding and dialect | Decisions 31–34 settle curated encodings, BOM rules, ambiguity/manual behavior, grammar and empty fields. | Correct and verify the R01 rejection of supported BOM-less UTF-16/32 candidates while preserving binary rejection. Qualify detection confidence, no fallback, and quoted versus unquoted emptiness. |
-| F5 — Trigger, effective scope and locators | Decisions 35–37 settle explicit application, positional order and original/ingested lineage. | Verify revision fencing, retries, state and physical line ranges across encodings and newlines. R01 currently stores a sanitized display filename. Qualify a separate session-owned original filename field for required lineage, with safe rendering and telemetry exclusion. Decision 36 gives no exception to decision 4. If excluded pre-header/footer records appear to require a distinct malformed-content rule, raise the specific scope conflict before implementation. Structural failures that prevent locating records always block. |
+| F3 — Reader handoff, strict parsing and admission | Approved policy defines the required behavior. | Headless tests cover delimited grammar and width, owner-checked uploads and stale-completion fencing. Resolve and verify the Excel namespace handoff and bounded reads of the actual worksheet and supporting parts. |
+| F4 — Encoding and dialect | Decisions 31–34 settle curated encodings, BOM rules, ambiguity/manual behavior, grammar and empty fields. | R01 now admits the tested non-ASCII BOM-less UTF-16/32 candidates while retaining known binary checks. Headless tests cover strict decoding, ambiguity, overrides, and field fidelity. Verify the eventual end-to-end controls and resource capacity. |
+| F5 — Trigger, effective scope and locators | Decisions 35–37 settle explicit application, positional order and original/ingested lineage. | Headless tests cover revision fencing, retries, state and delimited line ranges. The original upload basename is session-scoped and separate from the sanitized display name. Verify Excel locators, user-facing rendering and later result provenance. Structural failures that prevent locating records always block. Decisions 36 and 39 govern position and the physically blank record exception. |
 | F6 — Units and capacity | Existing R01 50 MiB / 100 MiB byte ceilings are documented separately from the R16 proposed MB figures. | Reconcile terminology when settings are consolidated. Verify actual caps, peak re-ingestion resources and concurrency. Hosted capacity remains unverified. |
 
 Implementation order after authorization: qualify workbook caches/namespaces and delimited grammar with independent fixtures, establish side-local contracts and ownership, update R01 admission with R02 encoding integration, implement bounded format adapters, then wire explicit Data Sources actions and verify R01/R02 integration. R03 and downstream error handling remain separate requirement work. [Approved R02 decisions](../requirements/open-decisions.md#r02-product-decision-resolution)
+
+### R02 Batch 4 entry conditions
+
+Core dataset and lifecycle foundations and the delimited adapter have headless tests. Continue with bounded workbook parts, Strict worksheet identity, native values, and cache semantics. Do not resolve D13 until the product owner decides Excel error-valued header treatment. Streamlit wiring, retained-result integration and hosted capacity remain separate verification.

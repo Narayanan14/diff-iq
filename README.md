@@ -4,7 +4,7 @@
 
 DiffIQ is a configurable data reconciliation platform for comparing datasets, validating consistency, and investigating discrepancies.
 
-The Data Sources workflow lets you select one source and one target. It verifies uploads and prepares worksheet and delimiter choices. Ingestion, preview, profiling, and reconciliation are upcoming. The initial release scope includes Excel and delimited input, key-based, row-position and keyless matching, configurable comparison rules, discrepancy investigation, and report exports. [Product overview](docs/requirements/product-overview.md)
+The Data Sources workflow lets you select one source and one target. It verifies uploads and prepares worksheet and delimiter choices. A headless delimited ingestion service is available. Excel ingestion and Streamlit ingestion controls, preview, profiling, and reconciliation are upcoming. The initial release scope includes Excel and delimited input, key-based, row-position and keyless matching, configurable comparison rules, discrepancy investigation, and report exports. [Product overview](docs/requirements/product-overview.md)
 
 ## Run locally
 
@@ -17,9 +17,11 @@ uv run streamlit run app/main.py
 
 Open the local URL printed by Streamlit, usually `http://localhost:8501`. Stop the application with Ctrl+C.
 
-The stack uses Streamlit for presentation, Pydantic v2 for typed settings, and openpyxl worksheet metadata types. Polars supports future columnar reconciliation. The `uv_build` backend packages the pure-Python `src/diffiq` layout without custom build code. The installed package metadata supplies the displayed version. uv resolves the runtime and development dependencies in `uv.lock`.
+The stack uses Streamlit for presentation, Pydantic v2 for typed settings, and openpyxl worksheet metadata types. Polars stores ingested originals and lineage and will support reconciliation. The `uv_build` backend packages the pure-Python `src/diffiq` layout without custom build code. The installed package metadata supplies the displayed version. uv resolves the runtime and development dependencies in `uv.lock`.
 
 ## Select data sources
+
+The browser currently operates at the selection boundary. The headless R02 path composes DatasetIngestion with DatasetSelection, SessionResources and parse_delimited. Select an upload, optionally set a typed DelimitedSettings draft, then call ingest. Apply changed drafts using apply_and_reingest and retry a failed applied revision using retry. Reading the resulting state does not launch work.
 
 Choose the format and upload one file in each panel. Supported Excel files use .xlsx. Delimited files support .csv, .tsv, .txt, .psv, .dat and .tab, regardless of case. The delimiter draft defaults to automatic detection and supports common or custom characters. Parsing will determine or apply the effective delimiter.
 
@@ -28,6 +30,10 @@ Excel lists eligible worksheets in workbook order, marks hidden and very hidden 
 The provisional upload limits are 50 MiB per file (52,428,800 bytes) and 100 MiB for the selected pair (104,857,600 bytes). Override the application limits with positive integer environment values `DIFFIQ_UPLOAD_PER_FILE_BYTES` and `DIFFIQ_UPLOAD_COMBINED_BYTES`. Streamlit applies a native per-widget limit rounded up to MiB. The application enforces exact byte limits.
 
 Excel archive inspection defaults to 2,048 entries, 1 MiB for the central directory, 128 MiB total expanded, 64 MiB expanded per entry, and 2 MiB per parsed metadata part. These bounds limit index allocation, checksum work, and metadata memory. Override with `DIFFIQ_ARCHIVE_ENTRIES`, `DIFFIQ_ARCHIVE_DIRECTORY_BYTES`, `DIFFIQ_ARCHIVE_EXPANDED_BYTES`, `DIFFIQ_ARCHIVE_ENTRY_BYTES`, and `DIFFIQ_ARCHIVE_METADATA_BYTES`. The adapter checks actual decompressed sizes and checksums in chunks and only interprets worksheet metadata and worksheet root elements. These development limits have no hosted capacity benchmark.
+
+## Delimited resource controls
+
+The headless adapter uses provisional IngestionLimits. Defaults include 500,000 output rows, 200 fields per record, 10 million retained cells, 1 Mi decoded characters per field, 4 Mi decoded characters per record and a bounded 64 Ki character delimiter sample. Scanned logical records and fields, the footer window, decoding chunks and frame batches have separate bounds. Configure limits when composing the parser. These bounds are engineering defaults and do not establish hosted capacity. Excel ingestion and result retention are not part of this increment.
 
 ## Verify changes
 
@@ -40,7 +46,7 @@ uv export --locked --all-groups --no-emit-project --output-file .audit-requireme
 uv run --locked pip-audit --strict --disable-pip --require-hashes -r .audit-requirements.txt
 ```
 
-Use `uv run --locked ruff format .` to apply formatting. Pytest and pytest-cov exercise package metadata, import isolation, selection and archive inspectors, resource isolation, and Streamlit upload workflows. Hypothesis is available for future property-based tests. The dependency audit checks locked runtime and development packages applicable to the current platform and requires access to the advisory service.
+Use `uv run --locked ruff format .` to apply formatting. Pytest and pytest-cov exercise package metadata, import isolation, selection and archive inspectors, resource isolation, Streamlit selection, and the headless delimited parser and ingestion lifecycle. Hypothesis checks parsing invariance across decoder and dataframe batch boundaries. The dependency audit checks locked runtime and development packages applicable to the current platform and requires access to the advisory service.
 
 ## Repository layout
 

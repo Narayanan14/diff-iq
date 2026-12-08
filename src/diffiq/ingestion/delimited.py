@@ -1,6 +1,6 @@
 """Bounded upload inspection for delimited text candidates."""
 
-from codecs import BOM_UTF16_BE, BOM_UTF16_LE, BOM_UTF32_BE, BOM_UTF32_LE
+from codecs import BOM_UTF16_BE, BOM_UTF16_LE, BOM_UTF32_BE, BOM_UTF32_LE, getincrementaldecoder
 
 from diffiq.services.dataset_selection import SelectionError, Worksheet
 
@@ -17,24 +17,34 @@ _BINARY_PREFIXES = (
 )
 
 
+def has_binary_signature(content: bytes) -> bool:
+    return content.startswith(_BINARY_PREFIXES)
+
+
 def inspect_delimited(content: bytes) -> tuple[Worksheet, ...]:
-    sample = content[:_SAMPLE_BYTES]
-    if sample.startswith(_BINARY_PREFIXES):
+    if has_binary_signature(content):
         raise SelectionError(
             "Upload a delimited text file. This file appears to use a binary format."
         )
+    sample = content[:_SAMPLE_BYTES]
     if sample.startswith((BOM_UTF32_BE, BOM_UTF32_LE, BOM_UTF16_BE, BOM_UTF16_LE)):
         return ()
-    # A consistent zero-byte lane can be text in a wide encoding without a BOM.
-    if b"\x00" in sample and not _could_be_wide_text(sample):
-        raise SelectionError("Upload delimited text. This file appears to contain binary data.")
     controls = sum(byte < 32 and byte not in b"\x00\t\n\r" for byte in sample)
-    if controls * 10 > len(sample):
+    if (b"\x00" in sample or controls * 10 > len(sample)) and not _could_be_wide_text(
+        sample, final=len(content) <= _SAMPLE_BYTES
+    ):
         raise SelectionError("Upload delimited text. This file appears to contain binary data.")
     return ()
 
 
-def _could_be_wide_text(sample: bytes) -> bool:
-    if len(sample) < 4:
-        return False
-    return any(lane and not any(lane) for lane in (sample[::2], sample[1::2]))
+def _could_be_wide_text(sample: bytes, *, final: bool) -> bool:
+    # Validate only a bounded prefix. A valid candidate admits selection but
+    # does not select an encoding or replace strict full-file decoding.
+    for encoding in ("utf-32-le", "utf-32-be", "utf-16-le", "utf-16-be"):
+        try:
+            text = getincrementaldecoder(encoding)("strict").decode(sample, final=final)
+        except UnicodeError:
+            continue
+        if text and all(char.isprintable() or char in "\t\r\n" for char in text):
+            return True
+    return False
