@@ -126,7 +126,9 @@ def _iso_serial(kind: ValueKind, raw: str, epoch: str) -> tuple[str, Fraction]:
     return mode, days + seconds / 86400
 
 
-def _temporal_key(kind: ValueKind, stored_type: str, raw: str, epoch: str) -> str:
+def _temporal_key(
+    kind: ValueKind, stored_type: str, raw: str, epoch: str, *, shared_calendar: bool
+) -> str:
     if stored_type == "d":
         mode, serial = _iso_serial(kind, raw, epoch)
     else:
@@ -135,10 +137,25 @@ def _temporal_key(kind: ValueKind, stored_type: str, raw: str, epoch: str) -> st
         if not isinstance(exponent, int) or abs(exponent) > 400 or len(raw) > 400:
             raise ProfileLimitError
         mode, serial = "local", Fraction(number)
+    if shared_calendar and mode == "local" and kind in (ValueKind.DATE, ValueKind.DATETIME):
+        # Compare temporal values from both Excel calendars without rounding.
+        if epoch == "1904":
+            serial += (date(1904, 1, 1) - date(1899, 12, 31)).days
+            if serial >= 60:
+                serial += 1
     return f"{kind}:{mode}:{serial}"
 
 
-def _excel_keys(values: pl.Series, epoch: str) -> pl.Series:
+def original_equality_keys(
+    values: pl.Series, epoch: str, *, shared_calendar: bool = False
+) -> pl.Series:
+    """Encode genuine original equality while retaining text and native kind distinctions."""
+    if values.dtype == pl.String:
+        return (
+            (pl.lit("text:") + pl.col(values.name))
+            .alias(values.name)
+            .pipe(lambda expr: values.to_frame().select(expr).to_series())
+        )
     cell = pl.col(values.name)
     kind = cell.struct.field("kind")
     raw = cell.struct.field("lexical")
@@ -147,7 +164,9 @@ def _excel_keys(values: pl.Series, epoch: str) -> pl.Series:
         value_kind = ValueKind(value["kind"])
         if value_kind in _NUMERIC:
             return f"number:{_decimal_key(value['raw'])}"
-        return _temporal_key(value_kind, value["stored_type"], value["raw"], epoch)
+        return _temporal_key(
+            value_kind, value["stored_type"], value["raw"], epoch, shared_calendar=shared_calendar
+        )
 
     # Mask other kinds before invoking the exact numeric/temporal conversion.
     special_key = (
@@ -282,7 +301,7 @@ def profile_dataset[Options](
             temporal = int(kinds.is_in(list(_TEMPORAL)).sum())
             if estimate + temporal * 5_000 > work_bytes:
                 raise ProfileLimitError
-            key = _excel_keys(column, epoch)
+            key = original_equality_keys(column, epoch)
             estimate += 3 * key.estimated_size()
             if estimate > work_bytes:
                 raise ProfileLimitError

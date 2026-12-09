@@ -43,9 +43,15 @@ Open **Comparison Setup** and select Key-based, Row position, or Keyless multise
 
 ## Review schemas
 
-Comparison Setup shows both ingested schemas automatically. Column names are case-insensitive and the schema policy is Flexible by default. Review common-name candidates, side-only columns, ambiguity, inferred kinds and order. Select case-sensitive matching to compare exact labels. Strict blocks unresolved structural differences while inferred types and ordering remain informational. Mapping and rule prerequisites remain visible as pending.
+Comparison Setup shows both ingested schemas automatically. Column names are case-insensitive and the schema policy is Flexible by default. Review common-name candidates, side-only columns, ambiguity, inferred kinds and order. Select case-sensitive matching to compare exact labels. Strict blocks unresolved structural differences while inferred types and ordering remain informational. Missing valid mappings block comparison. Rule and preparation prerequisites remain pending.
 
 Schema inference runs once per active dataset version within the session. Set the estimated full-inference work budget with `DIFFIQ_SCHEMA_WORK_BYTES` (default 256 MiB). The app reports an explicit failure when the estimate exceeds the budget and preserves the original datasets. Hosted capacity remains subject to qualification.
+
+## Map columns and choose keys
+
+In **Comparison Setup**, accept individual name suggestions or choose exact source and target columns. Column positions distinguish duplicate labels. Edit or remove pairs and set exclusions explicitly. Review stale mappings after replacement or applied re-ingestion.
+
+In Key-based mode, select ordered pairs or review and apply an advisory recommendation. Original diagnostic search evaluates up to 12 single candidates and 12 two-column candidates from the first six mapped pairs. Full original records contribute to every evaluated candidate. DIFFIQ_KEY_WORK_BYTES defaults to 256 MiB of estimated work. DIFFIQ_KEY_COMPONENT_CELLS defaults to 12 million component cells. These controls bound admission and computational work. Prepared diagnostics and hosted capacity remain downstream.
 
 ## Ingestion resource controls
 

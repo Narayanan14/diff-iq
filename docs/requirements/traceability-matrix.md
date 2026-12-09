@@ -9,8 +9,8 @@ All 18 requirements are approved at the product level and have individual specif
 | R03 | Data Preview and Profiling | [R03 specification](R03-data-preview-and-profiling.md) | Approved | Documented | Implemented | [Data Sources](../../app/main.py) · [Profiling service](../../src/diffiq/services/dataset_profiling.py) · [Statistics](../../src/diffiq/domain/profiling.py) · [Schema inference](../../src/diffiq/domain/schema_inference.py) | [Streamlit tests](../../tests/integration/test_app.py) · [Profiling tests](../../tests/integration/test_dataset_profiling.py) | Not Tested |
 | R04 | Comparison Modes | [R04 specification](R04-comparison-modes.md) | Approved | Documented | In Progress | [Mode policy](../../src/diffiq/domain/comparison.py) · [Setup service](../../src/diffiq/services/comparison_setup.py) · [Comparison Setup](../../app/main.py) | [Comparison tests](../../tests/integration/test_comparison_setup.py) · [Streamlit tests](../../tests/integration/test_app.py) | Not Tested |
 | R05 | Schema Comparison | [R05 specification](R05-schema-comparison.md) | Approved | Documented | In Progress | [Comparison Setup](../../app/main.py) · [Schema core](../../src/diffiq/domain/schema.py) · [Schema service](../../src/diffiq/services/schema_comparison.py) | [Schema tests](../../tests/integration/test_schema_comparison.py) · [Streamlit tests](../../tests/integration/test_app.py) | Not Tested |
-| R06 | Column Mapping | [R06 specification](R06-column-mapping.md) | Approved | Documented | Not Started | — | — | Not Tested |
-| R07 | Key Selection and Validation | [R07 specification](R07-key-selection-and-validation.md) | Approved | Documented | Not Started | — | — | Not Tested |
+| R06 | Column Mapping | [R06 specification](R06-column-mapping.md) | Approved | Documented | In Progress | [Comparison Setup](../../app/main.py) · [Mapping](../../src/diffiq/domain/mapping.py) | [Mapping tests](../../tests/integration/test_column_mapping.py) | Not Tested |
+| R07 | Key Selection and Validation | [R07 specification](R07-key-selection-and-validation.md) | Approved | Documented | In Progress | [Comparison Setup](../../app/main.py) · [Key analysis](../../src/diffiq/services/key_analysis.py) | [Key tests](../../tests/integration/test_key_analysis.py) | Not Tested |
 | R08 | Duplicate Handling | [R08 specification](R08-duplicate-handling.md) | Approved | Documented | Not Started | — | — | Not Tested |
 | R09 | Data Normalization | [R09 specification](R09-data-normalization.md) | Approved | Documented | Not Started | — | — | Not Tested |
 | R10 | Comparison Rules and Tolerances | [R10 specification](R10-comparison-rules-and-tolerances.md) | Approved | Documented | Not Started | — | — | Not Tested |
@@ -22,6 +22,10 @@ All 18 requirements are approved at the product level and have individual specif
 | R16 | Performance and Scalability | [R16 specification](R16-performance-and-scalability.md) | Approved | Documented | Not Started | — | — | Not Tested |
 | R17 | Security and Data Privacy | [R17 specification](R17-security-and-data-privacy.md) | Approved | Documented | Not Started | — | — | Not Tested |
 | R18 | UI/UX Design | [R18 specification](R18-ui-ux-design.md) | Approved | Documented | Not Started | — | — | Not Tested |
+
+## Decision 49 traceability
+
+[Decision 49](open-decisions.md#decision-49--original-and-prepared-key-diagnostics) applies to R07-FR-002–003, R07-AC-002–003 and downstream preparation under R07-FR-004 and R11.
 
 ## M-03 approved resolutions
 
@@ -351,44 +355,69 @@ Decisions [42–45](open-decisions.md#r03-product-decision-resolution) verify th
 
 | Granular ID | Type | Summary | Verifies | Implementation references | Test references | Verification status |
 | --- | --- | --- | --- | --- | --- | --- |
-| R06-FR-001 | Functional requirement | Automatic suggestions | — | — | — | Not Tested |
-| R06-FR-002 | Functional requirement | Manual mapping | — | — | — | Not Tested |
-| R06-FR-003 | Functional requirement | Explicit exclusions and column roles | — | — | — | Not Tested |
-| R06-FR-004 | Functional requirement | Type information and warnings | — | — | — | Not Tested |
-| R06-FR-005 | Functional requirement | Mapping validation and revalidation | — | — | — | Not Tested |
-| R06-BR-001 | Business rule | One-to-one mapping | — | — | — | Not Tested |
-| R06-BR-002 | Business rule | Excluded column visibility | — | — | — | Not Tested |
-| R06-BR-003 | Business rule | Explicit conversion | — | — | — | Not Tested |
-| R06-BR-004 | Business rule | User mapping preservation | — | — | — | Not Tested |
-| R06-BR-005 | Business rule | Independent key and comparison roles | — | — | — | Not Tested |
-| R06-AC-001 | Acceptance criterion | Automatic suggestions | R06-FR-001 | — | — | Not Tested |
-| R06-AC-002 | Acceptance criterion | Manual mapping lifecycle | R06-FR-002 | — | — | Not Tested |
-| R06-AC-003 | Acceptance criterion | Nonunique and invalid pairs | R06-FR-005, R06-BR-001 | — | — | Not Tested |
-| R06-AC-004 | Acceptance criterion | Exclusion visibility and key roles | R06-FR-003, R06-BR-002, R06-BR-005 | — | — | Not Tested |
-| R06-AC-005 | Acceptance criterion | Type warnings and conversion | R06-FR-004, R06-BR-003 | — | — | Not Tested |
-| R06-AC-006 | Acceptance criterion | Revalidation and comparison readiness | R06-FR-005, R06-BR-004, R06-BR-005 | — | — | Not Tested |
+| R06-FR-001 | Functional requirement | Automatic suggestions | — | [Mapping](../../src/diffiq/domain/mapping.py) · [Comparison Setup](../../app/main.py) | [Mapping tests](../../tests/integration/test_column_mapping.py) | Passed |
+| R06-FR-002 | Functional requirement | Manual mapping | — | [Mapping](../../src/diffiq/domain/mapping.py) · [Comparison Setup](../../app/main.py) | [Mapping tests](../../tests/integration/test_column_mapping.py) | Passed |
+| R06-FR-003 | Functional requirement | Explicit exclusions and column roles | — | [Mapping](../../src/diffiq/domain/mapping.py) · [Comparison Setup](../../app/main.py) | [Mapping tests](../../tests/integration/test_column_mapping.py) | Not Tested |
+| R06-FR-004 | Functional requirement | Type information and warnings | — | [Mapping](../../src/diffiq/domain/mapping.py) · [Comparison Setup](../../app/main.py) | [Mapping tests](../../tests/integration/test_column_mapping.py) | Not Tested |
+| R06-FR-005 | Functional requirement | Mapping validation and revalidation | — | [Mapping](../../src/diffiq/domain/mapping.py) · [Comparison Setup](../../app/main.py) | [Mapping tests](../../tests/integration/test_column_mapping.py) | Not Tested |
+| R06-BR-001 | Business rule | One-to-one mapping | — | [Mapping](../../src/diffiq/domain/mapping.py) · [Comparison Setup](../../app/main.py) | [Mapping tests](../../tests/integration/test_column_mapping.py) | Passed |
+| R06-BR-002 | Business rule | Excluded column visibility | — | [Mapping](../../src/diffiq/domain/mapping.py) · [Comparison Setup](../../app/main.py) | [Mapping tests](../../tests/integration/test_column_mapping.py) | Not Tested |
+| R06-BR-003 | Business rule | Explicit conversion | — | [Mapping](../../src/diffiq/domain/mapping.py) · [Comparison Setup](../../app/main.py) | [Mapping tests](../../tests/integration/test_column_mapping.py) | Not Tested |
+| R06-BR-004 | Business rule | User mapping preservation | — | [Mapping](../../src/diffiq/domain/mapping.py) · [Comparison Setup](../../app/main.py) | [Mapping tests](../../tests/integration/test_column_mapping.py) | Passed |
+| R06-BR-005 | Business rule | Independent key and comparison roles | — | [Mapping](../../src/diffiq/domain/mapping.py) · [Comparison Setup](../../app/main.py) | [Mapping tests](../../tests/integration/test_column_mapping.py) | Not Tested |
+| R06-AC-001 | Acceptance criterion | Automatic suggestions | R06-FR-001 | [Mapping](../../src/diffiq/domain/mapping.py) · [Comparison Setup](../../app/main.py) | [Mapping tests](../../tests/integration/test_column_mapping.py) | Passed |
+| R06-AC-002 | Acceptance criterion | Manual mapping lifecycle | R06-FR-002 | [Mapping](../../src/diffiq/domain/mapping.py) · [Comparison Setup](../../app/main.py) | [Mapping tests](../../tests/integration/test_column_mapping.py) | Passed |
+| R06-AC-003 | Acceptance criterion | Nonunique and invalid pairs | R06-FR-005, R06-BR-001 | [Mapping](../../src/diffiq/domain/mapping.py) · [Comparison Setup](../../app/main.py) | [Mapping tests](../../tests/integration/test_column_mapping.py) | Passed |
+| R06-AC-004 | Acceptance criterion | Exclusion visibility and key roles | R06-FR-003, R06-BR-002, R06-BR-005 | [Mapping](../../src/diffiq/domain/mapping.py) · [Comparison Setup](../../app/main.py) | [Mapping tests](../../tests/integration/test_column_mapping.py) | Not Tested |
+| R06-AC-005 | Acceptance criterion | Type warnings and conversion | R06-FR-004, R06-BR-003 | [Mapping](../../src/diffiq/domain/mapping.py) · [Comparison Setup](../../app/main.py) | [Mapping tests](../../tests/integration/test_column_mapping.py) | Not Tested |
+| R06-AC-006 | Acceptance criterion | Revalidation and comparison readiness | R06-FR-005, R06-BR-004, R06-BR-005 | [Mapping](../../src/diffiq/domain/mapping.py) · [Comparison Setup](../../app/main.py) | [Mapping tests](../../tests/integration/test_column_mapping.py) | Not Tested |
 
 ### R07 — [Key Selection and Validation](R07-key-selection-and-validation.md)
 
 | Granular ID | Type | Summary | Verifies | Implementation references | Test references | Verification status |
 | --- | --- | --- | --- | --- | --- | --- |
-| R07-FR-001 | Functional requirement | Key selection and lineage | — | — | — | Not Tested |
-| R07-FR-002 | Functional requirement | Key recommendations | — | — | — | Not Tested |
-| R07-FR-003 | Functional requirement | Key validation and statistics | — | — | — | Not Tested |
+| R07-FR-001 | Functional requirement | Key selection and lineage | — | [Key analysis](../../src/diffiq/services/key_analysis.py) · [Comparison Setup](../../app/main.py) | [Key tests](../../tests/integration/test_key_analysis.py) | Not Tested |
+| R07-FR-002 | Functional requirement | Key recommendations | — | [Key analysis](../../src/diffiq/services/key_analysis.py) · [Comparison Setup](../../app/main.py) | [Key tests](../../tests/integration/test_key_analysis.py) | Passed |
+| R07-FR-003 | Functional requirement | Key validation and statistics | — | [Key analysis](../../src/diffiq/services/key_analysis.py) · [Comparison Setup](../../app/main.py) | [Key tests](../../tests/integration/test_key_analysis.py) | Not Tested |
 | R07-FR-004 | Functional requirement | Post-processing validation | — | — | — | Not Tested |
 | R07-FR-005 | Functional requirement | Invalid key reporting | — | — | — | Not Tested |
-| R07-BR-001 | Business rule | Key requirements by mode | — | — | — | Not Tested |
-| R07-BR-002 | Business rule | Recommendation approval | — | — | — | Not Tested |
-| R07-BR-003 | Business rule | Composite nulls | — | — | — | Not Tested |
+| R07-BR-001 | Business rule | Key requirements by mode | — | [Key analysis](../../src/diffiq/services/key_analysis.py) · [Comparison Setup](../../app/main.py) | [Key tests](../../tests/integration/test_key_analysis.py) | Not Tested |
+| R07-BR-002 | Business rule | Recommendation approval | — | [Key analysis](../../src/diffiq/services/key_analysis.py) · [Comparison Setup](../../app/main.py) | [Key tests](../../tests/integration/test_key_analysis.py) | Passed |
+| R07-BR-003 | Business rule | Composite nulls | — | [Key analysis](../../src/diffiq/services/key_analysis.py) · [Comparison Setup](../../app/main.py) | [Key tests](../../tests/integration/test_key_analysis.py) | Not Tested |
 | R07-BR-004 | Business rule | Exact normalized equality | — | — | — | Not Tested |
-| R07-BR-005 | Business rule | Strict invalid keys | — | — | — | Not Tested |
+| R07-BR-005 | Business rule | Strict invalid keys | — | [Key analysis](../../src/diffiq/services/key_analysis.py) · [Comparison Setup](../../app/main.py) | [Key tests](../../tests/integration/test_key_analysis.py) | Not Tested |
 | R07-BR-006 | Business rule | Exclude and report invalid keys | — | — | — | Not Tested |
-| R07-AC-001 | Acceptance criterion | Single, composite, and excluded keys | R07-FR-001, R07-FR-003, R07-BR-004 | — | — | Not Tested |
-| R07-AC-002 | Acceptance criterion | Recommendations | R07-FR-002, R07-BR-002 | — | — | Not Tested |
-| R07-AC-003 | Acceptance criterion | Key statistics | R07-FR-003, R07-BR-003 | — | — | Not Tested |
-| R07-AC-004 | Acceptance criterion | Composite nulls and policies | R07-FR-003, R07-FR-005, R07-BR-003, R07-BR-005, R07-BR-006, R11-BR-006 | — | — | Not Tested |
+| R07-AC-001 | Acceptance criterion | Single, composite, and excluded keys | R07-FR-001, R07-FR-003, R07-BR-004 | [Key analysis](../../src/diffiq/services/key_analysis.py) · [Comparison Setup](../../app/main.py) | [Key tests](../../tests/integration/test_key_analysis.py) | Not Tested |
+| R07-AC-002 | Acceptance criterion | Recommendations | R07-FR-002, R07-BR-002 | [Key analysis](../../src/diffiq/services/key_analysis.py) · [Comparison Setup](../../app/main.py) | [Key tests](../../tests/integration/test_key_analysis.py) | Passed |
+| R07-AC-003 | Acceptance criterion | Key statistics | R07-FR-003, R07-BR-003 | [Key analysis](../../src/diffiq/services/key_analysis.py) · [Comparison Setup](../../app/main.py) | [Key tests](../../tests/integration/test_key_analysis.py) | Not Tested |
+| R07-AC-004 | Acceptance criterion | Composite nulls and policies | R07-FR-003, R07-FR-005, R07-BR-003, R07-BR-005, R07-BR-006, R11-BR-006 | [Key analysis](../../src/diffiq/services/key_analysis.py) · [Comparison Setup](../../app/main.py) | [Key tests](../../tests/integration/test_key_analysis.py) | Not Tested |
 | R07-AC-005 | Acceptance criterion | Collisions and duplicate handling | R07-FR-004, R07-BR-004 | — | — | Not Tested |
-| R07-AC-006 | Acceptance criterion | Mode and tolerance restrictions | R07-FR-001, R07-BR-001, R07-BR-004 | — | — | Not Tested |
+| R07-AC-006 | Acceptance criterion | Mode and tolerance restrictions | R07-FR-001, R07-BR-001, R07-BR-004 | [Key analysis](../../src/diffiq/services/key_analysis.py) · [Comparison Setup](../../app/main.py) | [Key tests](../../tests/integration/test_key_analysis.py) | Not Tested |
+
+
+#### R06 column mapping evidence
+
+| Criterion | Status | Evidence or remaining dependency |
+| --- | --- | --- |
+| AC-001 | Passed | Visible suggestions, case settings, ambiguity and explicit activation. |
+| AC-002 | Passed | Manual create, override, edit and remove by identity. |
+| AC-003 | Passed | Conflicting, invalid, stale and ambiguous name-only bindings rejected. |
+| AC-004 | Partial | Exclusions, original visibility, retained key role and empty-scope blocker. Execution, statistics and original details remain downstream. |
+| AC-005 | Partial | Inferred types and warnings retained. Conversion and preparation require R09/R11. |
+| AC-006 | Partial | Revalidation after case setting, replacement and re-ingestion verified. Actual admission requires R11. |
+
+#### R07 original key evidence
+
+| Criterion | Status | Evidence or remaining dependency |
+| --- | --- | --- |
+| AC-001 | Partial | Explicit ordered keys, invalid mapping rejection and excluded pair retention. Matching and investigation remain downstream. |
+| AC-002 | Passed | Bounded two-sided single and composite recommendations, exact original diagnostics and explicit acceptance. |
+| AC-003 | Partial | Original counts and stage labels verified. Prepared conversion and compatibility remain downstream. |
+| AC-004 | Partial | Null/error diagnostics, union accounting and policies verified. Final classification requires R09/R11. |
+| AC-005 | Open | Prepared collisions and residual duplicate policy require R08/R09/R11. |
+| AC-006 | Partial | Mode applicability and dormant settings verified. Exact normalized matching requires R10/R11. |
+
+R05-AC-004–006 gain preliminary mapping/exclusion, revalidation and empty-scope evidence. R04-AC-007 gains actual mapping and key selection evidence. R01-AC-006 and R02-AC-007/013/014 gain version-bound mapping evidence where applicable. Dependent execution and prepared assertions remain open.
 
 ### R08 — [Duplicate Handling](R08-duplicate-handling.md)
 

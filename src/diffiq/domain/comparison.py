@@ -4,6 +4,8 @@ from dataclasses import dataclass
 from enum import StrEnum
 from uuid import UUID
 
+from diffiq.domain.keys import KeySettings
+from diffiq.domain.mapping import MappingSettings
 from diffiq.domain.schema import SchemaSettings
 
 
@@ -18,6 +20,8 @@ class ComparisonSettings:
     mode: ComparisonMode = ComparisonMode.KEY_BASED
     revision: int = 0
     schema: SchemaSettings = SchemaSettings()
+    mapping: MappingSettings = MappingSettings()
+    key: KeySettings = KeySettings()
 
 
 @dataclass(frozen=True, slots=True)

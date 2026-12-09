@@ -2,7 +2,7 @@
 
 ## Approval status
 
-Approved. Implementation is Not Started. Verification is Not Tested.
+Approved. Implementation is In Progress. Key selection and original diagnostics are implemented. See [criterion evidence](traceability-matrix.md#r07-original-key-evidence).
 
 ## Objective
 
@@ -23,6 +23,10 @@ Configure, recommend, validate, and match reconciliation keys. R08 defines dedup
 ## Configuration and defaults
 
 Invalid key policy supports Strict and Exclude and report. The default is Exclude and report.
+
+## Original and prepared key diagnostics
+
+[Decision 49](open-decisions.md#decision-49--original-and-prepared-key-diagnostics) defines original tuple counts, population, duplicate units, cross-side distinct keys and advisory search coverage. Prepared-key evidence remains downstream.
 
 ## Business rules
 
@@ -61,4 +65,4 @@ See the [deferred capabilities](future-enhancements.md).
 
 ## Open technical decisions
 
-The recommendation algorithm and practical composite-key search limits are open. Confirm the counted population and units for null, duplicate, distinct, and common key statistics, including pipeline stage and how R07 duplicate statistics relate to R08 duplicate-key group metrics. Coordinate interaction between invalid-key and remaining-duplicate policies under R08.
+The recommendation algorithm and practical composite-key search limits are open. Decision 49 resolves original populations, units and stages. Qualify budgets and coordinate prepared diagnostics with R08/R09/R11. Coordinate interaction between invalid-key and remaining-duplicate policies under R08.

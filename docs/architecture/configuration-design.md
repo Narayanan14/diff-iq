@@ -81,6 +81,12 @@ Changing preview size only changes the display slice. Revalidation preserves exp
 
 The initial policy check uses the original structural findings. R06 owns explicit mapping and exclusions. R09 and R11 supply actual conversion and preparation evidence. Preserve original findings when later compatible choices resolve a difference.
 
+## Mapping and original key evidence
+
+[Mapping choices](../../src/diffiq/domain/mapping.py) use exact version-bound column identities. Suggestions are advisory; stale bindings remain visible for explicit rebinding. Strict structural resolution accounts for active mapped and excluded columns while retaining original schema observations. Ordinary comparison exclusion preserves the valid key role.
+
+[Original key analysis](../../src/diffiq/services/key_analysis.py) captures session, current versions and settings under the existing selection lock. It reuses kind-aware projections across exact candidates, publishes only for the captured basis and rejects over-budget work. Keys are dormant outside keyed mode. [Decision 49](../requirements/open-decisions.md#decision-49--original-and-prepared-key-diagnostics) separates original diagnostics from prepared-key validation.
+
 ## M-03 import compatibility decisions
 
 [Decisions 46–48](../requirements/open-decisions.md#m-03-resolution) satisfy the mandatory gate. The R15 service stages structurally valid unresolved drafts and preserves settings through replacement attempts. Bind the exact expected worksheet when found. Require explicit alternative selection even for a sole differently named worksheet. Report format mismatch and require either a matching replacement or explicit remapping and parser-setting review. Re-ingest and revalidate only affected dependencies, preserving the opposite side.

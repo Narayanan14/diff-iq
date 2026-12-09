@@ -31,7 +31,7 @@ Decisions 42–45 resolve the profiling counts and denominators. See the [R03 re
 
 - [R05, R08, R09 and R11 — Preparation implementation](R11-reconciliation-engine.md#open-technical-decisions). Choose the physical placement of data-dependent checks and the preview preparation cache, invalidation and verified reuse mechanisms.
 - [R06 and R08 — Exclusions and deduplication roles](R06-column-mapping.md#open-technical-decisions). Clarify how ordinary comparison exclusions interact with deduplication keys and ordering columns.
-- [R07 — Key recommendations and metrics](R07-key-selection-and-validation.md#open-technical-decisions). Define the recommendation algorithm and practical composite-key search limits. Confirm populations, units, and processing stages for key statistics and their relationship to R08 group metrics.
+- [R07 — Key recommendations and metrics](R07-key-selection-and-validation.md#open-technical-decisions). Define the recommendation algorithm and practical composite-key search limits. [Decision 49](#decision-49--original-and-prepared-key-diagnostics) defines populations, units and stages.
 - [R08 — Identical-first matching](R08-duplicate-handling.md#open-technical-decisions). Define precise null treatment and deterministic occurrence-level traceability. Coordinate exact duplicate detection with the existing R03 profiling decision.
 - [R09 — Normalization semantics](R09-data-normalization.md#open-technical-decisions). Decide Unicode forms and normalization operation order, handling of timezone-naive and daylight-saving cases, and default Boolean tokens and case sensitivity.
 - [R10 and R11 — Keyless implementation](R11-reconciliation-engine.md#open-technical-decisions). Define physical null representation, efficient signature implementation and stable original-order tie breaking. The configurable null equality interaction with initial identical-first matching remains open under R08.
@@ -102,6 +102,7 @@ Decisions 42–45 resolve the profiling counts and denominators. See the [R03 re
 | 46. Missing expected worksheet | R15 compatibility and R04 configuration decision D19. | Product-owner approved. See [decision 46](#decision-46--missing-expected-worksheet). |
 | 47. Changed input file format | R15 compatibility and R04 configuration decision D20. | Product-owner approved. See [decision 47](#decision-47--changed-input-file-format). |
 | 48. Inactive mode-specific and format-specific settings | R15 compatibility and R04 configuration decision D21. | Product-owner approved. See [decision 48](#decision-48--inactive-mode-specific-and-format-specific-settings). |
+| 49. Original and prepared key diagnostics | R07 product decision D22, Option A. | Product-owner approved. See [Decision 49](#decision-49--original-and-prepared-key-diagnostics). |
 
 ### M-02 resolution
 
@@ -209,6 +210,16 @@ Detect an expected-format mismatch while retaining the imported configuration. L
 #### Decision 48 — Inactive mode-specific and format-specific settings
 
 Active settings participate in applicable validation and execution. Preserve genuinely inapplicable settings as dormant, including keyed choices in row-position or keyless mode and Excel-specific parse settings in delimited mode. Dormant settings have no effect on reconciliation, readiness or result calculations. Restore applicable settings on activation and revalidate against current inputs and rules. Defer dormant dataset-dependent checks until activation. Preserve conflicting rules as incompatible with actionable blocking diagnostics and require correction. Numeric or temporal tolerances and disabled null equality remain incompatible in keyless mode. Future R15 portable configuration preserves active and dormant settings and structurally validates both, including version and security checks. Reject invalid dormant settings under existing validation policies. Existing unsupported-field and version policies apply. Exclude data, session-specific internal identifiers, credentials and other prohibited information.
+
+### Decision 49 — Original and prepared key diagnostics
+
+The product owner approved D22 Option A. Comparison Setup reports exact original diagnostics before normalization, conversion and deduplication. Keep this evidence separate from effective prepared-key evidence under R08/R09/R11. Original diagnostics support selection and recommendations.
+
+Count all ingested records per side. A genuine null or typed Excel error in any selected component makes the whole ordered tuple invalid for original diagnostics. Count null-bearing and Excel-error-bearing records separately and count their union once. Eligible original records exclude that union. Empty strings, whitespace, zero, False and literal null-like or error-like strings remain ordinary values. Preserve kind-aware original equality without normalization, coercion or conversion.
+
+Report distinct eligible tuples, distinct divided by eligible records, singleton-key records and singleton divided by eligible records. Express both ratios as percentages and display zero denominators as N/A. Count duplicate groups, all eligible records in those groups and occurrences beyond each group's first record separately. Count common distinct tuples by intersection and source-only and target-only tuples by set difference. If exposed, occurrence overlap sums the minimum of the two frequencies for each common tuple and is labelled as occurrences. Final matches and eligibility use prepared evidence.
+
+Use exact full-population diagnostics on actual ordered tuples for both datasets. Search bounded deterministic single and composite candidates, disclose coverage and limits, and require explicit selection. Ranking and practical caps are engineering choices. Reject over-budget work explicitly.
 
 ## Open audit findings
 

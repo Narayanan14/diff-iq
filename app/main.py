@@ -11,6 +11,8 @@ import streamlit as st
 from diffiq import __version__
 from diffiq.domain.comparison import ComparisonMode
 from diffiq.domain.dataset import ColumnDescriptor, Diagnostic, ValueKind
+from diffiq.domain.keys import InvalidKeyPolicy, OriginalKeyDiagnostics, OriginalKeySide
+from diffiq.domain.mapping import ColumnBinding, ColumnPair
 from diffiq.domain.profiling import DatasetProfile, OriginalValue, original_value
 from diffiq.domain.schema import (
     AmbiguousName,
@@ -50,6 +52,12 @@ from diffiq.services.ingestion_contracts import (
     ExcelSettings,
     FormulaMode,
     IngestionError,
+)
+from diffiq.services.key_analysis import (
+    COMPOSITE_LIMIT,
+    COMPOSITE_POOL,
+    SINGLE_LIMIT,
+    KeyLimits,
 )
 from diffiq.services.schema_comparison import SchemaLimits
 
@@ -120,6 +128,13 @@ def _session_selection() -> DatasetSelection:
             st.session_state.dataset_ingestion,
             schema_limits=SchemaLimits.model_validate(
                 {"work_bytes": environ.get("DIFFIQ_SCHEMA_WORK_BYTES", SchemaLimits().work_bytes)}
+            ),
+            key_limits=KeyLimits.model_validate(
+                {
+                    field: environ[f"DIFFIQ_KEY_{field.upper()}"]
+                    for field in KeyLimits.model_fields
+                    if f"DIFFIQ_KEY_{field.upper()}" in environ
+                }
             ),
         )
     selection: DatasetSelection = st.session_state.dataset_selection
@@ -732,6 +747,304 @@ def _show_schema(setup: ComparisonSetup) -> None:
         st.text("Name candidates require mapping review. Inferred type findings are informational.")
 
 
+def _binding_label(binding: ColumnBinding) -> str:
+    return f"{binding.position}. {_bounded_label(binding.label)}"
+
+
+def _pair_label(pair: ColumnPair) -> str:
+    return f"{_binding_label(pair.source)} → {_binding_label(pair.target)}"
+
+
+def _show_mapping(setup: ComparisonSetup) -> None:
+    st.subheader("Column mapping")
+    report = setup.mapping()
+    settings = setup.settings.mapping
+    if report is None:
+        st.text("Current schema evidence is required before editing mappings.")
+        if settings.mapped or settings.excluded:
+            st.text("Saved mappings and exclusions are awaiting revalidation.")
+        return
+    st.text(f"Ordinary comparison pairs: {report.ordinary_count}")
+    if report.unresolved:
+        st.text(f"Unresolved structural columns: {len(report.unresolved)}")
+    if report.unmapped:
+        with st.expander(f"Unmapped columns ({len(report.unmapped)})"):
+            for side, column in report.unmapped:
+                st.text(f"{side} · {_binding_label(column)}")
+    if report.invalid or report.invalid_exclusions:
+        st.warning(
+            "Saved bindings need review. Rebind a stale mapping or remove it and any stale exclusions."
+        )
+    saved = tuple(item.pair for item in settings.mapped)
+    free_suggestions = tuple(
+        pair
+        for pair in report.suggestions
+        if not any(pair.source == item.source or pair.target == item.target for item in saved)
+        and (Side.SOURCE, pair.source) not in settings.excluded
+        and (Side.TARGET, pair.target) not in settings.excluded
+    )
+    if free_suggestions:
+        suggestion = st.selectbox(
+            "Suggested mapping",
+            free_suggestions,
+            format_func=_pair_label,
+            index=None,
+            key="mapping_suggestion",
+        )
+        if (
+            st.button("Accept suggested mapping", disabled=suggestion is None)
+            and suggestion is not None
+        ):
+            try:
+                setup.save_mapping(suggestion)
+                st.rerun()
+            except ValueError as error:
+                st.error(str(error))
+    else:
+        st.text("No available name-based mapping suggestions.")
+
+    if settings.mapped:
+        type_findings = dict(report.type_findings)
+        schema = setup.schema.current().report
+        source_types = (
+            {item.descriptor.internal_id: _inferred_label(item) for item in schema.source}
+            if schema
+            else {}
+        )
+        target_types = (
+            {item.descriptor.internal_id: _inferred_label(item) for item in schema.target}
+            if schema
+            else {}
+        )
+        for item in settings.mapped:
+            pair = item.pair
+            scope = "Ordinary comparison" if item.compare else "Excluded from ordinary comparison"
+            if pair in setup.settings.key.pairs:
+                key_role = (
+                    "Reconciliation key"
+                    if setup.settings.mode is ComparisonMode.KEY_BASED
+                    else "Dormant key"
+                )
+                scope = f"{scope} · {key_role}"
+            finding = type_findings.get(pair)
+            if finding is None:
+                st.text(f"{_pair_label(pair)} · Stale or invalid")
+            else:
+                st.text(
+                    f"{_pair_label(pair)} · {scope} · "
+                    f"{source_types[pair.source.internal_id]} / {target_types[pair.target.internal_id]}"
+                )
+                if finding is TypeFinding.DIFFERENT:
+                    st.warning(
+                        "Inferred types differ. Conversion compatibility awaits explicit comparison types and preparation."
+                    )
+    editing = st.selectbox(
+        "Mapping to edit",
+        (None, *saved),
+        format_func=lambda item: "Create a mapping" if item is None else _pair_label(item),
+        key="edit_mapping",
+    )
+    token = str(hash((editing, report.source, report.target)))
+    with st.form(f"edit_pair_{token}"):
+        source, target = st.columns(2)
+        with source:
+            left = st.selectbox(
+                "Source column",
+                report.source,
+                index=report.source.index(editing.source)
+                if editing and editing.source in report.source
+                else None,
+                format_func=_binding_label,
+            )
+        with target:
+            right = st.selectbox(
+                "Target column",
+                report.target,
+                index=report.target.index(editing.target)
+                if editing and editing.target in report.target
+                else None,
+                format_func=_binding_label,
+            )
+        current = next((item for item in settings.mapped if item.pair == editing), None)
+        enabled = st.checkbox(
+            "Include in ordinary comparison", value=current.compare if current else True
+        )
+        submit = st.form_submit_button("Save mapping")
+    if submit:
+        try:
+            if left is None or right is None:
+                raise ValueError("Choose one source column and one target column.")
+            setup.save_mapping(ColumnPair(left, right), compare=enabled, replacing=editing)
+            st.rerun()
+        except ValueError as error:
+            st.error(str(error))
+    if editing is not None and st.button("Remove mapping"):
+        setup.remove_mapping(editing)
+        st.rerun()
+
+    def exclusion_label(item: tuple[Side, ColumnBinding]) -> str:
+        return f"{item[0]} · {_binding_label(item[1])}"
+
+    st.markdown("**Unmatched column exclusions**")
+    with st.form("exclude_unmatched_column"):
+        available = st.selectbox(
+            "Unmatched column",
+            report.unmapped,
+            format_func=exclusion_label,
+            index=None,
+        )
+        submit_exclusion = st.form_submit_button("Exclude unmatched column")
+    if submit_exclusion:
+        try:
+            if available is None:
+                raise ValueError("Choose an unmatched column to exclude.")
+            setup.exclude_column(*available)
+            st.rerun()
+        except ValueError as error:
+            st.error(str(error))
+    if settings.excluded:
+        saved_exclusion = st.selectbox(
+            "Saved unmatched exclusion", settings.excluded, format_func=exclusion_label, index=None
+        )
+        if (
+            st.button("Remove unmatched exclusion", disabled=saved_exclusion is None)
+            and saved_exclusion is not None
+        ):
+            setup.exclude_column(*saved_exclusion, exclude=False)
+            st.rerun()
+
+
+def _show_key_counts(result: OriginalKeyDiagnostics) -> None:
+    def side_values(side: OriginalKeySide) -> list[str]:
+        return [
+            str(side.total),
+            str(side.null_bearing),
+            str(side.excel_error_bearing),
+            str(side.invalid),
+            str(side.eligible),
+            str(side.distinct),
+            _stat(side.distinct_percentage, percentage=True),
+            str(side.singletons),
+            _stat(side.singleton_percentage, percentage=True),
+            str(side.duplicate_groups),
+            str(side.duplicate_records),
+            str(side.excess),
+        ]
+
+    st.dataframe(
+        pl.DataFrame(
+            {
+                "Original key measure": [
+                    "Total ingested records",
+                    "Null-bearing key records",
+                    "Excel-error-bearing key records (EXCEL_CELL_ERROR)",
+                    "Invalid original key records",
+                    "Eligible original key records",
+                    "Distinct eligible keys",
+                    "Distinct-to-record ratio",
+                    "Singleton-key records",
+                    "Singleton record percentage",
+                    "Duplicate-key groups",
+                    "Records affected by duplicate keys",
+                    "Excess duplicate-key occurrences",
+                ],
+                "Source": side_values(result.source),
+                "Target": side_values(result.target),
+            }
+        ),
+        hide_index=True,
+    )
+    st.text(
+        f"Common distinct keys: {result.common} · Source-only distinct keys: {result.source_only} "
+        f"· Target-only distinct keys: {result.target_only}"
+    )
+
+
+def _show_keys(setup: ComparisonSetup) -> None:
+    st.subheader("Reconciliation keys")
+    settings = setup.settings.key
+    if setup.settings.mode is not ComparisonMode.KEY_BASED:
+        st.text("Saved reconciliation keys are dormant in this mode.")
+        return
+    report = setup.mapping()
+    available = tuple(item.pair for item in report.valid) if report else ()
+    if any(pair not in available for pair in settings.pairs):
+        st.warning("Some saved key pairs need review after a mapping or input change.")
+        for pair in settings.pairs:
+            st.text(_pair_label(pair))
+    token = str(hash((available, settings)))
+    with st.form(f"select_key_{token}"):
+        selected = st.multiselect(
+            "Key pairs in component order",
+            available,
+            format_func=_pair_label,
+            default=[pair for pair in settings.pairs if pair in available],
+        )
+        policy = st.selectbox(
+            "Invalid-key policy",
+            list(InvalidKeyPolicy),
+            index=list(InvalidKeyPolicy).index(settings.invalid_policy),
+        )
+        save = st.form_submit_button("Save key configuration")
+    if save and policy is not None:
+        try:
+            setup.set_keys(tuple(selected), invalid_policy=policy)
+            st.rerun()
+        except ValueError as error:
+            st.error(str(error))
+    st.text(
+        "Original key diagnostics use ingested values. Prepared-key validation remains pending."
+    )
+    if settings.pairs:
+        st.text("Selected key order · " + " / ".join(map(_pair_label, settings.pairs)))
+    for recommend, button in (
+        (False, "Analyze selected original key"),
+        (True, "Find key recommendations"),
+    ):
+        enabled = (
+            bool(available)
+            if recommend
+            else bool(settings.pairs) and set(settings.pairs) <= set(available)
+        )
+        study = setup.keys.current(recommend=recommend)
+        if st.button(button, disabled=not enabled):
+            try:
+                with st.spinner("Analyzing original key tuples…"):
+                    study = setup.keys.run(recommend=recommend)
+            except ValueError as error:
+                st.error(str(error))
+        if study is None:
+            continue
+        if study.diagnostic is not None:
+            _diagnostic(study.diagnostic)
+        elif recommend:
+            singles = sum(len(candidate.pairs) == 1 for candidate in study.candidates)
+            st.text(
+                f"Evaluated {singles} of {study.available_pairs} single-column candidates and "
+                f"{len(study.candidates) - singles} two-column candidates. "
+                f"Search limits: {SINGLE_LIMIT} singles and {COMPOSITE_LIMIT} pairs from the first {COMPOSITE_POOL} mappings."
+            )
+            candidate = st.selectbox(
+                "Recommended key",
+                study.candidates,
+                index=None,
+                format_func=lambda item: " / ".join(map(_pair_label, item.pairs)),
+            )
+            if candidate is not None:
+                st.text(
+                    "Type evidence · " + " / ".join(item.value for item in candidate.type_findings)
+                )
+                _show_key_counts(candidate.diagnostics)
+                if st.button("Apply recommended key"):
+                    try:
+                        setup.set_keys(candidate.pairs, invalid_policy=settings.invalid_policy)
+                        st.rerun()
+                    except ValueError as error:
+                        st.error(str(error))
+        else:
+            _show_key_counts(study.candidates[0].diagnostics)
+
+
 def _show_comparison_setup(setup: ComparisonSetup, *, show_schema: bool) -> None:
     mode = setup.settings.mode
     if st.session_state.get(_MODE_WIDGET) != mode:
@@ -753,6 +1066,8 @@ def _show_comparison_setup(setup: ComparisonSetup, *, show_schema: bool) -> None
         )
     if show_schema:
         _show_schema(setup)
+        _show_mapping(setup)
+        _show_keys(setup)
     assessment = setup.assess()
     st.text(f"Comparison readiness: {assessment.status.value}")
     for check in assessment.checks:

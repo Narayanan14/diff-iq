@@ -9,7 +9,7 @@ from test_comparison_setup import _ingest, _session
 from test_dataset_ingestion import MANUAL, SOURCE, TARGET
 from test_excel_ingestion import parse, sheet
 
-from diffiq.domain.comparison import CheckStatus, ComparisonMode, ModeValidationEvidence
+from diffiq.domain.comparison import CheckStatus, ComparisonMode
 from diffiq.domain.dataset import ValueKind
 from diffiq.domain.schema import (
     AmbiguousName,
@@ -140,6 +140,9 @@ def test_policy_does_not_fabricate_mappings_or_make_order_and_type_blockers():
     _ingest(selection, ingestion, SOURCE, b"A,B,Extra\n1,2,3\n")
     _ingest(selection, ingestion, TARGET, b"B,A\n3,text\n")
     flexible = setup.schema.refresh().report
+    setup.set_mode(ComparisonMode.ROW_POSITION)
+    mapping = setup.mapping().suggestions[0]
+    setup.save_mapping(mapping)
     assert setup.assess().status is CheckStatus.PENDING
     assert flexible.order_differs and flexible.common[0].type_finding is TypeFinding.DIFFERENT
     setup.set_schema(policy=SchemaPolicy.STRICT)
@@ -150,9 +153,10 @@ def test_policy_does_not_fabricate_mappings_or_make_order_and_type_blockers():
     _ingest(selection, ingestion, SOURCE, b"A,B\n1,2\n")
     report = setup.schema.refresh().report
     assert report.order_differs and not report.has_structural_differences
+    setup.save_mapping(setup.mapping().suggestions[0], replacing=mapping)
     assert setup.assess().status is CheckStatus.PENDING
-    explicit = ModeValidationEvidence(setup.assess().basis, mappings_valid=False)
-    assert setup.assess(explicit).status is CheckStatus.BLOCKED
+    setup.remove_mapping(setup.mapping().valid[0].pair)
+    assert setup.assess().status is CheckStatus.BLOCKED
 
 
 def test_inference_cache_survives_settings_and_drafts_and_retires_affected_side():

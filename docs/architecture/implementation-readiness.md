@@ -11,7 +11,7 @@
 | Runtime validation | Pending for dependency compatibility, correctness, security, resource lifetime, capacity and hosting. |
 | Product release | Readiness has not been established. Runtime, acceptance and environment evidence is still required. |
 
-This assessment preserves the full initial release scope and its 18 requirements. The baseline contains 475 granular specifications and 48 approved product decisions. Logical coverage is established for all 18 requirements, with pending decisions recorded against the owning components. R02 has moved to In Progress. Full acceptance remains Not Tested. [Canonical traceability](../requirements/traceability-matrix.md) · [Approved product decisions](../requirements/open-decisions.md#resolved-decisions)
+This assessment preserves the full initial release scope and its 18 requirements. The baseline contains 475 granular specifications and 49 approved product decisions. Logical coverage is established for all 18 requirements, with pending decisions recorded against the owning components. R02 has moved to In Progress. Full acceptance remains Not Tested. [Canonical traceability](../requirements/traceability-matrix.md) · [Approved product decisions](../requirements/open-decisions.md#resolved-decisions)
 
 ## Final architecture audit
 
@@ -45,7 +45,7 @@ Two Low findings were corrected. The audit identified no new Critical, High or M
 | Finding | Severity | Affected design and requirement | Description and implementation impact | Resolution and stage | Owner approval |
 | --- | --- | --- | --- | --- | --- |
 | ARCH-AUD-01 | Low | Session and state management, R11-FR-001 and R18-FR-006 | The interaction sequence referred to pinned prerequisites before the attempt acquired its input versions. A reader could re-use checks made against a replaced input. | Corrected in Batch 5. The diagram checks known blockers first, then verifies applicability after claiming the attempt and pinning inputs and settings. | No product change |
-| ARCH-AUD-02 | Low | Reconciliation engine design, R07-FR-002–003 and R07-AC-002–003 | Setup displayed key suggestions but the core contract did not explicitly name the owner of advisory recommendations and statistics. | Corrected in Batch 5. Core key analysis produces read-only two-sided evidence through the validation service. Selection remains explicit. Algorithm and statistics populations stay open. | No product change |
+| ARCH-AUD-02 | Low | Reconciliation engine design, R07-FR-002–003 and R07-AC-002–003 | Setup displayed key suggestions but the core contract did not explicitly name the owner of advisory recommendations and statistics. | Corrected in Batch 5. Core key analysis produces read-only two-sided evidence through the validation service. Selection remains explicit. Decision 49 resolves populations and the stage boundary. Algorithm tuning remains technical. | No product change |
 
 ## Mandatory implementation gates
 

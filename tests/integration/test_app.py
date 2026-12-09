@@ -347,3 +347,43 @@ def test_r04_mode_setup_preserves_data_and_selection_on_rerun():
     assert setup.settings.mode is ComparisonMode.KEY_BASED and setup.settings.revision == 3
     assert any(item.value == "Comparison readiness: Blocked" for item in app.text)
     assert not app.exception
+
+
+def test_r06_r07_setup_uses_native_inputs_and_requires_explicit_recommendation_selection():
+    app = AppTest.from_file(str(APP_PATH), default_timeout=15).run()
+    app.selectbox(key="Source_type").select(SourceFormat.DELIMITED).run()
+    app.file_uploader(key="Source_upload").upload(
+        "left.csv", b"Value,Extra\nalpha,x\nbeta,y\n"
+    ).run()
+    app.file_uploader(key="Target_upload").upload("right.xlsx", excel_bytes(["alpha"])).run()
+    action(app, Side.SOURCE, "Ingest Data")
+    action(app, Side.TARGET, "Ingest Data")
+    app.session_state["workflow_step"] = "Comparison Setup"
+    app.run()
+    setup = app.session_state["comparison_setup"]
+    (pair,) = setup.mapping().suggestions
+    assert setup.settings.mapping.mapped == ()
+    app.selectbox(key="mapping_suggestion").select(pair).run()
+    widget(app.button, "Accept suggested mapping").click().run()
+    assert setup.mapping().ordinary_count == 1
+    app.radio(key="schema_policy").set_value(SchemaPolicy.STRICT).run()
+    (extra,) = setup.mapping().unresolved
+    widget(app.selectbox, "Unmatched column").select(extra)
+    widget(app.button, "Exclude unmatched column").click().run()
+    assert not setup.mapping().unresolved
+    widget(app.button, "Find key recommendations").click().run()
+    assert setup.settings.key.pairs == ()
+    candidate = setup.keys.current(recommend=True).candidates[0]
+    widget(app.selectbox, "Recommended key").select(candidate).run()
+    widget(app.button, "Apply recommended key").click().run()
+    assert setup.settings.key.pairs == (pair,)
+    widget(app.button, "Analyze selected original key").click().run()
+    data = setup.keys.current().candidates[0].diagnostics
+    assert (data.common, data.source_only, data.target_only) == (1, 1, 0)
+    assert any("Common distinct keys: 1" in item.value for item in app.text)
+    profile = app.session_state["dataset_profiling"]
+    assert profile.get(Side.SOURCE).profile is profile.get(Side.TARGET).profile is None
+    app.radio(key="comparison_mode").set_value(ComparisonMode.KEYLESS).run()
+    assert any("keys are dormant" in item.value for item in app.text)
+    assert setup.settings.key.pairs == (pair,)
+    assert not app.exception

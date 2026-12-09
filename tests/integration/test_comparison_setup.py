@@ -6,6 +6,7 @@ import pytest
 from test_dataset_ingestion import MANUAL, SOURCE, TARGET, make_session, select
 
 from diffiq.domain.comparison import CheckStatus, ComparisonMode, ModeValidationEvidence
+from diffiq.domain.keys import InvalidKeyPolicy
 from diffiq.services.comparison_setup import ComparisonSetup
 from diffiq.services.dataset_ingestion import AttemptStatus
 
@@ -50,15 +51,21 @@ def test_ingestion_and_comparison_readiness_use_independent_evidence():
         "mappings" in check.message and check.status is CheckStatus.PENDING
         for check in pending.checks
     )
-    keyed = ModeValidationEvidence(
-        pending.basis, mappings_valid=True, keys_valid=True, rules_valid=True
-    )
-    assert setup.assess(keyed).status is CheckStatus.PENDING
     assert setup.schema.refresh().report is not None
+    assert setup.assess().status is CheckStatus.BLOCKED
+    pair = setup.mapping().suggestions[0]
+    setup.save_mapping(pair)
+    assert setup.assess().status is CheckStatus.BLOCKED
+    setup.set_keys((pair,), invalid_policy=InvalidKeyPolicy.EXCLUDE)
+    keyed = ModeValidationEvidence(setup.assess().basis, rules_valid=True)
     assert setup.assess(keyed).status is CheckStatus.PASSED
-    assert setup.assess(replace(keyed, mappings_valid=False)).status is CheckStatus.BLOCKED
-    assert setup.assess(replace(keyed, keys_valid=False)).status is CheckStatus.BLOCKED
-    assert setup.assess(replace(keyed, rules_valid=False)).status is CheckStatus.BLOCKED
+    setup.save_mapping(pair, replacing=pair, compare=False)
+    assert setup.assess().status is CheckStatus.BLOCKED
+    setup.save_mapping(pair, replacing=pair)
+    assert (
+        setup.assess(replace(keyed, basis=setup.assess().basis, rules_valid=False)).status
+        is CheckStatus.BLOCKED
+    )
 
     setup.set_mode(ComparisonMode.ROW_POSITION)
     assert setup.assess(keyed).status is CheckStatus.PENDING
@@ -96,11 +103,10 @@ def test_ingestion_and_comparison_readiness_use_independent_evidence():
     assert conflict.nulls_equal is False
 
     setup.set_mode(ComparisonMode.KEY_BASED)
+    assert setup.settings.key.pairs == (pair,)
     assert setup.assess(keyed).status is CheckStatus.PENDING
-    assert (
-        setup.assess(replace(keyed, basis=setup.assess().basis, keys_valid=False)).status
-        is CheckStatus.BLOCKED
-    )
+    setup.set_keys((), invalid_policy=InvalidKeyPolicy.EXCLUDE)
+    assert setup.assess().status is CheckStatus.BLOCKED
 
 
 @pytest.mark.parametrize("side", [SOURCE, TARGET])
@@ -111,7 +117,10 @@ def test_dataset_transitions_preserve_settings_and_reject_old_validation(side, t
         _ingest(selection, ingestion, current)
     other = TARGET if side is SOURCE else SOURCE
     unaffected = ingestion.get(other).dataset
-    settings = setup.set_mode(ComparisonMode.ROW_POSITION)
+    setup.set_mode(ComparisonMode.ROW_POSITION)
+    assert setup.schema.refresh().report is not None
+    setup.save_mapping(setup.mapping().suggestions[0])
+    settings = setup.settings
     previous = setup.assess().basis
     evidence = ModeValidationEvidence(previous, mappings_valid=True, rules_valid=True)
     assert setup.schema.refresh().report is not None

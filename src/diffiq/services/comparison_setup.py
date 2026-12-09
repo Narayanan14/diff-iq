@@ -12,10 +12,20 @@ from diffiq.domain.comparison import (
     ValidationBasis,
     assess_comparison,
 )
+from diffiq.domain.keys import InvalidKeyPolicy, KeySettings
+from diffiq.domain.mapping import (
+    ColumnBinding,
+    ColumnPair,
+    MappedColumn,
+    MappingReport,
+    MappingSettings,
+    assess_mapping,
+)
 from diffiq.domain.schema import NameMatching, SchemaPolicy
 from diffiq.domain.sources import Side
 from diffiq.services.dataset_ingestion import DatasetIngestion
 from diffiq.services.dataset_selection import DatasetSelection
+from diffiq.services.key_analysis import KeyAnalysis, KeyLimits
 from diffiq.services.schema_comparison import SchemaComparison, SchemaLimits
 
 
@@ -27,6 +37,7 @@ class ComparisonSetup:
         ingestion: DatasetIngestion,
         *,
         schema_limits: SchemaLimits = SchemaLimits(),
+        key_limits: KeyLimits = KeyLimits(),
     ) -> None:
         self._owner = owner
         self._selection = selection
@@ -34,6 +45,9 @@ class ComparisonSetup:
         self._settings = ComparisonSettings()
         self.schema = SchemaComparison(
             selection, ingestion, lambda: self._settings.schema, schema_limits
+        )
+        self.keys = KeyAnalysis(
+            owner, selection, ingestion, lambda: self._settings, self.mapping, key_limits
         )
 
     @property
@@ -70,6 +84,97 @@ class ComparisonSetup:
                 )
             return self._settings
 
+    def mapping(self) -> MappingReport | None:
+        with self._selection.locked():
+            report = self.schema.current().report
+            return assess_mapping(report, self._settings.mapping) if report is not None else None
+
+    def _set_mapping(self, mapping: MappingSettings) -> None:
+        if mapping != self._settings.mapping:
+            self._settings = replace(
+                self._settings, mapping=mapping, revision=self._settings.revision + 1
+            )
+
+    def save_mapping(
+        self, pair: ColumnPair, *, compare: bool = True, replacing: ColumnPair | None = None
+    ) -> None:
+        with self._selection.locked():
+            report = self.mapping()
+            settings = self._settings.mapping
+            if (
+                report is None
+                or pair.source not in report.source
+                or pair.target not in report.target
+            ):
+                raise ValueError("Select columns from both current datasets.")
+            if replacing is not None and not any(
+                item.pair == replacing for item in settings.mapped
+            ):
+                raise ValueError(
+                    "The mapping being edited has changed. Review the current choices."
+                )
+            remaining = tuple(item for item in settings.mapped if item.pair != replacing)
+            if any(
+                item.pair.source == pair.source or item.pair.target == pair.target
+                for item in remaining
+            ):
+                raise ValueError(
+                    "One of these columns already has a mapping. Edit or remove that mapping first."
+                )
+            if (Side.SOURCE, pair.source) in settings.excluded or (
+                Side.TARGET,
+                pair.target,
+            ) in settings.excluded:
+                raise ValueError(
+                    "Remove the unmatched column exclusion before mapping this column."
+                )
+            item = MappedColumn(pair, compare)
+            if replacing is None:
+                mapped = (*remaining, item)
+            else:
+                mapped = tuple(
+                    item if existing.pair == replacing else existing for existing in settings.mapped
+                )
+            self._set_mapping(replace(settings, mapped=mapped))
+
+    def remove_mapping(self, pair: ColumnPair) -> None:
+        with self._selection.locked():
+            settings = self._settings.mapping
+            mapped = tuple(item for item in settings.mapped if item.pair != pair)
+            self._set_mapping(replace(settings, mapped=mapped))
+
+    def exclude_column(self, side: Side, column: ColumnBinding, *, exclude: bool = True) -> None:
+        with self._selection.locked():
+            settings = self._settings.mapping
+            item = (side, column)
+            if not exclude:
+                self._set_mapping(
+                    replace(settings, excluded=tuple(x for x in settings.excluded if x != item))
+                )
+                return
+            if item in settings.excluded:
+                return
+            report = self.mapping()
+            if report is None or item not in report.unmapped:
+                raise ValueError("Select an unmatched column from a current dataset.")
+            self._set_mapping(replace(settings, excluded=(*settings.excluded, item)))
+
+    def set_keys(self, pairs: tuple[ColumnPair, ...], *, invalid_policy: InvalidKeyPolicy) -> None:
+        with self._selection.locked():
+            if self._settings.mode is not ComparisonMode.KEY_BASED:
+                raise ValueError("Select Key-based mode before editing reconciliation keys.")
+            mapping = self.mapping()
+            if len(set(pairs)) != len(pairs) or (
+                pairs
+                and (mapping is None or not set(pairs) <= {item.pair for item in mapping.valid})
+            ):
+                raise ValueError("Select distinct current mapped pairs for the key.")
+            key = KeySettings(pairs, InvalidKeyPolicy(invalid_policy))
+            if key != self._settings.key:
+                self._settings = replace(
+                    self._settings, key=key, revision=self._settings.revision + 1
+                )
+
     def assess(self, evidence: ModeValidationEvidence | None = None) -> ComparisonAssessment:
         with self._selection.locked():
             source = self._ingestion.get(Side.SOURCE)
@@ -82,14 +187,12 @@ class ComparisonSetup:
             )
             ready = source.ready and target.ready
             schema = self.schema.current()
+            mapping = self.mapping()
             check = None
             if schema.diagnostic is not None:
                 check = ComparisonCheck(CheckStatus.BLOCKED, schema.diagnostic.message)
-            if schema.report is not None:
-                if (
-                    schema.report.has_structural_differences
-                    and basis.settings.schema.policy is SchemaPolicy.STRICT
-                ):
+            if mapping is not None:
+                if mapping.unresolved and basis.settings.schema.policy is SchemaPolicy.STRICT:
                     check = ComparisonCheck(
                         CheckStatus.BLOCKED,
                         "Strict schema policy requires resolution of unmatched or ambiguous columns.",
@@ -99,4 +202,18 @@ class ComparisonSetup:
                         CheckStatus.PASSED,
                         "Initial structural check passed under the selected schema policy.",
                     )
+                valid = (
+                    not mapping.invalid
+                    and not mapping.invalid_exclusions
+                    and mapping.ordinary_count > 0
+                )
+                key_pairs = self._settings.key.pairs
+                keys_valid = bool(key_pairs) and set(key_pairs) <= {
+                    item.pair for item in mapping.valid
+                }
+                evidence = (
+                    replace(evidence, mappings_valid=valid, keys_valid=keys_valid)
+                    if evidence is not None and evidence.basis == basis
+                    else ModeValidationEvidence(basis, mappings_valid=valid, keys_valid=keys_valid)
+                )
         return assess_comparison(basis, inputs_ready=ready, evidence=evidence, schema_check=check)

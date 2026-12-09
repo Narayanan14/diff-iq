@@ -2,7 +2,7 @@
 
 ## Approval status
 
-Approved. Implementation is Not Started. Verification is Not Tested.
+Approved. Implementation is In Progress. Mapping and preliminary validation are implemented. See [criterion evidence](traceability-matrix.md#r06-column-mapping-evidence).
 
 ## Objective
 
