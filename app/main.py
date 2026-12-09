@@ -7,6 +7,7 @@ from uuid import uuid4
 
 import polars as pl
 import streamlit as st
+from normalization_ui import show_normalization, show_preparation
 
 from diffiq import __version__
 from diffiq.domain.comparison import ComparisonMode
@@ -15,7 +16,6 @@ from diffiq.domain.duplicates import (
     DeduplicationConfig,
     DuplicateBasis,
     OrderColumn,
-    PreparationErrorPolicy,
     ResidualDuplicatePolicy,
     Retention,
     TiePolicy,
@@ -1106,10 +1106,15 @@ def _deduplication_editor(setup: ComparisonSetup, side: Side) -> None:
 def _show_deduplication_preview(preview: DeduplicationPreview, prefix: str) -> None:
     if preview.diagnostic is not None:
         _diagnostic(preview.diagnostic)
+    if preview.prepared is not None:
+        if preview.key_collisions:
+            st.warning(f"Normalization-induced deduplication key groups {preview.key_collisions:,}")
+        with st.expander("Working operands and conversion diagnostics"):
+            show_preparation(preview.prepared, f"{prefix}_prepared_{preview.basis.revision}")
     audit = preview.audit
     if audit is None:
         return
-    st.caption("Preparation preview using ingested values. R09 normalization is pending.")
+    st.caption("Preparation preview · original lineage and prospective deduplication")
     if audit.blocked:
         st.error("Deduplication preparation is blocked. Review the audit reasons below.")
     else:
@@ -1225,13 +1230,6 @@ def _deduplication_order(column: ColumnBinding, saved: OrderColumn, prefix: str)
 def _show_duplicates(setup: ComparisonSetup) -> None:
     st.subheader("Duplicate handling")
     settings = setup.settings
-    policy = st.selectbox(
-        "Deduplication input errors",
-        list(PreparationErrorPolicy),
-        index=list(PreparationErrorPolicy).index(settings.duplicates.errors),
-    )
-    if policy is not None and policy is not settings.duplicates.errors:
-        setup.set_preparation_error_policy(policy)
     if settings.mode is ComparisonMode.KEY_BASED:
         residual = st.selectbox(
             "Remaining duplicate reconciliation keys",
@@ -1270,6 +1268,7 @@ def _show_comparison_setup(setup: ComparisonSetup, *, show_schema: bool) -> None
         _show_schema(setup)
         _show_mapping(setup)
         _show_keys(setup)
+        show_normalization(setup)
         _show_duplicates(setup)
     assessment = setup.assess()
     st.text(f"Comparison readiness: {assessment.status.value}")

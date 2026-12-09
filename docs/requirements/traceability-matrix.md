@@ -12,7 +12,7 @@ All 18 requirements are approved at the product level and have individual specif
 | R06 | Column Mapping | [R06 specification](R06-column-mapping.md) | Approved | Documented | In Progress | [Comparison Setup](../../app/main.py) · [Mapping](../../src/diffiq/domain/mapping.py) | [Mapping tests](../../tests/integration/test_column_mapping.py) | Not Tested |
 | R07 | Key Selection and Validation | [R07 specification](R07-key-selection-and-validation.md) | Approved | Documented | In Progress | [Comparison Setup](../../app/main.py) · [Key analysis](../../src/diffiq/services/key_analysis.py) | [Key tests](../../tests/integration/test_key_analysis.py) | Not Tested |
 | R08 | Duplicate Handling | [R08 specification](R08-duplicate-handling.md) | Approved | Documented | In Progress | [Original diagnostics and preview](../../src/diffiq/services/duplicate_analysis.py) | [Scoped evidence](#r08-duplicate-handling-evidence) | Not Tested |
-| R09 | Data Normalization | [R09 specification](R09-data-normalization.md) | Approved | Documented | Not Started | — | — | Not Tested |
+| R09 | Data Normalization | [R09 specification](R09-data-normalization.md) | Approved | Documented | In Progress | [Typed preparation](../../src/diffiq/domain/normalization_prepare.py) | [Scoped evidence](#r09-normalization-evidence) | Not Tested |
 | R10 | Comparison Rules and Tolerances | [R10 specification](R10-comparison-rules-and-tolerances.md) | Approved | Documented | Not Started | — | — | Not Tested |
 | R11 | Reconciliation Engine | [R11 specification](R11-reconciliation-engine.md) | Approved | Documented | Not Started | — | — | Not Tested |
 | R12 | Results Dashboard | [R12 specification](R12-results-dashboard.md) | Approved | Documented | Not Started | — | — | Not Tested |
@@ -35,6 +35,16 @@ All 18 requirements are approved at the product level and have individual specif
 | [51](open-decisions.md#decision-51--typed-excel-errors-in-deduplication) | R08-FR-001/003, R08-BR-002/003/006, R08-AC-001/006/009, R09-AC-008, R11-BR-003 |
 | [52](open-decisions.md#decision-52--missing-deduplication-key-components) | R08-FR-002, R08-BR-002/003, R08-AC-003/006, R09-FR-005 |
 | [53](open-decisions.md#decision-53--null-equality-in-identical-first-matching) | R08-BR-006, R08-AC-009, R10-FR-007, R11-FR-004 |
+
+## Decisions 54–58 traceability
+
+| Decision | Applicable specifications |
+| --- | --- |
+| [54](open-decisions.md#decision-54--global-activation-and-overrides) | R09-FR-001/005/008, R09-NFR-001, R09-BR-001/002, R09-AC-002/005/009, R08-FR-003 |
+| [55](open-decisions.md#decision-55--unicode-whitespace-and-transformation-order) | R09-FR-002/005/006, R09-BR-001/002, R09-AC-001/005/006 |
+| [56](open-decisions.md#decision-56--exact-numeric-conversion) | R09-FR-003, R09-BR-002/004/005, R09-AC-003/007/009 |
+| [57](open-decisions.md#decision-57--temporal-conversion) | R09-FR-004, R09-BR-003, R09-AC-004/009 |
+| [58](open-decisions.md#decision-58--boolean-conversion) | R09-FR-006, R09-BR-002, R09-AC-006 |
 
 ## M-03 approved resolutions
 
@@ -423,7 +433,7 @@ Decisions [42–45](open-decisions.md#r03-product-decision-resolution) verify th
 | AC-002 | Passed | Bounded two-sided single and composite recommendations, exact original diagnostics and explicit acceptance. |
 | AC-003 | Partial | Original counts and stage labels verified. Prepared conversion and compatibility remain downstream. |
 | AC-004 | Partial | Null/error diagnostics, union accounting and policies verified. Final classification requires R09/R11. |
-| AC-005 | Open | Prepared collisions and residual duplicate policy require R08/R09/R11. |
+| AC-005 | Partial | R09 verifies pre-removal collisions. Final surviving-key validation and residual policy require R11. |
 | AC-006 | Partial | Mode applicability and dormant settings verified. Exact normalized matching requires R10/R11. |
 
 R05-AC-004–006 gain preliminary mapping/exclusion, revalidation and empty-scope evidence. R04-AC-007 gains actual mapping and key selection evidence. R01-AC-006 and R02-AC-007/013/014 gain version-bound mapping evidence where applicable. Dependent execution and prepared assertions remain open.
@@ -449,7 +459,7 @@ R05-AC-004–006 gain preliminary mapping/exclusion, revalidation and empty-scop
 | R08-BR-007 | Business rule | Mode applicability | — | [Foundation](../../src/diffiq/domain/deduplication.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Duplicate tests](../../tests/integration/test_duplicate_analysis.py) | Not Tested |
 | R08-AC-001 | Acceptance criterion | Duplicate detection and counts | R08-FR-001 | [Foundation](../../src/diffiq/domain/deduplication.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Duplicate tests](../../tests/integration/test_duplicate_analysis.py) | Passed |
 | R08-AC-002 | Acceptance criterion | Independent opt-in and preview | R08-FR-002, R08-FR-003, R08-BR-001 | [Foundation](../../src/diffiq/domain/deduplication.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Duplicate tests](../../tests/integration/test_duplicate_analysis.py) | Not Tested |
-| R08-AC-003 | Acceptance criterion | Deduplication basis and ingested order | R08-FR-002, R08-FR-004, R08-BR-002 | [Foundation](../../src/diffiq/domain/deduplication.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Duplicate tests](../../tests/integration/test_duplicate_analysis.py) | Not Tested |
+| R08-AC-003 | Acceptance criterion | Deduplication basis and ingested order | R08-FR-002, R08-FR-004, R08-BR-002 | [Foundation](../../src/diffiq/domain/deduplication.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Duplicate tests](../../tests/integration/test_duplicate_analysis.py) | Passed |
 | R08-AC-004 | Acceptance criterion | Order, direction, and nulls | R08-FR-004 | [Foundation](../../src/diffiq/domain/deduplication.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Duplicate tests](../../tests/integration/test_duplicate_analysis.py) | Passed |
 | R08-AC-005 | Acceptance criterion | Tie policies | R08-FR-005, R08-BR-004 | [Foundation](../../src/diffiq/domain/deduplication.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Duplicate tests](../../tests/integration/test_duplicate_analysis.py) | Not Tested |
 | R08-AC-006 | Acceptance criterion | Invalid deduplication inputs | R08-BR-003, R11-FR-003 | [Foundation](../../src/diffiq/domain/deduplication.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Duplicate tests](../../tests/integration/test_duplicate_analysis.py) | Not Tested |
@@ -465,11 +475,11 @@ Scope includes native input preparation, exact original diagnostics and session-
 | Criterion | Status | Evidence or remaining dependency |
 | --- | --- | --- |
 | AC-001 | Passed | Exact original groups and Decision 49 reconciliation-key counts verified independently, including the 2 groups / 5 affected / 3 excess fixture and typed error exclusions. |
-| AC-002 | Partial | Independent opt-in, single/composite keys, unchanged originals, revision fencing and audit verified. Real R09 normalization and R11 execution revalidation remain. |
-| AC-003 | Partial | Original grouping and ingested first/last survivors verified. R09 still supplies actual normalized-only key collisions. |
+| AC-002 | Partial | Independent opt-in, single/composite keys, unchanged originals, revision fencing and audit verified. Actual normalized preview is verified. R11 execution revalidation remains. |
+| AC-003 | Passed | Original grouping and ingested first/last survivors verified. Actual normalized-only grouping and collision evidence verified with R09. |
 | AC-004 | Passed | Native timestamp and numeric ordering, combined precedence, both directions and both null placements verified. Typed conversion of raw text remains in R09. |
 | AC-005 | Partial | All tie policies and failed order group preservation verified at preparation. R11 reconciliation and Strict acceptance remain. |
-| AC-006 | Partial | Native missing/error inputs and supplied working conversion failures remain distinct, with whole-group order protection. R09 conversion and R11 continuation remain. |
+| AC-006 | Partial | Native missing/error inputs and supplied working conversion failures remain distinct, with whole-group order protection. Actual R09 conversion is verified. R11 continuation remains. |
 | AC-007 | Passed | Two-sided prospective audit preserves original IDs and locators, strategy and ordering values, group and survivor references, and reasons. Authoritative publication remains in R11. |
 | AC-008 | Open | R11 owns residual Strict and union-based cross-side exclusion. |
 | AC-009 | Open | R09/R10/R11 provide normalized equality, rule comparison and residual occurrence matching under Decision 53. |
@@ -481,30 +491,48 @@ R01-AC-006 and R02-AC-007/013/014 gain side-local preview lifecycle, typed input
 
 | Granular ID | Type | Summary | Verifies | Implementation references | Test references | Verification status |
 | --- | --- | --- | --- | --- | --- | --- |
-| R09-FR-001 | Functional requirement | Normalization settings | — | — | — | Not Tested |
-| R09-FR-002 | Functional requirement | String operations | — | — | — | Not Tested |
-| R09-FR-003 | Functional requirement | Numeric conversions | — | — | — | Not Tested |
-| R09-FR-004 | Functional requirement | Temporal conversions | — | — | — | Not Tested |
-| R09-FR-005 | Functional requirement | Null representations | — | — | — | Not Tested |
-| R09-FR-006 | Functional requirement | Boolean conversion | — | — | — | Not Tested |
-| R09-FR-007 | Functional requirement | Conversion failure policy and retry | — | — | — | Not Tested |
-| R09-FR-008 | Functional requirement | Normalization traceability | — | — | — | Not Tested |
-| R09-FR-009 | Functional requirement | Key revalidation | — | — | — | Not Tested |
-| R09-NFR-001 | Non-functional requirement | Determinism | — | — | — | Not Tested |
-| R09-BR-001 | Business rule | Working values only | — | — | — | Not Tested |
-| R09-BR-002 | Business rule | Explicit normalization | — | — | — | Not Tested |
-| R09-BR-003 | Business rule | Ambiguous date input | — | — | — | Not Tested |
-| R09-BR-004 | Business rule | Strict conversion failures | — | — | — | Not Tested |
-| R09-BR-005 | Business rule | Reported conversion failures | — | — | — | Not Tested |
-| R09-AC-001 | Acceptance criterion | String operations and opt-in | R09-FR-002, R09-BR-001, R09-BR-002 | — | — | Not Tested |
-| R09-AC-002 | Acceptance criterion | Overrides, validation, and determinism | R09-FR-001, R09-NFR-001 | — | — | Not Tested |
-| R09-AC-003 | Acceptance criterion | Numeric formats | R09-FR-003, R09-BR-002 | — | — | Not Tested |
-| R09-AC-004 | Acceptance criterion | Temporal formats and ambiguity | R09-FR-004, R09-BR-003 | — | — | Not Tested |
-| R09-AC-005 | Acceptance criterion | Null representation control | R09-FR-005, R09-BR-001, R09-BR-002 | — | — | Not Tested |
-| R09-AC-006 | Acceptance criterion | Explicit Boolean conversion | R09-FR-006, R09-BR-002 | — | — | Not Tested |
-| R09-AC-007 | Acceptance criterion | Default Strict failures and retry | R09-FR-007, R09-BR-001, R09-BR-004 | — | — | Not Tested |
-| R09-AC-008 | Acceptance criterion | Report and continue | R09-FR-007, R09-FR-008, R09-BR-001, R09-BR-005, R11-BR-003 | — | — | Not Tested |
-| R09-AC-009 | Acceptance criterion | Traceability, key collisions, and comparison stages | R09-FR-008, R09-FR-009, R09-BR-001, R09-BR-002, R08-BR-006 | — | — | Not Tested |
+| R09-FR-001 | Functional requirement | Normalization settings | — | [Typed preparation](../../src/diffiq/domain/normalization_prepare.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Settings and integration](../../tests/integration/test_normalization.py) · [Typed oracles](../../tests/integration/test_normalization_values.py) | Not Tested |
+| R09-FR-002 | Functional requirement | String operations | — | [Typed preparation](../../src/diffiq/domain/normalization_prepare.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Settings and integration](../../tests/integration/test_normalization.py) · [Typed oracles](../../tests/integration/test_normalization_values.py) | Not Tested |
+| R09-FR-003 | Functional requirement | Numeric conversions | — | [Typed preparation](../../src/diffiq/domain/normalization_prepare.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Settings and integration](../../tests/integration/test_normalization.py) · [Typed oracles](../../tests/integration/test_normalization_values.py) | Not Tested |
+| R09-FR-004 | Functional requirement | Temporal conversions | — | [Typed preparation](../../src/diffiq/domain/normalization_prepare.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Settings and integration](../../tests/integration/test_normalization.py) · [Typed oracles](../../tests/integration/test_normalization_values.py) | Not Tested |
+| R09-FR-005 | Functional requirement | Null representations | — | [Typed preparation](../../src/diffiq/domain/normalization_prepare.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Settings and integration](../../tests/integration/test_normalization.py) · [Typed oracles](../../tests/integration/test_normalization_values.py) | Not Tested |
+| R09-FR-006 | Functional requirement | Boolean conversion | — | [Typed preparation](../../src/diffiq/domain/normalization_prepare.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Settings and integration](../../tests/integration/test_normalization.py) · [Typed oracles](../../tests/integration/test_normalization_values.py) | Not Tested |
+| R09-FR-007 | Functional requirement | Conversion failure policy and retry | — | [Typed preparation](../../src/diffiq/domain/normalization_prepare.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Settings and integration](../../tests/integration/test_normalization.py) · [Typed oracles](../../tests/integration/test_normalization_values.py) | Not Tested |
+| R09-FR-008 | Functional requirement | Normalization traceability | — | [Typed preparation](../../src/diffiq/domain/normalization_prepare.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Settings and integration](../../tests/integration/test_normalization.py) · [Typed oracles](../../tests/integration/test_normalization_values.py) | Not Tested |
+| R09-FR-009 | Functional requirement | Key revalidation | — | [Typed preparation](../../src/diffiq/domain/normalization_prepare.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Settings and integration](../../tests/integration/test_normalization.py) · [Typed oracles](../../tests/integration/test_normalization_values.py) | Not Tested |
+| R09-NFR-001 | Non-functional requirement | Determinism | — | [Typed preparation](../../src/diffiq/domain/normalization_prepare.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Settings and integration](../../tests/integration/test_normalization.py) · [Typed oracles](../../tests/integration/test_normalization_values.py) | Not Tested |
+| R09-BR-001 | Business rule | Working values only | — | [Typed preparation](../../src/diffiq/domain/normalization_prepare.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Settings and integration](../../tests/integration/test_normalization.py) · [Typed oracles](../../tests/integration/test_normalization_values.py) | Not Tested |
+| R09-BR-002 | Business rule | Explicit normalization | — | [Typed preparation](../../src/diffiq/domain/normalization_prepare.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Settings and integration](../../tests/integration/test_normalization.py) · [Typed oracles](../../tests/integration/test_normalization_values.py) | Not Tested |
+| R09-BR-003 | Business rule | Ambiguous date input | — | [Typed preparation](../../src/diffiq/domain/normalization_prepare.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Settings and integration](../../tests/integration/test_normalization.py) · [Typed oracles](../../tests/integration/test_normalization_values.py) | Not Tested |
+| R09-BR-004 | Business rule | Strict conversion failures | — | [Typed preparation](../../src/diffiq/domain/normalization_prepare.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Settings and integration](../../tests/integration/test_normalization.py) · [Typed oracles](../../tests/integration/test_normalization_values.py) | Not Tested |
+| R09-BR-005 | Business rule | Reported conversion failures | — | [Typed preparation](../../src/diffiq/domain/normalization_prepare.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Settings and integration](../../tests/integration/test_normalization.py) · [Typed oracles](../../tests/integration/test_normalization_values.py) | Not Tested |
+| R09-AC-001 | Acceptance criterion | String operations and opt-in | R09-FR-002, R09-BR-001, R09-BR-002 | [Typed preparation](../../src/diffiq/domain/normalization_prepare.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Settings and integration](../../tests/integration/test_normalization.py) · [Typed oracles](../../tests/integration/test_normalization_values.py) | Passed |
+| R09-AC-002 | Acceptance criterion | Overrides, validation, and determinism | R09-FR-001, R09-NFR-001 | [Typed preparation](../../src/diffiq/domain/normalization_prepare.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Settings and integration](../../tests/integration/test_normalization.py) · [Typed oracles](../../tests/integration/test_normalization_values.py) | Passed |
+| R09-AC-003 | Acceptance criterion | Numeric formats | R09-FR-003, R09-BR-002 | [Typed preparation](../../src/diffiq/domain/normalization_prepare.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Settings and integration](../../tests/integration/test_normalization.py) · [Typed oracles](../../tests/integration/test_normalization_values.py) | Passed |
+| R09-AC-004 | Acceptance criterion | Temporal formats and ambiguity | R09-FR-004, R09-BR-003 | [Typed preparation](../../src/diffiq/domain/normalization_prepare.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Settings and integration](../../tests/integration/test_normalization.py) · [Typed oracles](../../tests/integration/test_normalization_values.py) | Passed |
+| R09-AC-005 | Acceptance criterion | Null representation control | R09-FR-005, R09-BR-001, R09-BR-002 | [Typed preparation](../../src/diffiq/domain/normalization_prepare.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Settings and integration](../../tests/integration/test_normalization.py) · [Typed oracles](../../tests/integration/test_normalization_values.py) | Not Tested |
+| R09-AC-006 | Acceptance criterion | Explicit Boolean conversion | R09-FR-006, R09-BR-002 | [Typed preparation](../../src/diffiq/domain/normalization_prepare.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Settings and integration](../../tests/integration/test_normalization.py) · [Typed oracles](../../tests/integration/test_normalization_values.py) | Passed |
+| R09-AC-007 | Acceptance criterion | Default Strict failures and retry | R09-FR-007, R09-BR-001, R09-BR-004 | [Typed preparation](../../src/diffiq/domain/normalization_prepare.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Settings and integration](../../tests/integration/test_normalization.py) · [Typed oracles](../../tests/integration/test_normalization_values.py) | Not Tested |
+| R09-AC-008 | Acceptance criterion | Report and continue | R09-FR-007, R09-FR-008, R09-BR-001, R09-BR-005, R11-BR-003 | [Typed preparation](../../src/diffiq/domain/normalization_prepare.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Settings and integration](../../tests/integration/test_normalization.py) · [Typed oracles](../../tests/integration/test_normalization_values.py) | Not Tested |
+| R09-AC-009 | Acceptance criterion | Traceability, key collisions, and comparison stages | R09-FR-008, R09-FR-009, R09-BR-001, R09-BR-002, R08-BR-006 | [Typed preparation](../../src/diffiq/domain/normalization_prepare.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Settings and integration](../../tests/integration/test_normalization.py) · [Typed oracles](../../tests/integration/test_normalization_values.py) | Not Tested |
+
+#### R09 normalization evidence
+
+Headless verification covers independent settings and typed conversion oracles. [AppTest](../../tests/integration/test_app.py) exercises draft, apply, discard and normalizing preparation. These are setup and preparation checks. Matching, record dispositions, authoritative publication and reports remain downstream.
+
+| Criterion | Status | Evidence or remaining dependency |
+| --- | --- | --- |
+| AC-001 | Passed | Opt-in Unicode, case, trimming and whitespace transformations and unchanged control columns. |
+| AC-002 | Passed | Per-operation overrides, role activation, configuration rejection and deterministic reruns. |
+| AC-003 | Passed | Exact numeric oracles, grouping, scientific opt-in, range and no inferred coercion. |
+| AC-004 | Passed | Mixed unambiguous formats, explicit no-fallback parsing, timezone instant and date boundaries, DST and precision. |
+| AC-005 | Partial | Genuine and derived null states, token settings and preserved originals verified. R10/R11 null match outcomes remain. |
+| AC-006 | Passed | Explicit text and numeric token semantics, native Boolean preservation and overlap validation. |
+| AC-007 | Partial | Strict preparation, actionable diagnostics and revision-bound retry verified. R11 owns authoritative admission and failure status. |
+| AC-008 | Partial | Typed Excel errors, separate failures, and actual R08 failed-order/key preservation verified. R11 owns pairs, signatures, alignment and outcome accounting. |
+| AC-009 | Partial | Pre-removal reconciliation and deduplication collisions, original versus prepared evidence, typed ordering, and actual Strict compatibility verified. R10/R11 own comparison and authoritative surviving-key decisions. |
+
+R02-AC-008/013/014/017 and R03-AC-003/008 gain scoped original fidelity and typed error evidence. R05-AC-003 and R06-AC-004/005 gain actual Strict compatibility and independent-role preparation evidence. R07-AC-003–005 and R08-AC-002/003/005/006 gain normalized preparation evidence. Mode-specific alignment and final dispositions remain pending.
 
 ### R10 — [Comparison Rules and Tolerances](R10-comparison-rules-and-tolerances.md)
 

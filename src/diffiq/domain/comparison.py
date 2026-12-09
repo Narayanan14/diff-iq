@@ -7,6 +7,7 @@ from uuid import UUID
 from diffiq.domain.duplicates import DuplicateSettings
 from diffiq.domain.keys import KeySettings
 from diffiq.domain.mapping import MappingSettings
+from diffiq.domain.normalization import NormalizationSettings
 from diffiq.domain.schema import SchemaSettings
 
 
@@ -24,6 +25,7 @@ class ComparisonSettings:
     mapping: MappingSettings = MappingSettings()
     key: KeySettings = KeySettings()
     duplicates: DuplicateSettings = DuplicateSettings()
+    normalization: NormalizationSettings = NormalizationSettings()
 
 
 @dataclass(frozen=True, slots=True)

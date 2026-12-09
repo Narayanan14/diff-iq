@@ -1,6 +1,7 @@
 """Session-owned comparison settings and version-bound preliminary assessment."""
 
 from dataclasses import replace
+from typing import Literal
 
 from diffiq.domain.comparison import (
     CheckStatus,
@@ -28,12 +29,26 @@ from diffiq.domain.mapping import (
     MappingSettings,
     assess_mapping,
 )
+from diffiq.domain.normalization import (
+    MAX_COLUMNS,
+    EffectiveRule,
+    NormalizationSettings,
+    Role,
+    resolve_rule,
+)
+from diffiq.domain.normalization_prepare import NormalizationLimits
 from diffiq.domain.schema import NameMatching, SchemaPolicy
 from diffiq.domain.sources import Side
 from diffiq.services.dataset_ingestion import DatasetIngestion
 from diffiq.services.dataset_selection import DatasetSelection
 from diffiq.services.duplicate_analysis import DuplicateAnalysis, DuplicateLimits
 from diffiq.services.key_analysis import KeyAnalysis, KeyLimits
+from diffiq.services.normalization_analysis import (
+    PreparationPlan,
+    PreparationScope,
+    StrictPair,
+    required_pair,
+)
 from diffiq.services.schema_comparison import SchemaComparison, SchemaLimits
 
 
@@ -47,11 +62,13 @@ class ComparisonSetup:
         schema_limits: SchemaLimits = SchemaLimits(),
         key_limits: KeyLimits = KeyLimits(),
         duplicate_limits: DuplicateLimits = DuplicateLimits(),
+        normalization_limits: NormalizationLimits = NormalizationLimits(),
     ) -> None:
         self._owner = owner
         self._selection = selection
         self._ingestion = ingestion
         self._settings = ComparisonSettings()
+        self._normalization_draft = self._settings.normalization
         self.schema = SchemaComparison(
             selection, ingestion, lambda: self._settings.schema, schema_limits
         )
@@ -59,7 +76,12 @@ class ComparisonSetup:
             owner, selection, ingestion, lambda: self._settings, self.mapping, key_limits
         )
         self.duplicates = DuplicateAnalysis(
-            selection, ingestion, duplicate_limits, lambda: self._settings.duplicates
+            selection,
+            ingestion,
+            duplicate_limits,
+            lambda: self._settings.duplicates,
+            self._normalization_plan,
+            normalization_limits,
         )
 
     @property
@@ -67,12 +89,213 @@ class ComparisonSetup:
         with self._selection.locked():
             return self._settings
 
+    @property
+    def normalization_draft(self) -> NormalizationSettings:
+        with self._selection.locked():
+            return self._normalization_draft
+
+    def stage_normalization(self, settings: NormalizationSettings) -> None:
+        with self._selection.locked():
+            previous = set((item.side, item.column) for item in settings.overrides)
+            if len(previous) != len(settings.overrides) or len(previous) > MAX_COLUMNS:
+                raise ValueError("Use one normalization override per current side and column.")
+            applied = self._settings.normalization.overrides
+            for item in settings.overrides:
+                if item not in applied and item.column not in self.duplicates.choices(item.side):
+                    raise ValueError("Rebind the edited normalization rule to a current column.")
+            self._normalization_draft = settings
+
+    def discard_normalization(self) -> None:
+        with self._selection.locked():
+            self._normalization_draft = self._settings.normalization
+
+    def apply_normalization(self) -> None:
+        with self._selection.locked():
+            draft = self._normalization_draft
+            self.stage_normalization(draft)
+            for side in Side:
+                self.normalization_rules(side, draft)
+            if draft != self._settings.normalization:
+                self._install_settings(
+                    replace(
+                        self._settings, normalization=draft, revision=self._settings.revision + 1
+                    )
+                )
+
+    def normalization_roles(self, side: Side) -> dict[ColumnBinding, tuple[Role, ...]]:
+        with self._selection.locked():
+            roles: dict[ColumnBinding, list[Role]] = {}
+            mapping = self.mapping()
+            if mapping is not None:
+                for item in mapping.valid:
+                    pair = item.pair
+                    column = pair.source if side is Side.SOURCE else pair.target
+                    if item.compare:
+                        roles.setdefault(column, []).append(Role.COMPARISON)
+                    if (
+                        self._settings.mode is ComparisonMode.KEY_BASED
+                        and pair in self._settings.key.pairs
+                    ):
+                        roles.setdefault(column, []).append(Role.KEY)
+            config = self._settings.duplicates.for_side(side).effective
+            for key in config.key:
+                roles.setdefault(key, []).append(Role.DEDUP_KEY)
+            for order in config.order:
+                roles.setdefault(order.column, []).append(Role.ORDER)
+            return {column: tuple(active) for column, active in roles.items()}
+
+    def normalization_rules(
+        self,
+        side: Side,
+        settings: NormalizationSettings | None = None,
+        *,
+        selected: set[ColumnBinding] | None = None,
+    ) -> tuple[EffectiveRule, ...]:
+        with self._selection.locked():
+            dataset = self._ingestion.get(side).dataset
+            if dataset is None:
+                return ()
+            settings = self._settings.normalization if settings is None else settings
+            roles = self.normalization_roles(side)
+            if selected is not None:
+                roles = {column: active for column, active in roles.items() if column in selected}
+            choices = self.duplicates.choices(side)
+            if roles and any(
+                item.side is side and item.column not in choices for item in settings.overrides
+            ):
+                raise ValueError(
+                    f"Rebind or remove stale {side.value.lower()} normalization rules."
+                )
+            return tuple(
+                resolve_rule(settings, side, column, descriptor.kind, roles[column])
+                for column, descriptor in zip(choices, dataset.columns, strict=True)
+                if column in roles
+            )
+
+    def _strict_pairs(self, settings: NormalizationSettings) -> tuple[StrictPair, ...]:
+        if self._settings.schema.policy is not SchemaPolicy.STRICT:
+            return ()
+        report = self.mapping()
+        if report is None:
+            return ()
+        explicit = {
+            (item.side, item.column)
+            for item in settings.overrides
+            if item.rules.conversion is not None
+        }
+        keys = self._settings.key.pairs if self._settings.mode is ComparisonMode.KEY_BASED else ()
+        pairs = tuple(
+            item.pair
+            for item in report.valid
+            if (item.compare or item.pair in keys)
+            and (
+                (Side.SOURCE, item.pair.source) in explicit
+                or (Side.TARGET, item.pair.target) in explicit
+            )
+        )
+        if not pairs:
+            return ()
+        left = self._ingestion.get(Side.SOURCE).dataset
+        right = self._ingestion.get(Side.TARGET).dataset
+        if left is None or right is None:
+            return ()
+        ltypes = {item.internal_id: item.kind for item in left.columns}
+        rtypes = {item.internal_id: item.kind for item in right.columns}
+        left_rules = {
+            item.column: item
+            for item in self.normalization_rules(
+                Side.SOURCE, settings, selected={pair.source for pair in pairs}
+            )
+        }
+        right_rules = {
+            item.column: item
+            for item in self.normalization_rules(
+                Side.TARGET, settings, selected={pair.target for pair in pairs}
+            )
+        }
+        return tuple(
+            check
+            for pair in pairs
+            if (
+                check := required_pair(
+                    pair,
+                    left_rules.get(pair.source),
+                    right_rules.get(pair.target),
+                    ltypes[pair.source.internal_id],
+                    rtypes[pair.target.internal_id],
+                )
+            )
+            is not None
+        )
+
+    def _build_plan(
+        self, side: Side, deduplication: bool, settings: NormalizationSettings
+    ) -> PreparationPlan:
+        state = self._ingestion.get(side)
+        dataset = state.dataset
+        if dataset is None or not state.ready:
+            raise ValueError(
+                "Ingest the current dataset and apply or discard parsing changes first."
+            )
+        config = self._settings.duplicates.for_side(side).effective
+        purpose: Literal["deduplication", "values"] = "deduplication" if deduplication else "values"
+        if deduplication and not config.enabled:
+            return PreparationPlan(purpose, PreparationScope(dataset, ()))
+        strict = self._strict_pairs(settings)
+        left_required = {item.pair.source for item in strict}
+        right_required = {item.pair.target for item in strict}
+        required = left_required if side is Side.SOURCE else right_required
+        selected = set((*config.key, *(item.column for item in config.order))) | required
+        rules = self.normalization_rules(
+            side, settings, selected=selected if deduplication else None
+        )
+        additional = None
+        if strict:
+            other = Side.TARGET if side is Side.SOURCE else Side.SOURCE
+            opposite = self._ingestion.get(other)
+            if opposite.dataset is None or not opposite.ready:
+                raise ValueError("Apply or discard parsing changes for both Strict schema inputs.")
+            extra = right_required if side is Side.SOURCE else left_required
+            additional = PreparationScope(
+                opposite.dataset, self.normalization_rules(other, settings, selected=extra)
+            )
+        return PreparationPlan(purpose, PreparationScope(dataset, rules), additional, strict)
+
+    def _normalization_plan(self, side: Side, deduplication: bool) -> PreparationPlan:
+        with self._selection.locked():
+            current = self._build_plan(side, deduplication, self._settings.normalization)
+            if self._normalization_draft != self._settings.normalization and (
+                self._build_plan(side, deduplication, self._normalization_draft) != current
+            ):
+                raise ValueError(
+                    "Apply or discard applicable normalization changes before previewing."
+                )
+            return current
+
+    def _plan_signature(self, side: Side, deduplication: bool) -> PreparationPlan | str:
+        try:
+            return self._build_plan(side, deduplication, self._settings.normalization)
+        except ValueError as error:
+            return str(error)
+
+    def _install_settings(self, settings: ComparisonSettings) -> None:
+        # The lock serializes the effective change and revision invalidation, including ABA edits.
+        previous = {
+            (side, dedup): self._plan_signature(side, dedup)
+            for side in Side
+            for dedup in (False, True)
+        }
+        self._settings = settings
+        for (side, dedup), signature in previous.items():
+            if self._plan_signature(side, dedup) != signature:
+                self.duplicates.normalization_changed(side, deduplication=dedup)
+
     def set_mode(self, mode: ComparisonMode | str) -> ComparisonSettings:
         selected = ComparisonMode(mode)
         with self._selection.locked():
             if selected is not self._settings.mode:
-                self._settings = replace(
-                    self._settings, mode=selected, revision=self._settings.revision + 1
+                self._install_settings(
+                    replace(self._settings, mode=selected, revision=self._settings.revision + 1)
                 )
             return self._settings
 
@@ -89,10 +312,12 @@ class ComparisonSetup:
                 else schema.name_matching,
             )
             if updated != schema:
-                self._settings = replace(
-                    self._settings,
-                    revision=self._settings.revision + 1,
-                    schema=replace(updated, revision=schema.revision + 1),
+                self._install_settings(
+                    replace(
+                        self._settings,
+                        revision=self._settings.revision + 1,
+                        schema=replace(updated, revision=schema.revision + 1),
+                    )
                 )
             return self._settings
 
@@ -103,8 +328,8 @@ class ComparisonSetup:
 
     def _set_mapping(self, mapping: MappingSettings) -> None:
         if mapping != self._settings.mapping:
-            self._settings = replace(
-                self._settings, mapping=mapping, revision=self._settings.revision + 1
+            self._install_settings(
+                replace(self._settings, mapping=mapping, revision=self._settings.revision + 1)
             )
 
     def save_mapping(
@@ -183,8 +408,8 @@ class ComparisonSetup:
                 raise ValueError("Select distinct current mapped pairs for the key.")
             key = KeySettings(pairs, InvalidKeyPolicy(invalid_policy))
             if key != self._settings.key:
-                self._settings = replace(
-                    self._settings, key=key, revision=self._settings.revision + 1
+                self._install_settings(
+                    replace(self._settings, key=key, revision=self._settings.revision + 1)
                 )
 
     def set_deduplication(self, side: Side, config: DeduplicationConfig) -> None:
@@ -214,8 +439,8 @@ class ComparisonSetup:
     def _set_duplicates(self, settings: DuplicateSettings) -> None:
         if settings != self._settings.duplicates:
             self.duplicates.settings_changed(self._settings.duplicates, settings)
-            self._settings = replace(
-                self._settings, duplicates=settings, revision=self._settings.revision + 1
+            self._install_settings(
+                replace(self._settings, duplicates=settings, revision=self._settings.revision + 1)
             )
 
     def assess(self, evidence: ModeValidationEvidence | None = None) -> ComparisonAssessment:
@@ -229,6 +454,39 @@ class ComparisonSetup:
                 target.dataset.identity.version if target.dataset is not None else None,
             )
             ready = source.ready and target.ready
+            rule_checks = []
+            if self._normalization_draft != self._settings.normalization:
+                rule_checks.append(
+                    ComparisonCheck(
+                        CheckStatus.BLOCKED,
+                        "Apply or discard normalization changes before preparing comparisons.",
+                    )
+                )
+            for side in Side:
+                try:
+                    rules = self.normalization_rules(side)
+                except ValueError as error:
+                    rule_checks.append(ComparisonCheck(CheckStatus.BLOCKED, str(error)))
+                else:
+                    if any(rule.conversion is not None for rule in rules):
+                        rule_checks.append(
+                            ComparisonCheck(
+                                CheckStatus.PENDING,
+                                f"{side.value.title()} configured conversions require data validation.",
+                            )
+                        )
+            try:
+                required = self._strict_pairs(self._settings.normalization)
+            except ValueError as error:
+                rule_checks.append(ComparisonCheck(CheckStatus.BLOCKED, str(error)))
+            else:
+                if required:
+                    rule_checks.append(
+                        ComparisonCheck(
+                            CheckStatus.PENDING,
+                            "Required Strict schema conversions must succeed before matching.",
+                        )
+                    )
             duplicate_checks = []
             for side in Side:
                 config = self._settings.duplicates.for_side(side)
@@ -281,4 +539,4 @@ class ComparisonSetup:
         assessment = assess_comparison(
             basis, inputs_ready=ready, evidence=evidence, schema_check=check
         )
-        return replace(assessment, checks=(*assessment.checks, *duplicate_checks))
+        return replace(assessment, checks=(*assessment.checks, *duplicate_checks, *rule_checks))

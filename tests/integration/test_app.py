@@ -9,6 +9,8 @@ from streamlit.testing.v1 import AppTest
 from test_excel_ingestion import sheet
 
 from diffiq.domain.comparison import ComparisonMode
+from diffiq.domain.duplicates import DuplicateBasis, Retention
+from diffiq.domain.normalization import Case
 from diffiq.domain.schema import NameMatching, SchemaPolicy
 from diffiq.services.dataset_selection import Side, SourceFormat
 
@@ -416,4 +418,48 @@ def test_r08_prospective_preview_and_mode_changes_preserve_original_data():
     app.radio(key="comparison_mode").set_value(ComparisonMode.ROW_POSITION).run()
     assert any("shift the positions" in item.value for item in app.warning)
     assert setup.duplicates.current_preview(Side.SOURCE).audit is audit
+    assert not app.exception
+
+
+def test_r09_settings_draft_preparation_and_normalized_deduplication():
+    app = AppTest.from_file(str(APP_PATH), default_timeout=15).run()
+    app.selectbox(key="Source_type").select(SourceFormat.DELIMITED).run()
+    app.file_uploader(key="Source_upload").upload(
+        "left.csv", b"Group,Rank\n A ,2\na,10\nB,1\n"
+    ).run()
+    action(app, Side.SOURCE, "Ingest Data")
+    app.session_state["workflow_step"] = "Comparison Setup"
+    app.run()
+    setup = app.session_state["comparison_setup"]
+    key, order = setup.duplicates.choices(Side.SOURCE)
+    widget(app.checkbox, "Enable deduplication").check().run()
+    widget(app.selectbox, "Duplicate basis").select(DuplicateBasis.KEY).run()
+    widget(app.multiselect, "Deduplication key columns").set_value([key]).run()
+    widget(app.selectbox, "Retention").select(Retention.ORDERED).run()
+    widget(app.multiselect, "Ordering columns in precedence order").set_value([order]).run()
+    next(item for item in app.selectbox if item.label.startswith("Direction for")).select(
+        True
+    ).run()
+    widget(app.button, "Apply deduplication settings").click().run()
+    widget(app.checkbox, "Global trim whitespace").check()
+    widget(app.selectbox, "Global case").select(Case.LOWER)
+    widget(app.button, "Stage global normalization").click().run()
+    assert (
+        setup.normalization_draft.defaults.trim and not setup.settings.normalization.defaults.trim
+    )
+    widget(app.button, "Discard normalization changes").click().run()
+    assert not setup.normalization_draft.defaults.trim
+    widget(app.checkbox, "Global trim whitespace").check()
+    widget(app.selectbox, "Global case").select(Case.LOWER)
+    widget(app.button, "Stage global normalization").click().run()
+    widget(app.selectbox, "Normalization column").select(order).run()
+    widget(app.selectbox, "Conversion type").select("Integer").run()
+    widget(app.button, "Stage column normalization").click().run()
+    widget(app.button, "Apply normalization changes").click().run()
+    widget(app.button, "Preview source normalization").click().run()
+    assert setup.duplicates.current_normalization(Side.SOURCE).evidence.failed_cells == 0
+    widget(app.button, "Preview deduplication").click().run()
+    preview = setup.duplicates.current_preview(Side.SOURCE)
+    assert preview.key_collisions == 1 and preview.audit.retained_ids().to_list() == [3, 4]
+    assert setup.duplicates.original(Side.SOURCE) is None
     assert not app.exception

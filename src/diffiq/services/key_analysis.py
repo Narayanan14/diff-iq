@@ -90,10 +90,14 @@ class KeyAnalysis:
     def _snapshot(self) -> tuple[ValidationBasis, ParsedDataset | None, ParsedDataset | None]:
         source = self._ingestion.get(Side.SOURCE).dataset
         target = self._ingestion.get(Side.TARGET).dataset
+        settings = self._settings()
+        original_settings = ComparisonSettings(
+            mode=settings.mode, schema=settings.schema, mapping=settings.mapping, key=settings.key
+        )
         return (
             ValidationBasis(
                 self._owner,
-                self._settings(),
+                original_settings,
                 source.identity.version if source is not None else None,
                 target.identity.version if target is not None else None,
             ),

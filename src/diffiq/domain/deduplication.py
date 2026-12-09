@@ -1,5 +1,6 @@
 """Columnar R08 preparation over original or explicitly supplied working operands."""
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from decimal import Decimal
 from fractions import Fraction
@@ -95,7 +96,7 @@ class DeduplicationAudit[Options]:
         return values if 6 * values.estimated_size() <= 256 * 1024 else None
 
 
-def _original_operand(values: pl.Series, epoch: str) -> Operand:
+def original_operand(values: pl.Series, epoch: str) -> Operand:
     projected = project_key_column(values, epoch, shared_calendar=False)
     failure = (
         projected.errors.to_frame("invalid")
@@ -115,8 +116,8 @@ def _order_value(encoded: str) -> tuple[str, str | Decimal | Fraction]:
     return family, value
 
 
-def _original_order(values: pl.Series, epoch: str) -> Operand:
-    original = _original_operand(values, epoch)
+def original_order(values: pl.Series, epoch: str) -> Operand:
+    original = original_operand(values, epoch)
     if values.dtype == pl.String:
         domain = (
             values.to_frame("value")
@@ -124,7 +125,15 @@ def _original_order(values: pl.Series, epoch: str) -> Operand:
             .to_series()
         )
         return Operand(original.value.rank("dense").cast(pl.UInt64), original.failure, domain)
-    pairs = [(value, _order_value(value)) for value in original.value.drop_nulls().unique()]
+    return rank_order_operand(original)
+
+
+def rank_order_operand(
+    original: Operand,
+    *,
+    order_key: Callable[[str], tuple[str, str | Decimal | Fraction]] = _order_value,
+) -> Operand:
+    pairs = [(value, order_key(value)) for value in original.value.drop_nulls().unique()]
     pairs.sort(key=lambda item: item[1])
     labels = pl.Series("label", [value for value, _ in pairs], dtype=pl.String)
     domains = pl.Series("domain", [key[0] for _, key in pairs], dtype=pl.String)
@@ -325,7 +334,7 @@ def prepare_deduplication[Options](
     keys = []
     for name in key_names:
         if working is None or not require_present:
-            keys.append(_original_operand(values[name], epoch))
+            keys.append(original_operand(values[name], epoch))
         else:
             operand = working.keys[name]
             _check_operand(values[name], operand, is_order=False)
@@ -334,7 +343,7 @@ def prepare_deduplication[Options](
     for item in active.order:
         name = item.column.internal_id
         if working is None:
-            order.append(_original_order(values[name], epoch))
+            order.append(original_order(values[name], epoch))
         else:
             operand = working.ordering[name]
             _check_operand(values[name], operand, is_order=True)

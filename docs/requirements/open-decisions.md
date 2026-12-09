@@ -31,7 +31,6 @@ Decisions 42–45 resolve the profiling counts and denominators. See the [R03 re
 
 - [R05, R08, R09 and R11 — Preparation implementation](R11-reconciliation-engine.md#open-technical-decisions). Choose the physical placement of data-dependent checks and the preview preparation cache, invalidation and verified reuse mechanisms.
 - [R07 — Key recommendations and metrics](R07-key-selection-and-validation.md#open-technical-decisions). Define the recommendation algorithm and practical composite-key search limits. [Decision 49](#decision-49--original-and-prepared-key-diagnostics) defines populations, units and stages.
-- [R09 — Normalization semantics](R09-data-normalization.md#open-technical-decisions). Decide Unicode forms and normalization operation order, handling of timezone-naive and daylight-saving cases, and default Boolean tokens and case sensitivity.
 - [R10 and R11 — Keyless implementation](R11-reconciliation-engine.md#open-technical-decisions). Define physical null representation, efficient signature implementation and stable original-order tie breaking. Decision 53 governs null equality in initial identical-first matching.
 
 ## Open R11–R14 decisions
@@ -105,6 +104,12 @@ Decisions 42–45 resolve the profiling counts and denominators. See the [R03 re
 | 51. Typed Excel errors in deduplication | D24, Option A. | Product-owner approved. See [Decision 51](#decision-51--typed-excel-errors-in-deduplication). |
 | 52. Missing deduplication key components | D25, Option A. | Product-owner approved. See [Decision 52](#decision-52--missing-deduplication-key-components). |
 | 53. Null equality in identical-first matching | D26, Option A. | Product-owner approved. See [Decision 53](#decision-53--null-equality-in-identical-first-matching). |
+
+| 54. Global activation and overrides | R09 readiness discussion, Option A. | Product-owner approved. See [Decision 54](#decision-54--global-activation-and-overrides). |
+| 55. Unicode, whitespace and transformation order | R09 readiness discussion, Option A. | Product-owner approved. See [Decision 55](#decision-55--unicode-whitespace-and-transformation-order). |
+| 56. Exact numeric conversion | R09 readiness discussion, Option A. | Product-owner approved. See [Decision 56](#decision-56--exact-numeric-conversion). |
+| 57. Temporal conversion | R09 readiness discussion, Option A. | Product-owner approved. See [Decision 57](#decision-57--temporal-conversion). |
+| 58. Boolean conversion | R09 readiness discussion, Option A. | Product-owner approved. See [Decision 58](#decision-58--boolean-conversion). |
 
 ### M-02 resolution
 
@@ -256,3 +261,95 @@ The product owner approved D25 Option A. A genuine null in any active single or 
 #### Decision 53 — Null equality in identical-first matching
 
 The product owner approved D26 Option A. In R11, initial identical-first matching uses exact normalized ordinary comparison values and respects applicable ordinary null equality. Nulls with equality disabled, typed Excel errors and failed conversions cannot establish initial identity. Do not apply rounding or tolerances to initial identity. Preserve deterministic occurrence attribution, unambiguous residual pairing and unresolved-group handling.
+
+### R09 product decision resolution
+
+#### Decision 54 — Global activation and overrides
+
+The product owner approved Option A.
+
+- All optional destructive normalization operations are disabled by default.
+- Explicitly enabled global operations apply to compatible columns participating in any active processing role, including ordinary-excluded reconciliation keys, deduplication keys and ordering columns.
+- Each column-level operation independently supports Inherit, Override and Disable.
+- Column overrides replace only the corresponding global operation.
+- Explicit type conversions must not be inferred or silently activated.
+- Global null-token rules require explicit activation and support column-level inheritance, replacement or disable.
+- Preserve dormant configurations and revalidate them upon activation.
+- Display effective normalization settings and invalidate affected preparation previews when applicable settings change.
+- Preserve original values and lineage.
+
+#### Decision 55 — Unicode, whitespace and transformation order
+
+The product owner approved Option A.
+
+- Support NFC, NFD, NFKC and NFKD Unicode normalization.
+- Support uppercase, lowercase and Unicode casefold with deterministic, locale-independent semantics.
+- Use documented Unicode whitespace semantics. Do not silently remove characters outside the supported whitespace definition.
+- Support independent trimming and mutually exclusive collapse-whitespace or remove-all-whitespace operations.
+- Match configured literal null tokens against original values by default.
+- Support explicitly selected transformed-token matching, applying consistent transformations to values and configured tokens.
+- Empty-string and whitespace-only null recognition must be explicitly configurable.
+- Apply this fixed processing order:
+  1. Original value and lineage.
+  2. Genuine null and typed Excel error checks.
+  3. Original null-token matching when selected.
+  4. Unicode normalization.
+  5. Trim whitespace.
+  6. Collapse or remove whitespace.
+  7. Case normalization.
+  8. Transformed null-token matching when selected.
+  9. Explicit type conversion.
+  10. Prepared value and provenance.
+- Preserve distinguishable genuine null, normalized null, typed Excel error and conversion failure states.
+- Do not introduce rounding or tolerance evaluation.
+
+#### Decision 56 — Exact numeric conversion
+
+The product owner approved Option A.
+
+- Numeric conversion requires explicit type selection.
+- Support exact Integer and Decimal conversion.
+- Support configurable decimal and grouping separators, including Western and Indian grouping conventions.
+- Validate separator placement and numeric grammar before conversion.
+- Use an exact bounded numeric domain with maximum precision 38, maximum scale 38 and maximum integer digits 38, subject to lossless representability.
+- Scientific notation requires explicit activation.
+- Permit lossless Integer conversion of mathematically integral values when their syntax is enabled.
+- Reject malformed syntax, non-finite values, overflow and unsupported precision.
+- Never implicitly round, truncate, substitute zero/null or lose precision.
+- Choose and document appropriate physical representation, exponent bounds and numeric lexeme safety limits.
+- Supply exact typed operands to downstream preparation, deduplication and reconciliation contracts.
+
+#### Decision 57 — Temporal conversion
+
+The product owner approved Option A.
+
+- Temporal conversion requires explicit activation.
+- Support Date and Datetime target types.
+- Automatic detection uses a documented, bounded set of supported formats and accepts only unambiguous interpretations.
+- Allow mixed unambiguous formats and report format variations.
+- Ambiguous interpretations require explicit formats.
+- Support independent source and target format configurations.
+- Explicit formats must not silently fall back to automatic detection.
+- Distinguish timezone-naive local datetimes from timezone-aware instants.
+- Require explicit source timezone information when converting naive datetimes to instants.
+- Support named IANA timezones and valid explicit offsets.
+- Use UTC as the default instant normalization timezone, with configurable alternatives.
+- Never silently use the machine's local timezone.
+- Reject ambiguous or nonexistent local times during timezone localization. Defer configurable DST disambiguation policies.
+- Perform applicable timezone conversion before explicitly requested date-only extraction.
+- Support lossless microsecond precision. Additional fractional trailing zeros may be accepted when no significant precision is lost.
+- Never implicitly round or truncate significant temporal precision.
+
+#### Decision 58 — Boolean conversion
+
+The product owner approved Option A.
+
+- Boolean conversion requires explicit type selection.
+- Native Boolean values retain their Boolean meaning.
+- Support independent True and False token sets.
+- Provide opt-in Standard Boolean, Binary, Yes/No, Y/N and custom token configurations.
+- Use case-sensitive matching by default, with explicit case-insensitive matching available.
+- Reject overlapping effective token sets as a blocking configuration error, accounting for applicable transformations and case matching.
+- Evaluate Boolean conversion after applicable string normalization and null recognition.
+- Support explicit, type-aware numeric-to-Boolean mappings.
+- Reject unrecognized values without generic truthiness, fallback or silent null substitution.

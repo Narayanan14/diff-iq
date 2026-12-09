@@ -2,7 +2,7 @@
 
 ## Approval status
 
-Approved. Implementation is Not Started. Verification is Not Tested.
+Approved. Implementation is In Progress. The settings, typed preparation and normalized preview increment has [scoped acceptance evidence](traceability-matrix.md#r09-normalization-evidence). R10/R11 comparison and execution remain pending.
 
 ## Objective
 
@@ -30,7 +30,7 @@ Configurable string, numeric, temporal, null, and Boolean normalization and conv
 
 ## Configuration and defaults
 
-Potentially destructive normalization rules are disabled by default. Column-level settings override applicable global defaults. Strict blocking is the default conversion failure policy. Report and continue is an explicitly configurable alternative.
+Potentially destructive normalization rules are disabled by default. Column-level settings override applicable global defaults. Strict blocking is the default conversion failure policy. Report and continue is an explicitly configurable alternative. [Decisions 54–58](open-decisions.md#r09-product-decision-resolution) define the effective settings cascade, fixed transformation order and exact conversion domains.
 
 ## Business rules
 
@@ -42,7 +42,7 @@ Potentially destructive normalization rules are disabled by default. Column-leve
 
 ## Validation and error handling
 
-Validate configured operations against their type under R09-FR-001. Ambiguous dates require explicit formatting under R09-BR-003. Apply R07 and R08 key validation after normalization.
+Validate configured operations against their type under R09-FR-001. Ambiguous dates require explicit formatting under R09-BR-003. Apply R07 and R08 key validation after normalization. Decisions 54–58 govern role coverage, provenance, token compatibility, rejection and exactness. Verify the configured operation order, exact domain boundaries, mixed unambiguous temporal formats, localization failures and Boolean token conflicts in AC-001–009.
 
 ## Examples and edge cases
 
@@ -69,10 +69,6 @@ Validate configured operations against their type under R09-FR-001. Ambiguous da
 
 Custom transformation expressions, derived columns, user-defined normalization functions, and AI-assisted normalization recommendations.
 
-## Open technical decisions
+## Preparation and downstream execution
 
-- Unicode normalization forms and normalization operation order.
-- Decimal precision, overflow handling, and physical numeric representation.
-- Timezone-naive timestamps and daylight-saving ambiguities.
-- Default Boolean token sets and case-sensitivity semantics.
-- Implement the approved two-stage validation and stage-based outcome rules under [R11](R11-reconciliation-engine.md). Physical diagnostic representation remains open.
+Use the approved two-stage validation and stage-based outcomes under [R11](R11-reconciliation-engine.md). A required failed Strict compatibility conversion blocks preparation even under Report and continue. R10 owns comparison outcomes and R11 owns final surviving-key eligibility and matching. Physical diagnostics and result publication follow those boundaries.
