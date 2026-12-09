@@ -96,3 +96,7 @@ Keep genuinely inapplicable mode and format settings dormant and restore and rev
 ## Applied parsing controls in reusable configuration
 
 Under decisions 28, 30–33 and 35, persist eligible applied options, including Excel error and formula mode, encoding choice, automatic/manual/None delimiter and quote/escape controls. BOM and actual detection observations, lineage, current attempts and unapplied drafts are runtime evidence. Do not persist them as options. Configuration import and its confirmation do not auto-ingest uploads. Apply changes to an affected original through the explicit R02 flow. Apply the approved M-03 decisions when implementing portable compatibility and reuse.
+
+## R08 duplicate handling foundation
+
+[Comparison Setup](../../src/diffiq/services/comparison_setup.py) owns independent version-bound deduplication settings and dormant choices. [Duplicate Analysis](../../src/diffiq/services/duplicate_analysis.py) scopes preview evidence to its session, affected dataset version and effective side settings. Relevant applied edits advance a preview revision, including changes reverted during an active operation. Other-side changes, dormant edits and mode changes leave applicable preparation evidence available. An unapplied parsing draft hides the affected preview until the draft is discarded or a new version is ingested. Original diagnostics remain bound to the ingested version. Residual policy is dormant outside keyed mode and remains an execution prerequisite for R11.

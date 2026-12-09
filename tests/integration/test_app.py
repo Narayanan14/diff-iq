@@ -387,3 +387,33 @@ def test_r06_r07_setup_uses_native_inputs_and_requires_explicit_recommendation_s
     assert any("keys are dormant" in item.value for item in app.text)
     assert setup.settings.key.pairs == (pair,)
     assert not app.exception
+
+
+def test_r08_prospective_preview_and_mode_changes_preserve_original_data():
+    app = AppTest.from_file(str(APP_PATH), default_timeout=15).run()
+    app.selectbox(key="Source_type").select(SourceFormat.DELIMITED).run()
+    app.file_uploader(key="Source_upload").upload("left.csv", b"Group,Note\na,x\na,x\n").run()
+    action(app, Side.SOURCE, "Ingest Data")
+    app.session_state["workflow_step"] = "Comparison Setup"
+    app.run()
+    setup = app.session_state["comparison_setup"]
+    version = setup.duplicates.choices(Side.SOURCE)[0].version
+    prefix = f"duplicate_{Side.SOURCE.value}_{version}"
+    assert not app.checkbox(key=f"{prefix}_enabled").value
+    app.button(key=f"{prefix}_analyze").click().run()
+    assert any("Original exact duplicate groups 1" in item.value for item in app.text)
+    app.button(key=f"{prefix}_preview").click().run()
+    assert any("Prospective retained 2 · Removed 0" in item.value for item in app.text)
+    app.checkbox(key=f"{prefix}_enabled").check().run()
+    assert app.button(key=f"{prefix}_preview").disabled
+    app.button(key=f"{prefix}_apply").click().run()
+    assert setup.duplicates.current_preview(Side.SOURCE) is None
+    app.button(key=f"{prefix}_preview").click().run()
+    assert any("Prospective retained 1 · Removed 1" in item.value for item in app.text)
+    assert len(app.dataframe) > 0
+    audit = setup.duplicates.current_preview(Side.SOURCE).audit
+    assert audit.dataset.row_count == 2 and audit.retained_ids().to_list() == [2]
+    app.radio(key="comparison_mode").set_value(ComparisonMode.ROW_POSITION).run()
+    assert any("shift the positions" in item.value for item in app.warning)
+    assert setup.duplicates.current_preview(Side.SOURCE).audit is audit
+    assert not app.exception

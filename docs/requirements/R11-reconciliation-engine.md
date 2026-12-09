@@ -224,6 +224,6 @@ See the [deferred capabilities](future-enhancements.md).
 
 ## Open technical decisions
 
-- Define physical preparation caching and verified reuse, the physical representation of status, eligibility and diagnostics, and efficient keyless signatures and original-order tie breaking. Define physical null values and configurable null equality during R08 initial identical-first matching. Rounding convention, precision, overflow, numeric representation and physical cell outcome evaluation remain open under R09 and R10.
+- Define physical preparation caching and verified reuse, the physical representation of status, eligibility and diagnostics, and efficient keyless signatures and original-order tie breaking. Use Decision 53 for initial identical-first null equality. Physical encoding remains a design choice. Rounding convention, precision, overflow, numeric representation and physical cell outcome evaluation remain open under R09 and R10.
 - Define conversion-error treatment in per-column evaluated-pair denominators. Reconciliation paired and overall denominators are defined above.
 - Define warning-to-status mapping, safe cancellation feasibility, and the existing open execution identifier format.

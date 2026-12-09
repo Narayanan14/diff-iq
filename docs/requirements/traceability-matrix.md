@@ -11,7 +11,7 @@ All 18 requirements are approved at the product level and have individual specif
 | R05 | Schema Comparison | [R05 specification](R05-schema-comparison.md) | Approved | Documented | In Progress | [Comparison Setup](../../app/main.py) · [Schema core](../../src/diffiq/domain/schema.py) · [Schema service](../../src/diffiq/services/schema_comparison.py) | [Schema tests](../../tests/integration/test_schema_comparison.py) · [Streamlit tests](../../tests/integration/test_app.py) | Not Tested |
 | R06 | Column Mapping | [R06 specification](R06-column-mapping.md) | Approved | Documented | In Progress | [Comparison Setup](../../app/main.py) · [Mapping](../../src/diffiq/domain/mapping.py) | [Mapping tests](../../tests/integration/test_column_mapping.py) | Not Tested |
 | R07 | Key Selection and Validation | [R07 specification](R07-key-selection-and-validation.md) | Approved | Documented | In Progress | [Comparison Setup](../../app/main.py) · [Key analysis](../../src/diffiq/services/key_analysis.py) | [Key tests](../../tests/integration/test_key_analysis.py) | Not Tested |
-| R08 | Duplicate Handling | [R08 specification](R08-duplicate-handling.md) | Approved | Documented | Not Started | — | — | Not Tested |
+| R08 | Duplicate Handling | [R08 specification](R08-duplicate-handling.md) | Approved | Documented | In Progress | [Original diagnostics and preview](../../src/diffiq/services/duplicate_analysis.py) | [Scoped evidence](#r08-duplicate-handling-evidence) | Not Tested |
 | R09 | Data Normalization | [R09 specification](R09-data-normalization.md) | Approved | Documented | Not Started | — | — | Not Tested |
 | R10 | Comparison Rules and Tolerances | [R10 specification](R10-comparison-rules-and-tolerances.md) | Approved | Documented | Not Started | — | — | Not Tested |
 | R11 | Reconciliation Engine | [R11 specification](R11-reconciliation-engine.md) | Approved | Documented | Not Started | — | — | Not Tested |
@@ -26,6 +26,15 @@ All 18 requirements are approved at the product level and have individual specif
 ## Decision 49 traceability
 
 [Decision 49](open-decisions.md#decision-49--original-and-prepared-key-diagnostics) applies to R07-FR-002–003, R07-AC-002–003 and downstream preparation under R07-FR-004 and R11.
+
+## Decisions 50–53 traceability
+
+| Decision | Applicable specifications |
+| --- | --- |
+| [50](open-decisions.md#decision-50--independent-preparation-roles) | R06-BR-002/005, R06-AC-004, R08-FR-002/004, R08-AC-002/004 |
+| [51](open-decisions.md#decision-51--typed-excel-errors-in-deduplication) | R08-FR-001/003, R08-BR-002/003/006, R08-AC-001/006/009, R09-AC-008, R11-BR-003 |
+| [52](open-decisions.md#decision-52--missing-deduplication-key-components) | R08-FR-002, R08-BR-002/003, R08-AC-003/006, R09-FR-005 |
+| [53](open-decisions.md#decision-53--null-equality-in-identical-first-matching) | R08-BR-006, R08-AC-009, R10-FR-007, R11-FR-004 |
 
 ## M-03 approved resolutions
 
@@ -423,31 +432,50 @@ R05-AC-004–006 gain preliminary mapping/exclusion, revalidation and empty-scop
 
 | Granular ID | Type | Summary | Verifies | Implementation references | Test references | Verification status |
 | --- | --- | --- | --- | --- | --- | --- |
-| R08-FR-001 | Functional requirement | Duplicate detection | — | — | — | Not Tested |
-| R08-FR-002 | Functional requirement | Deduplication configuration | — | — | — | Not Tested |
-| R08-FR-003 | Functional requirement | Independent deduplication preview | — | — | — | Not Tested |
-| R08-FR-004 | Functional requirement | Deduplication strategies | — | — | — | Not Tested |
-| R08-FR-005 | Functional requirement | Ordering ties | — | — | — | Not Tested |
-| R08-FR-006 | Functional requirement | Deduplication audit | — | — | — | Not Tested |
-| R08-FR-007 | Functional requirement | Residual duplicate policies | — | — | — | Not Tested |
+| R08-FR-001 | Functional requirement | Duplicate detection | — | [Foundation](../../src/diffiq/domain/deduplication.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Duplicate tests](../../tests/integration/test_duplicate_analysis.py) | Not Tested |
+| R08-FR-002 | Functional requirement | Deduplication configuration | — | [Foundation](../../src/diffiq/domain/deduplication.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Duplicate tests](../../tests/integration/test_duplicate_analysis.py) | Not Tested |
+| R08-FR-003 | Functional requirement | Independent deduplication preview | — | [Foundation](../../src/diffiq/domain/deduplication.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Duplicate tests](../../tests/integration/test_duplicate_analysis.py) | Not Tested |
+| R08-FR-004 | Functional requirement | Deduplication strategies | — | [Foundation](../../src/diffiq/domain/deduplication.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Duplicate tests](../../tests/integration/test_duplicate_analysis.py) | Not Tested |
+| R08-FR-005 | Functional requirement | Ordering ties | — | [Foundation](../../src/diffiq/domain/deduplication.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Duplicate tests](../../tests/integration/test_duplicate_analysis.py) | Not Tested |
+| R08-FR-006 | Functional requirement | Deduplication audit | — | [Foundation](../../src/diffiq/domain/deduplication.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Duplicate tests](../../tests/integration/test_duplicate_analysis.py) | Not Tested |
+| R08-FR-007 | Functional requirement | Residual duplicate policies | — | [Foundation](../../src/diffiq/domain/deduplication.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Duplicate tests](../../tests/integration/test_duplicate_analysis.py) | Not Tested |
 | R08-FR-008 | Functional requirement | Duplicate exclusions | — | — | — | Not Tested |
-| R08-BR-001 | Business rule | Working records and original lineage | — | — | — | Not Tested |
-| R08-BR-002 | Business rule | Duplicate basis | — | — | — | Not Tested |
-| R08-BR-003 | Business rule | Validation before removal | — | — | — | Not Tested |
-| R08-BR-004 | Business rule | Unresolved ties | — | — | — | Not Tested |
+| R08-BR-001 | Business rule | Working records and original lineage | — | [Foundation](../../src/diffiq/domain/deduplication.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Duplicate tests](../../tests/integration/test_duplicate_analysis.py) | Not Tested |
+| R08-BR-002 | Business rule | Duplicate basis | — | [Foundation](../../src/diffiq/domain/deduplication.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Duplicate tests](../../tests/integration/test_duplicate_analysis.py) | Not Tested |
+| R08-BR-003 | Business rule | Validation before removal | — | [Foundation](../../src/diffiq/domain/deduplication.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Duplicate tests](../../tests/integration/test_duplicate_analysis.py) | Not Tested |
+| R08-BR-004 | Business rule | Unresolved ties | — | [Foundation](../../src/diffiq/domain/deduplication.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Duplicate tests](../../tests/integration/test_duplicate_analysis.py) | Not Tested |
 | R08-BR-005 | Business rule | Strict residual duplicates | — | — | — | Not Tested |
 | R08-BR-006 | Business rule | Exact identical-first and residual matching | — | — | — | Not Tested |
-| R08-BR-007 | Business rule | Mode applicability | — | — | — | Not Tested |
-| R08-AC-001 | Acceptance criterion | Duplicate detection and counts | R08-FR-001 | — | — | Not Tested |
-| R08-AC-002 | Acceptance criterion | Independent opt-in and preview | R08-FR-002, R08-FR-003, R08-BR-001 | — | — | Not Tested |
-| R08-AC-003 | Acceptance criterion | Deduplication basis and ingested order | R08-FR-002, R08-FR-004, R08-BR-002 | — | — | Not Tested |
-| R08-AC-004 | Acceptance criterion | Order, direction, and nulls | R08-FR-004 | — | — | Not Tested |
-| R08-AC-005 | Acceptance criterion | Tie policies | R08-FR-005, R08-BR-004 | — | — | Not Tested |
-| R08-AC-006 | Acceptance criterion | Invalid deduplication inputs | R08-BR-003, R11-FR-003 | — | — | Not Tested |
-| R08-AC-007 | Acceptance criterion | Audit completeness and preservation | R08-FR-006, R08-BR-001 | — | — | Not Tested |
+| R08-BR-007 | Business rule | Mode applicability | — | [Foundation](../../src/diffiq/domain/deduplication.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Duplicate tests](../../tests/integration/test_duplicate_analysis.py) | Not Tested |
+| R08-AC-001 | Acceptance criterion | Duplicate detection and counts | R08-FR-001 | [Foundation](../../src/diffiq/domain/deduplication.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Duplicate tests](../../tests/integration/test_duplicate_analysis.py) | Passed |
+| R08-AC-002 | Acceptance criterion | Independent opt-in and preview | R08-FR-002, R08-FR-003, R08-BR-001 | [Foundation](../../src/diffiq/domain/deduplication.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Duplicate tests](../../tests/integration/test_duplicate_analysis.py) | Not Tested |
+| R08-AC-003 | Acceptance criterion | Deduplication basis and ingested order | R08-FR-002, R08-FR-004, R08-BR-002 | [Foundation](../../src/diffiq/domain/deduplication.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Duplicate tests](../../tests/integration/test_duplicate_analysis.py) | Not Tested |
+| R08-AC-004 | Acceptance criterion | Order, direction, and nulls | R08-FR-004 | [Foundation](../../src/diffiq/domain/deduplication.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Duplicate tests](../../tests/integration/test_duplicate_analysis.py) | Passed |
+| R08-AC-005 | Acceptance criterion | Tie policies | R08-FR-005, R08-BR-004 | [Foundation](../../src/diffiq/domain/deduplication.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Duplicate tests](../../tests/integration/test_duplicate_analysis.py) | Not Tested |
+| R08-AC-006 | Acceptance criterion | Invalid deduplication inputs | R08-BR-003, R11-FR-003 | [Foundation](../../src/diffiq/domain/deduplication.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Duplicate tests](../../tests/integration/test_duplicate_analysis.py) | Not Tested |
+| R08-AC-007 | Acceptance criterion | Audit completeness and preservation | R08-FR-006, R08-BR-001 | [Foundation](../../src/diffiq/domain/deduplication.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Duplicate tests](../../tests/integration/test_duplicate_analysis.py) | Passed |
 | R08-AC-008 | Acceptance criterion | Strict and cross-dataset exclusion | R08-FR-007, R08-FR-008, R08-BR-005 | — | — | Not Tested |
 | R08-AC-009 | Acceptance criterion | Exact identical-first and residuals | R08-FR-007, R08-BR-006, R10-BR-004 | — | — | Not Tested |
-| R08-AC-010 | Acceptance criterion | Mode behaviour | R08-FR-002, R08-BR-007 | — | — | Not Tested |
+| R08-AC-010 | Acceptance criterion | Mode behaviour | R08-FR-002, R08-BR-007 | [Foundation](../../src/diffiq/domain/deduplication.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Duplicate tests](../../tests/integration/test_duplicate_analysis.py) | Not Tested |
+
+#### R08 duplicate handling evidence
+
+Scope includes native input preparation, exact original diagnostics and session-owned prospective audit. Headless checks cover full-population counts and work rejection, and [AppTest](../../tests/integration/test_app.py) covers settings, preview and mode transitions.
+
+| Criterion | Status | Evidence or remaining dependency |
+| --- | --- | --- |
+| AC-001 | Passed | Exact original groups and Decision 49 reconciliation-key counts verified independently, including the 2 groups / 5 affected / 3 excess fixture and typed error exclusions. |
+| AC-002 | Partial | Independent opt-in, single/composite keys, unchanged originals, revision fencing and audit verified. Real R09 normalization and R11 execution revalidation remain. |
+| AC-003 | Partial | Original grouping and ingested first/last survivors verified. R09 still supplies actual normalized-only key collisions. |
+| AC-004 | Passed | Native timestamp and numeric ordering, combined precedence, both directions and both null placements verified. Typed conversion of raw text remains in R09. |
+| AC-005 | Partial | All tie policies and failed order group preservation verified at preparation. R11 reconciliation and Strict acceptance remain. |
+| AC-006 | Partial | Native missing/error inputs and supplied working conversion failures remain distinct, with whole-group order protection. R09 conversion and R11 continuation remain. |
+| AC-007 | Passed | Two-sided prospective audit preserves original IDs and locators, strategy and ordering values, group and survivor references, and reasons. Authoritative publication remains in R11. |
+| AC-008 | Open | R11 owns residual Strict and union-based cross-side exclusion. |
+| AC-009 | Open | R09/R10/R11 provide normalized equality, rule comparison and residual occurrence matching under Decision 53. |
+| AC-010 | Partial | Optional preparation across modes, residual-policy dormancy and the alignment warning verified. Post-preparation positional pairing and keyless counts remain in R11. |
+
+R01-AC-006 and R02-AC-007/013/014 gain side-local preview lifecycle, typed input and lineage evidence. R04-AC-004/007 gain alignment warning and mode-sensitive controls. R06-AC-004 gains independent handling of excluded mapped and unmatched preparation roles. R07-AC-003/005 retain the distinction between original diagnostics and prepared collision evidence.
 
 ### R09 — [Data Normalization](R09-data-normalization.md)
 

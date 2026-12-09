@@ -12,6 +12,13 @@ from diffiq.domain.comparison import (
     ValidationBasis,
     assess_comparison,
 )
+from diffiq.domain.duplicates import (
+    DeduplicationConfig,
+    DuplicateSettings,
+    PreparationErrorPolicy,
+    ResidualDuplicatePolicy,
+    validate_config,
+)
 from diffiq.domain.keys import InvalidKeyPolicy, KeySettings
 from diffiq.domain.mapping import (
     ColumnBinding,
@@ -25,6 +32,7 @@ from diffiq.domain.schema import NameMatching, SchemaPolicy
 from diffiq.domain.sources import Side
 from diffiq.services.dataset_ingestion import DatasetIngestion
 from diffiq.services.dataset_selection import DatasetSelection
+from diffiq.services.duplicate_analysis import DuplicateAnalysis, DuplicateLimits
 from diffiq.services.key_analysis import KeyAnalysis, KeyLimits
 from diffiq.services.schema_comparison import SchemaComparison, SchemaLimits
 
@@ -38,6 +46,7 @@ class ComparisonSetup:
         *,
         schema_limits: SchemaLimits = SchemaLimits(),
         key_limits: KeyLimits = KeyLimits(),
+        duplicate_limits: DuplicateLimits = DuplicateLimits(),
     ) -> None:
         self._owner = owner
         self._selection = selection
@@ -48,6 +57,9 @@ class ComparisonSetup:
         )
         self.keys = KeyAnalysis(
             owner, selection, ingestion, lambda: self._settings, self.mapping, key_limits
+        )
+        self.duplicates = DuplicateAnalysis(
+            selection, ingestion, duplicate_limits, lambda: self._settings.duplicates
         )
 
     @property
@@ -175,6 +187,37 @@ class ComparisonSetup:
                     self._settings, key=key, revision=self._settings.revision + 1
                 )
 
+    def set_deduplication(self, side: Side, config: DeduplicationConfig) -> None:
+        with self._selection.locked():
+            choices = self.duplicates.choices(side)
+            if config.enabled and not choices:
+                raise ValueError("Ingest the current dataset before enabling deduplication.")
+            validate_config(config, choices)
+            current = self._settings.duplicates
+            updated = (
+                replace(current, source=config)
+                if side is Side.SOURCE
+                else replace(current, target=config)
+            )
+            self._set_duplicates(updated)
+
+    def set_preparation_error_policy(self, policy: PreparationErrorPolicy) -> None:
+        with self._selection.locked():
+            self._set_duplicates(replace(self._settings.duplicates, errors=policy))
+
+    def set_residual_duplicate_policy(self, policy: ResidualDuplicatePolicy) -> None:
+        with self._selection.locked():
+            if self._settings.mode is not ComparisonMode.KEY_BASED:
+                raise ValueError("Residual duplicate-key policy applies only in Key-based mode.")
+            self._set_duplicates(replace(self._settings.duplicates, residual=policy))
+
+    def _set_duplicates(self, settings: DuplicateSettings) -> None:
+        if settings != self._settings.duplicates:
+            self.duplicates.settings_changed(self._settings.duplicates, settings)
+            self._settings = replace(
+                self._settings, duplicates=settings, revision=self._settings.revision + 1
+            )
+
     def assess(self, evidence: ModeValidationEvidence | None = None) -> ComparisonAssessment:
         with self._selection.locked():
             source = self._ingestion.get(Side.SOURCE)
@@ -186,6 +229,25 @@ class ComparisonSetup:
                 target.dataset.identity.version if target.dataset is not None else None,
             )
             ready = source.ready and target.ready
+            duplicate_checks = []
+            for side in Side:
+                config = self._settings.duplicates.for_side(side)
+                if config.enabled:
+                    try:
+                        validate_config(config, self.duplicates.choices(side))
+                    except ValueError as error:
+                        duplicate_checks.append(
+                            ComparisonCheck(
+                                CheckStatus.BLOCKED, f"{side.value.title()} deduplication. {error}"
+                            )
+                        )
+                    else:
+                        duplicate_checks.append(
+                            ComparisonCheck(
+                                CheckStatus.PENDING,
+                                f"{side.value.title()} deduplication requires preparation at execution.",
+                            )
+                        )
             schema = self.schema.current()
             mapping = self.mapping()
             check = None
@@ -216,4 +278,7 @@ class ComparisonSetup:
                     if evidence is not None and evidence.basis == basis
                     else ModeValidationEvidence(basis, mappings_valid=valid, keys_valid=keys_valid)
                 )
-        return assess_comparison(basis, inputs_ready=ready, evidence=evidence, schema_check=check)
+        assessment = assess_comparison(
+            basis, inputs_ready=ready, evidence=evidence, schema_check=check
+        )
+        return replace(assessment, checks=(*assessment.checks, *duplicate_checks))

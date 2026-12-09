@@ -58,8 +58,8 @@ class KeyColumn:
     errors: pl.Series
 
 
-def project_key_column(values: pl.Series, epoch: str) -> KeyColumn:
-    keys = original_equality_keys(values, epoch, shared_calendar=True)
+def project_key_column(values: pl.Series, epoch: str, *, shared_calendar: bool = True) -> KeyColumn:
+    keys = original_equality_keys(values, epoch, shared_calendar=shared_calendar)
     if values.dtype == pl.String:
         errors = pl.repeat(False, len(values), dtype=pl.Boolean, eager=True)
     else:

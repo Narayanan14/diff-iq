@@ -88,3 +88,9 @@ Uploads are held in session-owned memory and released by the selection service o
 ## License
 
 [MIT](LICENSE)
+
+### Preview duplicate handling
+
+In **Comparison Setup**, use **Analyze original duplicates** for exact original row counts. Selected reconciliation-key counts remain under key analysis. Enable deduplication independently on either side, choose exact records or ordered key components, and apply the settings. Mapped and unmatched columns can serve independently as deduplication keys or ordering columns, including ordinary comparison exclusions.
+
+Choose Keep First, Keep Last, or ordering columns with explicit precedence, direction, null placement and tie policy. Open **Preview deduplication** to review retained and removed records, original references and reasons by page. CSV values retain their original text ordering, and native Excel operands retain their supported typed ordering. Incompatible native ordering kinds require future typed preparation. Preview uses the full admitted population and keeps the ingested data intact. R09 normalization and R11 execution are pending. [Duplicate Handling](docs/requirements/R08-duplicate-handling.md)

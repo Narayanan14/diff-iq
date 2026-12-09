@@ -58,6 +58,6 @@ Check existence, ambiguity, cardinality, and eligibility of the selected mapping
 
 One-to-many and many-to-one mappings, derived columns, custom transformation expressions, and AI-assisted semantic mapping.
 
-## Open technical decisions
+## Deduplication roles
 
-Clarify remaining interactions between ordinary comparison exclusions and the choice of deduplication keys or ordering columns under R08. The reconciliation key role is independent of ordinary comparison exclusion.
+[Decision 50](open-decisions.md#decision-50--independent-preparation-roles) defines independent side-local deduplication and ordering roles.

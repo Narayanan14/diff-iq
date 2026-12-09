@@ -30,11 +30,9 @@ Decisions 42–45 resolve the profiling counts and denominators. See the [R03 re
 ## Open R04–R10 decisions
 
 - [R05, R08, R09 and R11 — Preparation implementation](R11-reconciliation-engine.md#open-technical-decisions). Choose the physical placement of data-dependent checks and the preview preparation cache, invalidation and verified reuse mechanisms.
-- [R06 and R08 — Exclusions and deduplication roles](R06-column-mapping.md#open-technical-decisions). Clarify how ordinary comparison exclusions interact with deduplication keys and ordering columns.
 - [R07 — Key recommendations and metrics](R07-key-selection-and-validation.md#open-technical-decisions). Define the recommendation algorithm and practical composite-key search limits. [Decision 49](#decision-49--original-and-prepared-key-diagnostics) defines populations, units and stages.
-- [R08 — Identical-first matching](R08-duplicate-handling.md#open-technical-decisions). Define precise null treatment and deterministic occurrence-level traceability. Coordinate exact duplicate detection with the existing R03 profiling decision.
 - [R09 — Normalization semantics](R09-data-normalization.md#open-technical-decisions). Decide Unicode forms and normalization operation order, handling of timezone-naive and daylight-saving cases, and default Boolean tokens and case sensitivity.
-- [R10 and R11 — Keyless implementation](R11-reconciliation-engine.md#open-technical-decisions). Define physical null representation, efficient signature implementation and stable original-order tie breaking. The configurable null equality interaction with initial identical-first matching remains open under R08.
+- [R10 and R11 — Keyless implementation](R11-reconciliation-engine.md#open-technical-decisions). Define physical null representation, efficient signature implementation and stable original-order tie breaking. Decision 53 governs null equality in initial identical-first matching.
 
 ## Open R11–R14 decisions
 
@@ -60,9 +58,9 @@ Decisions 42–45 resolve the profiling counts and denominators. See the [R03 re
 | 4. Malformed record handling | Parsing error classification and recovery were open where a specific policy had yet to be approved. | Malformed records block ingestion and reconciliation until corrected and successfully reingested. Report actionable diagnostics and allow retry. Explicitly approved exclusion and recovery with an ingestion audit are deferred. [R02](R02-data-ingestion-and-parsing.md#validation-and-error-handling) |
 | 5. Explicit exclusions under Strict | The effect of intentional exclusions on Strict validation was open. | Explicit exclusions resolve selected structural differences for mapped and unmatched columns. Report exclusions separately. Other unresolved structural differences still block execution, and a valid ordinary comparison mapping is required. [R05](R05-schema-comparison.md#business-rules) |
 | 6. Inferred types under Strict | The effect of inferred type differences under Strict was open. | Retain inferred differences in reports. Explicit compatible types and successful conversion can resolve applicable incompatibilities. Failed conversions follow the configured policy and do not satisfy Strict. Decision 17 defines the validation gates. Physical preparation implementation remains open. [R05](R05-schema-comparison.md#business-rules) |
-| 7. Excluded comparison columns as reconciliation keys | Whether ordinary comparison exclusions affect reconciliation or deduplication roles was open. | A valid mapped pair retains its selected reconciliation key role and applicable key policies when excluded from ordinary comparison and cell statistics. Deduplication key and ordering interactions remain open. [R06](R06-column-mapping.md#business-rules) |
+| 7. Excluded comparison columns as reconciliation keys | Whether ordinary comparison exclusions affect reconciliation or deduplication roles was open. | A valid mapped pair retains its selected reconciliation key role and applicable key policies when excluded from ordinary comparison and cell statistics. Decision 50 extends role independence to deduplication and ordering. [R06](R06-column-mapping.md#business-rules) |
 | 8. Default conversion failure policy | Both policies were supported and no default had been approved. | Strict blocking is the default, with actionable diagnostics and revalidation before retry. Report and continue is available by explicit selection. Apply mode-specific processing under decisions 10–11 and stage-based primary outcomes under decision 18. Physical eligibility and diagnostic representation remain open. [R09](R09-data-normalization.md#configuration-and-defaults) |
-| 9. Identical-first duplicate matching | The role of normalization and comparison rules in identifying initially identical records was open. | Match initial occurrences using exact equality of applicable normalized comparison values within each key group. Apply rounding and tolerances only after unambiguous pairing. Null semantics and deterministic occurrence-level traceability remain open. [R08](R08-duplicate-handling.md#business-rules) |
+| 9. Identical-first duplicate matching | The role of normalization and comparison rules in identifying initially identical records was open. | Match initial occurrences using exact equality of applicable normalized comparison values within each key group. Apply rounding and tolerances only after unambiguous pairing. Decision 53 resolves null semantics. Physical occurrence attribution remains a design concern. [R08](R08-duplicate-handling.md#business-rules) |
 | 10. Ordinary comparison conversion errors | Report and continue treatment and reconciliation denominators were open for paired conversions. | Preserve established pairs with ordinary comparison errors. Classify the failed cells and pair as conversion errors. Include pairs in compared and eligible counts and applicable denominators. Keep them separate from matches, ordinary mismatches and exclusions. [R11](R11-reconciliation-engine.md#business-rules) |
 | 11. Conversion handling by mode and column role | Key, positional alignment, signature, and deduplication interactions with Report and continue were open. | Preserve positional alignment, exclude unusable matching keys and signatures with original accountability, and preserve records when deduplication keys or ordering conversions fail. Decisions 17–18 define the remaining validation gates and stage-based dispositions. Physical eligibility and diagnostic representation remain open. [R11](R11-reconciliation-engine.md#business-rules) |
 | 12. Cell outcome precedence | The primary outcome was open when multiple rules explained equality. | Prioritize conversion errors and null handling. For valid non-null values, use exact, normalized, rounded, then tolerance match, with one primary cell outcome. Keep existing record precedence and initial identical-first restrictions. [R10](R10-comparison-rules-and-tolerances.md#business-rules) |
@@ -103,6 +101,10 @@ Decisions 42–45 resolve the profiling counts and denominators. See the [R03 re
 | 47. Changed input file format | R15 compatibility and R04 configuration decision D20. | Product-owner approved. See [decision 47](#decision-47--changed-input-file-format). |
 | 48. Inactive mode-specific and format-specific settings | R15 compatibility and R04 configuration decision D21. | Product-owner approved. See [decision 48](#decision-48--inactive-mode-specific-and-format-specific-settings). |
 | 49. Original and prepared key diagnostics | R07 product decision D22, Option A. | Product-owner approved. See [Decision 49](#decision-49--original-and-prepared-key-diagnostics). |
+| 50. Independent preparation roles | D23, Option A. | Product-owner approved. See [Decision 50](#decision-50--independent-preparation-roles). |
+| 51. Typed Excel errors in deduplication | D24, Option A. | Product-owner approved. See [Decision 51](#decision-51--typed-excel-errors-in-deduplication). |
+| 52. Missing deduplication key components | D25, Option A. | Product-owner approved. See [Decision 52](#decision-52--missing-deduplication-key-components). |
+| 53. Null equality in identical-first matching | D26, Option A. | Product-owner approved. See [Decision 53](#decision-53--null-equality-in-identical-first-matching). |
 
 ### M-02 resolution
 
@@ -236,3 +238,21 @@ H-01 through H-04 are resolved as product decisions 17–20. L-01 is corrected i
 - Review unresolved compatibility, validation, deployment and usability details across the documented requirements.
 - Clarify the boundaries between comparison modes, including how validation and conversion errors affect each mode and its acceptance evaluation.
 - Performance and report limits require validation. Confirm measurable targets and the conditions under which they will be evaluated.
+
+### R08 product decision resolution
+
+#### Decision 50 — Independent preparation roles
+
+The product owner approved D23 Option A. Ordinary comparison, reconciliation keys, deduplication keys and ordering are independent roles. Explicitly selected mapped or unmatched columns may be used for side-local deduplication and ordering despite ordinary comparison exclusion. Preserve version-bound identities and revalidate active roles. Active-role quality checks still apply. Ordinary exclusions remain outside ordinary comparison metrics.
+
+#### Decision 51 — Typed Excel errors in deduplication
+
+The product owner approved D24 Option A. Typed Excel errors never establish exact duplicate equality. Diagnostic-only findings do not independently block preparation. Active deduplication errors block under Strict. Under Report and continue, preserve error-bearing exact-record candidates, affected deduplication-key records and entire groups affected by required ordering errors. Process unaffected groups when permitted. Preserve lineage and original errors, never substitute nulls, strings or fabricated ordering operands, and independently validate survivors during reconciliation.
+
+#### Decision 52 — Missing deduplication key components
+
+The product owner approved D25 Option A. A genuine null in any active single or composite deduplication key component makes the record ineligible for grouping at the applicable original or normalized stage. Strict blocks preparation. Report and continue preserves those records with a distinct missing-key diagnostic. Exact-record null equality and configurable ordering null behavior are preserved.
+
+#### Decision 53 — Null equality in identical-first matching
+
+The product owner approved D26 Option A. In R11, initial identical-first matching uses exact normalized ordinary comparison values and respects applicable ordinary null equality. Nulls with equality disabled, typed Excel errors and failed conversions cannot establish initial identity. Do not apply rounding or tolerances to initial identity. Preserve deterministic occurrence attribution, unambiguous residual pairing and unresolved-group handling.

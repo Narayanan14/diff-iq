@@ -2,7 +2,7 @@
 
 ## Approval status
 
-Approved. Implementation is Not Started. Verification is Not Tested.
+Approved. Implementation is In Progress. The original diagnostics and preview foundation has [scoped acceptance evidence](traceability-matrix.md#r08-duplicate-handling-evidence). Prepared reconciliation-key validation and residual policies remain pending.
 
 ## Objective
 
@@ -69,11 +69,8 @@ After optional deduplication, revalidate reconciliation keys under R07. A Strict
 
 Intelligent duplicate matching, fuzzy duplicate resolution, custom deduplication expressions, and AI-assisted duplicate resolution.
 
-Decision 38 applies existing applicable policies to active deduplication roles. Preserve records and failed-order groups where existing conversion rules require it. Where an Excel error in exact-record deduplication, deduplication ordering or another active operation has no defined treatment under those rules, obtain owner resolution before implementing that case.
+[Decisions 50–53](open-decisions.md#r08-product-decision-resolution) govern independent roles, typed error handling, missing deduplication key components, and initial identical-first null equality. Original exact duplicate diagnostics exclude typed-error records from equality and report them separately. Decision 45 remains scoped to R03 profiling.
 
 ## Open technical decisions
 
-- Define precise null treatment and deterministic occurrence-level traceability when pairing indistinguishable eligible occurrences under Match identical records first. Exact normalized comparison values define initial identity under R08-BR-006.
-- Clarify whether and how excluding an ordinary value comparison column affects its availability as a deduplication key or ordering column.
-- Coordinate duplicate detection with R03’s open exact duplicate profiling count definition. Keep R08’s approved duplicate-key group metrics distinct.
-- Define physical preview preparation caching or reuse and diagnostic representation. R11 governs the approved stage-based primary outcomes.
+- Define physical preview preparation caching or reuse, diagnostic representation and deterministic occurrence attribution in R11. R11 governs the approved stage-based primary outcomes.

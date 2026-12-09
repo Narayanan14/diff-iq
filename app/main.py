@@ -11,6 +11,15 @@ import streamlit as st
 from diffiq import __version__
 from diffiq.domain.comparison import ComparisonMode
 from diffiq.domain.dataset import ColumnDescriptor, Diagnostic, ValueKind
+from diffiq.domain.duplicates import (
+    DeduplicationConfig,
+    DuplicateBasis,
+    OrderColumn,
+    PreparationErrorPolicy,
+    ResidualDuplicatePolicy,
+    Retention,
+    TiePolicy,
+)
 from diffiq.domain.keys import InvalidKeyPolicy, OriginalKeyDiagnostics, OriginalKeySide
 from diffiq.domain.mapping import ColumnBinding, ColumnPair
 from diffiq.domain.profiling import DatasetProfile, OriginalValue, original_value
@@ -43,6 +52,7 @@ from diffiq.services.dataset_selection import (
     UploadLimits,
     Visibility,
 )
+from diffiq.services.duplicate_analysis import DeduplicationPreview
 from diffiq.services.ingestion_contracts import (
     DelimitedSettings,
     DelimiterMethod,
@@ -1045,6 +1055,198 @@ def _show_keys(setup: ComparisonSetup) -> None:
             _show_key_counts(study.candidates[0].diagnostics)
 
 
+def _deduplication_editor(setup: ComparisonSetup, side: Side) -> None:
+    choices = setup.duplicates.choices(side)
+    if not choices:
+        st.caption("Ingest this dataset to configure deduplication.")
+        return
+    prefix = f"duplicate_{side.value}_{choices[0].version}"
+    if st.button("Analyze original duplicates", key=f"{prefix}_analyze"):
+        try:
+            setup.duplicates.analyze_original(side)
+        except ValueError as error:
+            st.error(str(error))
+    study = setup.duplicates.original(side)
+    if study is not None:
+        if study.diagnostic is not None:
+            _diagnostic(study.diagnostic)
+        if study.counts is not None:
+            counts = study.counts
+            st.text(
+                f"Original exact duplicate groups {counts.duplicate_groups:,} · "
+                f"Affected records {counts.duplicate_records:,} · Excess {counts.excess:,}"
+            )
+            st.text(f"Original records with typed Excel errors {counts.excel_error_records:,}")
+
+    saved = setup.settings.duplicates.for_side(side)
+    enabled = st.checkbox("Enable deduplication", value=saved.enabled, key=f"{prefix}_enabled")
+    config = DeduplicationConfig(
+        enabled, saved.basis, saved.key, saved.retention, saved.order, saved.tie
+    )
+    if enabled:
+        config = _deduplication_controls(choices, config, prefix)
+    if st.button("Apply deduplication settings", key=f"{prefix}_apply", disabled=config == saved):
+        try:
+            setup.set_deduplication(side, config)
+            st.rerun()
+        except ValueError as error:
+            st.error(str(error))
+    if config != saved:
+        st.caption("Apply your settings to preview these choices.")
+    if st.button("Preview deduplication", key=f"{prefix}_preview", disabled=config != saved):
+        try:
+            setup.duplicates.preview(side)
+        except ValueError as error:
+            st.error(str(error))
+    preview = setup.duplicates.current_preview(side)
+    if preview is not None and config == saved:
+        _show_deduplication_preview(preview, prefix)
+
+
+def _show_deduplication_preview(preview: DeduplicationPreview, prefix: str) -> None:
+    if preview.diagnostic is not None:
+        _diagnostic(preview.diagnostic)
+    audit = preview.audit
+    if audit is None:
+        return
+    st.caption("Preparation preview using ingested values. R09 normalization is pending.")
+    if audit.blocked:
+        st.error("Deduplication preparation is blocked. Review the audit reasons below.")
+    else:
+        st.text(f"Prospective retained {audit.retained:,} · Removed {audit.removed:,}")
+    if audit.unresolved_groups:
+        st.warning(f"Unresolved deduplication groups {audit.unresolved_groups:,}")
+    if not audit.row_count:
+        return
+    size = 25
+    page = st.number_input(
+        "Deduplication audit page",
+        min_value=1,
+        max_value=ceil(audit.row_count / size),
+        value=1,
+        key=f"{prefix}_audit_{preview.basis.revision}",
+    )
+    offset = (page - 1) * size
+    rows = audit.page(offset, size)
+    strategy = audit.config.retention.value if audit.config.enabled else "Disabled"
+    st.caption(f"Strategy · {strategy}. Group numbers reference original ingested positions.")
+    operands = audit.operand_page(offset, size)
+    if operands is None:
+        st.caption(
+            "Original operands exceed this page’s display budget. Use the original record references below."
+        )
+    elif operands.width:
+        labels = {
+            item.internal_id: _binding_label(item)
+            for item in (*audit.config.key, *(item.column for item in audit.config.order))
+        }
+        rows = rows.hstack(
+            [
+                pl.Series(
+                    labels[series.name], [_show_original(original_value(value)) for value in series]
+                )
+                for series in operands
+            ]
+        )
+    st.dataframe(rows, hide_index=True, width="stretch")
+
+
+def _deduplication_controls(
+    choices: tuple[ColumnBinding, ...], config: DeduplicationConfig, prefix: str
+) -> DeduplicationConfig:
+    basis = st.selectbox(
+        "Duplicate basis",
+        list(DuplicateBasis),
+        index=list(DuplicateBasis).index(config.basis),
+        key=f"{prefix}_basis",
+    )
+    keys = config.key
+    if basis is DuplicateBasis.KEY:
+        keys = tuple(
+            st.multiselect(
+                "Deduplication key columns",
+                choices,
+                default=[column for column in keys if column in choices],
+                format_func=_binding_label,
+                key=f"{prefix}_keys",
+            )
+        )
+    retention = st.selectbox(
+        "Retention",
+        list(Retention),
+        index=list(Retention).index(config.retention),
+        key=f"{prefix}_retention",
+    )
+    order, tie = config.order, config.tie
+    if retention is Retention.ORDERED:
+        saved_order = {item.column: item for item in order}
+        selected = st.multiselect(
+            "Ordering columns in precedence order",
+            choices,
+            default=[column for column in saved_order if column in choices],
+            format_func=_binding_label,
+            key=f"{prefix}_order",
+        )
+        order = tuple(
+            _deduplication_order(column, saved_order.get(column, OrderColumn(column)), prefix)
+            for column in selected
+        )
+        tie = st.selectbox(
+            "Ordering ties", list(TiePolicy), index=list(TiePolicy).index(tie), key=f"{prefix}_ties"
+        )
+    return DeduplicationConfig(
+        True, basis or config.basis, keys, retention or config.retention, order, tie or config.tie
+    )
+
+
+def _deduplication_order(column: ColumnBinding, saved: OrderColumn, prefix: str) -> OrderColumn:
+    label = _binding_label(column)
+    key = f"{prefix}_{column.internal_id}"
+    direction, nulls = st.columns(2)
+    descending = direction.selectbox(
+        f"Direction for {label}",
+        [False, True],
+        index=int(saved.descending),
+        key=f"{key}_direction",
+        format_func=lambda value: (
+            "Descending (latest/highest)" if value else "Ascending (earliest/lowest)"
+        ),
+    )
+    nulls_last = nulls.selectbox(
+        f"Null order for {label}",
+        [True, False],
+        index=int(not saved.nulls_last),
+        key=f"{key}_nulls",
+        format_func=lambda value: "NULLS LAST" if value else "NULLS FIRST",
+    )
+    return OrderColumn(column, descending, nulls_last)
+
+
+def _show_duplicates(setup: ComparisonSetup) -> None:
+    st.subheader("Duplicate handling")
+    settings = setup.settings
+    policy = st.selectbox(
+        "Deduplication input errors",
+        list(PreparationErrorPolicy),
+        index=list(PreparationErrorPolicy).index(settings.duplicates.errors),
+    )
+    if policy is not None and policy is not settings.duplicates.errors:
+        setup.set_preparation_error_policy(policy)
+    if settings.mode is ComparisonMode.KEY_BASED:
+        residual = st.selectbox(
+            "Remaining duplicate reconciliation keys",
+            list(ResidualDuplicatePolicy),
+            index=list(ResidualDuplicatePolicy).index(settings.duplicates.residual),
+            help="Applied during reconciliation when execution is available.",
+        )
+        if residual is not None and residual is not settings.duplicates.residual:
+            setup.set_residual_duplicate_policy(residual)
+    for side, column in zip(Side, st.columns(2), strict=True):
+        with column:
+            st.markdown(f"**{side.value.title()} deduplication**")
+            _deduplication_editor(setup, side)
+
+
 def _show_comparison_setup(setup: ComparisonSetup, *, show_schema: bool) -> None:
     mode = setup.settings.mode
     if st.session_state.get(_MODE_WIDGET) != mode:
@@ -1068,6 +1270,7 @@ def _show_comparison_setup(setup: ComparisonSetup, *, show_schema: bool) -> None
         _show_schema(setup)
         _show_mapping(setup)
         _show_keys(setup)
+        _show_duplicates(setup)
     assessment = setup.assess()
     st.text(f"Comparison readiness: {assessment.status.value}")
     for check in assessment.checks:
