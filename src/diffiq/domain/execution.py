@@ -20,6 +20,7 @@ class ExecutionStage(StrEnum):
     CONVERSION = "conversion"
     DEDUPLICATION = "deduplication"
     MATCHING_INPUTS = "matching_inputs"
+    MATCHING = "matching"
 
 
 class ExecutionFailure(StrEnum):

@@ -14,7 +14,7 @@ All 18 requirements are approved at the product level and have individual specif
 | R08 | Duplicate Handling | [R08 specification](R08-duplicate-handling.md) | Approved | Documented | In Progress | [Original diagnostics and preview](../../src/diffiq/services/duplicate_analysis.py) | [Scoped evidence](#r08-duplicate-handling-evidence) | Not Tested |
 | R09 | Data Normalization | [R09 specification](R09-data-normalization.md) | Approved | Documented | In Progress | [Typed preparation](../../src/diffiq/domain/normalization_prepare.py) | [Scoped evidence](#r09-normalization-evidence) | Not Tested |
 | R10 | Comparison Rules and Tolerances | [R10 specification](R10-comparison-rules-and-tolerances.md) | Approved | Documented | In Progress | [Comparison evaluation](../../src/diffiq/domain/comparison_evaluation.py) | [Scoped evidence](#r10-comparison-rule-evidence) | Not Tested |
-| R11 | Reconciliation Engine | [R11 specification](R11-reconciliation-engine.md) | Approved | Documented | In Progress | [Admission](../../src/diffiq/services/comparison_setup.py) · [Preparation](../../src/diffiq/domain/reconciliation_preparation.py) | [Scoped evidence](#r11-admission-and-preparation-evidence) | Not Tested |
+| R11 | Reconciliation Engine | [R11 specification](R11-reconciliation-engine.md) | Approved | Documented | In Progress | [Admission](../../src/diffiq/services/comparison_setup.py) · [Preparation](../../src/diffiq/domain/reconciliation_preparation.py) · [Headless result](../../src/diffiq/domain/reconciliation.py) | [Scoped evidence](#r11-headless-reconciliation-evidence) | Not Tested |
 | R12 | Results Dashboard | [R12 specification](R12-results-dashboard.md) | Approved | Documented | Not Started | — | — | Not Tested |
 | R13 | Detailed Mismatch Analysis | [R13 specification](R13-detailed-mismatch-analysis.md) | Approved | Documented | Not Started | — | — | Not Tested |
 | R14 | Report Generation and Export | [R14 specification](R14-report-generation-and-export.md) | Approved | Documented | Not Started | — | — | Not Tested |
@@ -492,7 +492,7 @@ Scope includes native input preparation, exact original diagnostics and session-
 | AC-006 | Partial | Native missing/error inputs and supplied working conversion failures remain distinct, with whole-group order protection. Actual R09 conversion is verified. R11 continuation remains. |
 | AC-007 | Passed | Two-sided prospective audit preserves original IDs and locators, strategy and ordering values, group and survivor references, and reasons. Authoritative publication remains in R11. |
 | AC-008 | Open | R11 owns residual Strict and union-based cross-side exclusion. |
-| AC-009 | Open | R09/R10/R11 provide normalized equality, rule comparison and residual occurrence matching under Decision 53. |
+| AC-009 | Partial | Headless tests exercise exact normalized occurrences, singleton residual tolerance, unresolved groups, null policy and lineage order. |
 | AC-010 | Partial | Optional preparation across modes, residual-policy dormancy and the alignment warning verified. Post-preparation positional pairing and keyless counts remain in R11. |
 
 R01-AC-006 and R02-AC-007/013/014 gain side-local preview lifecycle, typed input and lineage evidence. R04-AC-004/007 gain alignment warning and mode-sensitive controls. R06-AC-004 gains independent handling of excluded mapped and unmatched preparation roles. R07-AC-003/005 retain the distinction between original diagnostics and prepared collision evidence.
@@ -602,21 +602,21 @@ R04-AC-007 gains actual rule-mode validation. R06-AC-004 and R07-AC-006 gain sep
 | R11-FR-001 | Functional requirement | Configuration validation and snapshot | — | [Foundation](../../src/diffiq/services/comparison_setup.py) | [Tests](../../tests/integration/test_execution_admission.py) | Not Tested |
 | R11-FR-002 | Functional requirement | Conversion processing | — | [Foundation](../../src/diffiq/domain/reconciliation_preparation.py) | [Tests](../../tests/integration/test_reconciliation_preparation.py) | Not Tested |
 | R11-FR-003 | Functional requirement | Deduplication and key processing | — | [Foundation](../../src/diffiq/domain/reconciliation_preparation.py) | [Tests](../../tests/integration/test_reconciliation_preparation.py) | Not Tested |
-| R11-FR-004 | Functional requirement | Key-based matching | — | — | — | Not Tested |
-| R11-FR-005 | Functional requirement | Row-position matching | — | — | — | Not Tested |
-| R11-FR-006 | Functional requirement | Keyless occurrence matching | — | — | — | Not Tested |
-| R11-FR-007 | Functional requirement | Cell outcomes and explanations | — | — | — | Not Tested |
+| R11-FR-004 | Functional requirement | Key-based matching | — | [Headless engine](../../src/diffiq/domain/reconciliation.py) | [Headless tests](../../tests/integration/test_headless_reconciliation.py) · [Paired tests](../../tests/integration/test_paired_matching.py) | Not Tested |
+| R11-FR-005 | Functional requirement | Row-position matching | — | [Headless engine](../../src/diffiq/domain/reconciliation.py) | [Headless tests](../../tests/integration/test_headless_reconciliation.py) · [Paired tests](../../tests/integration/test_paired_matching.py) | Not Tested |
+| R11-FR-006 | Functional requirement | Keyless occurrence matching | — | [Headless engine](../../src/diffiq/domain/reconciliation.py) | [Headless tests](../../tests/integration/test_headless_reconciliation.py) · [Paired tests](../../tests/integration/test_paired_matching.py) | Not Tested |
+| R11-FR-007 | Functional requirement | Cell outcomes and explanations | — | [Headless engine](../../src/diffiq/domain/reconciliation.py) | [Headless tests](../../tests/integration/test_headless_reconciliation.py) · [Paired tests](../../tests/integration/test_paired_matching.py) | Not Tested |
 | R11-FR-008 | Functional requirement | Record classifications | — | [Foundation](../../src/diffiq/domain/reconciliation_preparation.py) | [Tests](../../tests/integration/test_reconciliation_preparation.py) | Not Tested |
-| R11-FR-009 | Functional requirement | Reconciliation metrics | — | — | — | Not Tested |
+| R11-FR-009 | Functional requirement | Reconciliation metrics | — | [Headless engine](../../src/diffiq/domain/reconciliation.py) | [Headless tests](../../tests/integration/test_headless_reconciliation.py) · [Paired tests](../../tests/integration/test_paired_matching.py) | Not Tested |
 | R11-FR-010 | Functional requirement | Execution status | — | [Foundation](../../src/diffiq/domain/reconciliation_preparation.py) | [Tests](../../tests/integration/test_reconciliation_preparation.py) | Not Tested |
-| R11-FR-011 | Functional requirement | Authoritative execution result | — | — | — | Not Tested |
+| R11-FR-011 | Functional requirement | Authoritative execution result | — | [Headless engine](../../src/diffiq/domain/reconciliation.py) | [Headless tests](../../tests/integration/test_headless_reconciliation.py) · [Paired tests](../../tests/integration/test_paired_matching.py) | Not Tested |
 | R11-NFR-001 | Non-functional requirement | Determinism | — | [Foundation](../../src/diffiq/domain/reconciliation_preparation.py) | [Tests](../../tests/integration/test_reconciliation_preparation.py) | Not Tested |
 | R11-NFR-002 | Non-functional requirement | Presentation independence | — | [Foundation](../../src/diffiq/domain/reconciliation_preparation.py) | [Tests](../../tests/integration/test_reconciliation_preparation.py) | Not Tested |
 | R11-BR-001 | Business rule | Working data and original lineage | — | [Foundation](../../src/diffiq/domain/reconciliation_preparation.py) | [Tests](../../tests/integration/test_reconciliation_preparation.py) | Not Tested |
 | R11-BR-002 | Business rule | Stage dependencies and validation gates | — | [Foundation](../../src/diffiq/domain/reconciliation_preparation.py) | [Tests](../../tests/integration/test_reconciliation_preparation.py) | Not Tested |
 | R11-BR-003 | Business rule | Conversion handling by column role | — | [Foundation](../../src/diffiq/domain/reconciliation_preparation.py) | [Tests](../../tests/integration/test_reconciliation_preparation.py) | Not Tested |
-| R11-BR-004 | Business rule | Matching safety and mode rules | — | — | — | Not Tested |
-| R11-BR-005 | Business rule | Paired classification precedence | — | — | — | Not Tested |
+| R11-BR-004 | Business rule | Matching safety and mode rules | — | [Headless engine](../../src/diffiq/domain/reconciliation.py) | [Headless tests](../../tests/integration/test_headless_reconciliation.py) · [Paired tests](../../tests/integration/test_paired_matching.py) | Not Tested |
+| R11-BR-005 | Business rule | Paired classification precedence | — | [Headless engine](../../src/diffiq/domain/reconciliation.py) | [Headless tests](../../tests/integration/test_headless_reconciliation.py) · [Paired tests](../../tests/integration/test_paired_matching.py) | Not Tested |
 | R11-BR-006 | Business rule | Stage-based primary outcome and eligibility | — | [Foundation](../../src/diffiq/domain/reconciliation_preparation.py) | [Tests](../../tests/integration/test_reconciliation_preparation.py) | Not Tested |
 | R11-BR-007 | Business rule | Metric calculations and applicability | — | — | — | Not Tested |
 | R11-BR-008 | Business rule | Status and severity independence | — | [Foundation](../../src/diffiq/domain/reconciliation_preparation.py) | [Tests](../../tests/integration/test_reconciliation_preparation.py) | Not Tested |
@@ -625,18 +625,18 @@ R04-AC-007 gains actual rule-mode validation. R06-AC-004 and R07-AC-006 gain sep
 | R11-AC-002 | Acceptance criterion | Processing sequence and Strict schema gate | R11-FR-003, R11-BR-002, R05-BR-002 | [Foundation](../../src/diffiq/domain/reconciliation_preparation.py) | [Tests](../../tests/integration/test_reconciliation_preparation.py) | Not Tested |
 | R11-AC-003 | Acceptance criterion | Conversion policies | R11-FR-002, R11-BR-003, R11-BR-008 | [Foundation](../../src/diffiq/domain/reconciliation_preparation.py) | [Tests](../../tests/integration/test_reconciliation_preparation.py) | Not Tested |
 | R11-AC-004 | Acceptance criterion | Deduplication and key policies | R11-FR-003, R11-BR-001, R11-BR-002, R11-BR-004 | [Foundation](../../src/diffiq/domain/reconciliation_preparation.py) | [Tests](../../tests/integration/test_reconciliation_preparation.py) | Not Tested |
-| R11-AC-005 | Acceptance criterion | Key matching and identical-first | R11-FR-004, R11-NFR-001, R11-BR-004 | — | — | Not Tested |
-| R11-AC-006 | Acceptance criterion | Positional pairing | R11-FR-005, R11-BR-001 | [Foundation](../../src/diffiq/domain/reconciliation_preparation.py) | [Tests](../../tests/integration/test_reconciliation_preparation.py) | Not Tested |
-| R11-AC-007 | Acceptance criterion | Keyless matching and equality | R11-FR-006, R11-NFR-001, R11-BR-004, R11-BR-007 | [Foundation](../../src/diffiq/domain/reconciliation_preparation.py) | [Tests](../../tests/integration/test_reconciliation_preparation.py) | Not Tested |
-| R11-AC-008 | Acceptance criterion | Cell and paired outcomes | R11-FR-007, R11-FR-008, R11-BR-005, R10-BR-003 | [Foundation](../../src/diffiq/domain/reconciliation_preparation.py) | [Tests](../../tests/integration/test_reconciliation_preparation.py) | Not Tested |
-| R11-AC-009 | Acceptance criterion | Primary accounting | R11-FR-008, R11-BR-001, R11-BR-006 | [Foundation](../../src/diffiq/domain/reconciliation_preparation.py) | [Tests](../../tests/integration/test_reconciliation_preparation.py) | Not Tested |
-| R11-AC-010 | Acceptance criterion | Metric arithmetic and mode applicability | R11-FR-009, R11-BR-006, R11-BR-007 | — | — | Not Tested |
-| R11-AC-011 | Acceptance criterion | Statuses and independent verdict | R11-FR-010, R11-BR-008 | [Foundation](../../src/diffiq/domain/reconciliation_preparation.py) | [Tests](../../tests/integration/test_reconciliation_preparation.py) | Not Tested |
-| R11-AC-012 | Acceptance criterion | Result contract and independent consumers | R11-FR-011, R11-NFR-002, R11-BR-009 | — | — | Not Tested |
+| R11-AC-005 | Acceptance criterion | Key matching and identical-first | R11-FR-004, R11-NFR-001, R11-BR-004 | [Headless engine](../../src/diffiq/domain/reconciliation.py) | [Headless tests](../../tests/integration/test_headless_reconciliation.py) · [Paired tests](../../tests/integration/test_paired_matching.py) | Not Tested |
+| R11-AC-006 | Acceptance criterion | Positional pairing | R11-FR-005, R11-BR-001 | [Headless engine](../../src/diffiq/domain/reconciliation.py) | [Headless tests](../../tests/integration/test_headless_reconciliation.py) · [Paired tests](../../tests/integration/test_paired_matching.py) | Not Tested |
+| R11-AC-007 | Acceptance criterion | Keyless matching and equality | R11-FR-006, R11-NFR-001, R11-BR-004, R11-BR-007 | [Headless engine](../../src/diffiq/domain/reconciliation.py) | [Headless tests](../../tests/integration/test_headless_reconciliation.py) · [Paired tests](../../tests/integration/test_paired_matching.py) | Not Tested |
+| R11-AC-008 | Acceptance criterion | Cell and paired outcomes | R11-FR-007, R11-FR-008, R11-BR-005, R10-BR-003 | [Headless engine](../../src/diffiq/domain/reconciliation.py) | [Headless tests](../../tests/integration/test_headless_reconciliation.py) · [Paired tests](../../tests/integration/test_paired_matching.py) | Not Tested |
+| R11-AC-009 | Acceptance criterion | Primary accounting | R11-FR-008, R11-BR-001, R11-BR-006 | [Headless engine](../../src/diffiq/domain/reconciliation.py) | [Headless tests](../../tests/integration/test_headless_reconciliation.py) · [Paired tests](../../tests/integration/test_paired_matching.py) | Not Tested |
+| R11-AC-010 | Acceptance criterion | Metric arithmetic and mode applicability | R11-FR-009, R11-BR-006, R11-BR-007 | [Headless engine](../../src/diffiq/domain/reconciliation.py) | [Headless tests](../../tests/integration/test_headless_reconciliation.py) · [Paired tests](../../tests/integration/test_paired_matching.py) | Not Tested |
+| R11-AC-011 | Acceptance criterion | Statuses and independent verdict | R11-FR-010, R11-BR-008 | [Headless engine](../../src/diffiq/domain/reconciliation.py) | [Headless tests](../../tests/integration/test_headless_reconciliation.py) · [Paired tests](../../tests/integration/test_paired_matching.py) | Not Tested |
+| R11-AC-012 | Acceptance criterion | Result contract and independent consumers | R11-FR-011, R11-NFR-002, R11-BR-009 | [Headless engine](../../src/diffiq/domain/reconciliation.py) | [Headless tests](../../tests/integration/test_headless_reconciliation.py) · [Paired tests](../../tests/integration/test_paired_matching.py) | Not Tested |
 
 #### R11 admission and preparation evidence
 
-[Admission tests](../../tests/integration/test_execution_admission.py), [preparation tests](../../tests/integration/test_reconciliation_preparation.py) and [AppTest](../../tests/integration/test_app.py) exercise the headless foundation and the setup key-compatibility regression. Matching, publication and full acceptance evidence remain pending.
+[Admission tests](../../tests/integration/test_execution_admission.py), [preparation tests](../../tests/integration/test_reconciliation_preparation.py) and [AppTest](../../tests/integration/test_app.py) exercise the headless foundation and the setup key-compatibility regression. The [headless matching increment](#r11-headless-reconciliation-evidence) extends this evidence. Application publication and full acceptance remain pending.
 
 | R11 criterion | Scoped verification | Evidence and remaining dependency |
 | --- | --- | --- |
@@ -649,6 +649,21 @@ R04-AC-007 gains actual rule-mode validation. R06-AC-004 and R07-AC-006 gain sep
 | AC-008 | Partial | Decision 62 is verified for Strict and continuing ordinary comparison, excluded-only, key and deduplication roles. Final paired outcomes and continuing side-only diagnostics remain pending. |
 | AC-009 | Partial | Fixtures and a property test verify one preparation disposition per original, independent audit diagnostics, original-order determinism and preserved membership. Final match accounting remains pending. |
 | AC-011 | Partial | Typed preparation validation and resource failures, stale work, and actionable warning evidence verified. Completed execution statuses and acceptance independence require downstream integration. |
+
+#### R11 headless reconciliation evidence
+
+[Paired fixtures](../../tests/integration/test_paired_matching.py) and [all-mode headless tests](../../tests/integration/test_headless_reconciliation.py) use admitted CSV/XLSX inputs, independent expected outcomes and a conservation and determinism property test. These results extend R04 mode behavior, R07 exact typed compatibility, R08 duplicate policies and R09–R10 conversion and comparison behavior. Existing aggregate verification states are retained.
+
+| R11 criterion | Verified scope and remaining dependency |
+| --- | --- |
+| AC-005 | Headless single/composite typed keys including an ordinary-excluded native/converted Date component. Identical-first, null policy, unique approximated residual, ambiguity, multiplicity and side-only records exercised. |
+| AC-006 | Positional tails, order after deduplication, alignment warning, original references, and stable later positions after earlier ordinary conversion errors. |
+| AC-007 | Exact-first keyless contributors, collision-safe full tuples, post-dedup groups, normalization, rounding, original and induced nulls, surplus and failed signatures. |
+| AC-008 | Eight cell outcomes, pair precedence, exact and normalized null context, unrounded difference, actual Excel error evidence, secondary diagnostics and strict preparation failure. |
+| AC-009 | Exactly one primary disposition per original, complete eligible populations and immutable evidence. Independent property-based ledger checks across three modes and separate diagnostic cell and affected-record counts. |
+| AC-010 | Raw mode-applicable counts, failed matching-input exclusions, retained error pairs and nine header-only mode/direction cases. M-01 still gates metrics. |
+| AC-011 | Decision 63 status, conversion and ambiguity warnings, technical failure, stale matching and recovery. Acceptance evaluation remains pending. |
+| AC-012 | Immutable headless result, pinned provenance, structured mode evidence and raw metric inputs. Session-owned publication, prior-result retention and actual R12–R14 consumers remain pending. |
 
 ### R12 — [Results Dashboard](R12-results-dashboard.md)
 

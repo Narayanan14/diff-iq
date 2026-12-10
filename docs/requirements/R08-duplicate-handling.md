@@ -2,7 +2,7 @@
 
 ## Approval status
 
-Approved. Implementation is In Progress. The original diagnostics and preview foundation has [scoped acceptance evidence](traceability-matrix.md#r08-duplicate-handling-evidence). Prepared reconciliation-key validation and residual policies remain pending.
+Approved. Implementation is In Progress. The original diagnostics and preview foundation has [scoped acceptance evidence](traceability-matrix.md#r08-duplicate-handling-evidence). Headless reconciliation now validates prepared keys and applies residual policies. See the [headless reconciliation evidence](traceability-matrix.md#r11-headless-reconciliation-evidence).
 
 ## Objective
 

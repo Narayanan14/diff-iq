@@ -210,3 +210,36 @@ def semantic_column[Options](
         .alias("normalized"),
         "state",
     )
+
+
+def decode_semantic(token: str | None) -> SemanticValue | None:
+    if token is None:
+        return None
+    prefix, _, payload = token.partition(":")
+    domain = Domain(prefix)
+    if domain in TEMPORAL or domain in (
+        Domain.NUMBER,
+        Domain.TIME,
+        Domain.DURATION,
+        Domain.EXCEL_LEAP_DAY,
+    ):
+        return SemanticValue(domain, Fraction(payload))
+    return SemanticValue(domain, payload == "true" if domain is Domain.BOOLEAN else payload)
+
+
+def semantic_operand(
+    column: ColumnBinding,
+    record_id: int,
+    original: str | None,
+    normalized: str | None,
+    state: str,
+) -> ComparisonOperand:
+    """Adapt tokens for outcome evaluation without fetching raw display evidence."""
+    return ComparisonOperand(
+        column,
+        record_id,
+        None,
+        decode_semantic(original),
+        decode_semantic(normalized),
+        CellState(state),
+    )

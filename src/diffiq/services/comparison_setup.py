@@ -1,6 +1,10 @@
 """Session-owned comparison settings and version-bound preliminary assessment."""
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import replace
+from datetime import UTC, datetime
+from time import monotonic
 from typing import Literal
 from uuid import uuid4
 
@@ -56,6 +60,7 @@ from diffiq.domain.normalization import (
 )
 from diffiq.domain.normalization_prepare import NormalizationLimit, NormalizationLimits
 from diffiq.domain.profiling import ProfileLimitError
+from diffiq.domain.reconciliation import ReconciliationAttempt, build_result
 from diffiq.domain.reconciliation_preparation import PreparationResult, prepare_reconciliation
 from diffiq.domain.schema import NameMatching, SchemaPolicy, TypeFinding
 from diffiq.domain.sources import Side
@@ -96,7 +101,7 @@ class ComparisonSetup:
         self._probe: ComparisonProbe | None = None
         self._probe_active = False
         self._execution: ExecutionPlan | None = None
-        self._preparing = False
+        self._execution_running = False
         self.schema = SchemaComparison(
             selection, ingestion, lambda: self._settings.schema, schema_limits
         )
@@ -825,36 +830,52 @@ class ComparisonSetup:
 
     def release_execution(self, plan: ExecutionPlan) -> None:
         with self._selection.locked():
-            if self._execution is plan and not self._preparing:
+            if self._execution is plan and not self._execution_running:
                 self._execution = None
+
+    @contextmanager
+    def _execution_slot(self, plan: ExecutionPlan) -> Iterator[bool]:
+        with self._selection.locked():
+            claimed = not self._execution_running and self.execution_is_current(plan)
+            if claimed:
+                self._execution_running = True
+            else:
+                self.release_execution(plan)
+        try:
+            yield claimed
+        finally:
+            if claimed:
+                with self._selection.locked():
+                    self._execution_running = False
+                    self.release_execution(plan)
+
+    def _prepare_admitted(self, plan: ExecutionPlan) -> PreparationResult:
+        try:
+            return prepare_reconciliation(plan)
+        except (NormalizationLimit, ProfileLimitError, MemoryError):
+            return self._failed_preparation(
+                plan,
+                "PREPARATION_LIMIT",
+                "Preparation exceeded its resource budget.",
+            )
+        except Exception:
+            return self._failed_preparation(
+                plan,
+                "PREPARATION_FAILED",
+                "Preparation could not finish on the admitted inputs.",
+            )
 
     def prepare_execution(self, plan: ExecutionPlan) -> PreparationResult:
         """Prepare an admitted attempt and discard work invalidated before handoff."""
-        with self._selection.locked():
-            if self._preparing or not self.execution_is_current(plan):
-                self.release_execution(plan)
+        with self._execution_slot(plan) as claimed:
+            if not claimed:
                 return self._failed_preparation(
                     plan,
                     "STALE_OR_ACTIVE_EXECUTION",
                     "Review current setup and admit an idle attempt.",
                     stage=ExecutionStage.ADMISSION,
                 )
-            self._preparing = True
-        try:
-            try:
-                result = prepare_reconciliation(plan)
-            except (NormalizationLimit, ProfileLimitError, MemoryError):
-                result = self._failed_preparation(
-                    plan,
-                    "PREPARATION_LIMIT",
-                    "Preparation exceeded its resource budget.",
-                )
-            except Exception:
-                result = self._failed_preparation(
-                    plan,
-                    "PREPARATION_FAILED",
-                    "Preparation could not finish on the admitted inputs.",
-                )
+            result = self._prepare_admitted(plan)
             with self._selection.locked():
                 if self.execution_is_current(plan):
                     return result
@@ -864,10 +885,79 @@ class ComparisonSetup:
                     "Inputs or settings changed during preparation.",
                     stage=result.stage,
                 )
-        finally:
+
+    def reconcile_execution(self, plan: ExecutionPlan) -> ReconciliationAttempt:
+        """Run one admitted headless attempt and return its version-bound result."""
+        started_at, start_tick = datetime.now(UTC), monotonic()
+        with self._execution_slot(plan) as claimed:
+            if not claimed:
+                return self._failed_matching(
+                    plan,
+                    "STALE_OR_ACTIVE_EXECUTION",
+                    "Review current setup and admit an idle attempt.",
+                    ExecutionStage.ADMISSION,
+                )
+            prepared = self._prepare_admitted(plan)
             with self._selection.locked():
-                self._preparing = False
-                self.release_execution(plan)
+                if not self.execution_is_current(plan):
+                    return self._failed_matching(
+                        plan,
+                        "STALE_EXECUTION",
+                        "Inputs or settings changed during preparation.",
+                        prepared.stage,
+                    )
+            if prepared.failure:
+                return ReconciliationAttempt(
+                    plan.attempt_id,
+                    prepared.stage,
+                    prepared.diagnostics,
+                    prepared.failure,
+                    preparation=prepared,
+                )
+            try:
+                result = build_result(plan, prepared, started_at, start_tick)
+            except (NormalizationLimit, ProfileLimitError, MemoryError):
+                return self._failed_matching(
+                    plan,
+                    "MATCHING_LIMIT",
+                    "Matching exceeded its resource budget.",
+                    ExecutionStage.MATCHING,
+                )
+            except Exception:
+                return self._failed_matching(
+                    plan,
+                    "MATCHING_FAILED",
+                    "Matching could not finish on the admitted inputs.",
+                    ExecutionStage.MATCHING,
+                )
+            with self._selection.locked():
+                if not self.execution_is_current(plan):
+                    return self._failed_matching(
+                        plan,
+                        "STALE_EXECUTION",
+                        "Inputs or settings changed during matching.",
+                        ExecutionStage.MATCHING,
+                    )
+                return ReconciliationAttempt(
+                    plan.attempt_id,
+                    ExecutionStage.MATCHING,
+                    result.diagnostics,
+                    result=result,
+                )
+
+    @staticmethod
+    def _failed_matching(
+        plan: ExecutionPlan,
+        code: str,
+        message: str,
+        stage: ExecutionStage,
+    ) -> ReconciliationAttempt:
+        return ReconciliationAttempt(
+            plan.attempt_id,
+            stage,
+            (ExecutionDiagnostic(stage, Severity.BLOCKING, code, message),),
+            ExecutionFailure.FAILED,
+        )
 
     @staticmethod
     def _failed_preparation(

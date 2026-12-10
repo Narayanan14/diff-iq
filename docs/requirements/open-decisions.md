@@ -30,7 +30,7 @@ Decisions 42–45 resolve the profiling counts and denominators. See the [R03 re
 
 - [R05, R08, R09 and R11 — Preparation implementation](R11-reconciliation-engine.md#open-technical-decisions). Choose the physical placement of data-dependent checks and the preview preparation cache, invalidation and verified reuse mechanisms.
 - [R07 — Key recommendations and metrics](R07-key-selection-and-validation.md#open-technical-decisions). Define the recommendation algorithm and practical composite-key search limits. [Decision 49](#decision-49--original-and-prepared-key-diagnostics) defines populations, units and stages.
-- [R10 and R11 — Keyless implementation](R11-reconciliation-engine.md#open-technical-decisions). Define physical null representation, efficient signature implementation and stable original-order tie breaking. Decision 53 governs null equality in initial identical-first matching.
+- [R10 and R11 — Keyless implementation](R11-reconciliation-engine.md#open-technical-decisions). Qualify resource use of the headless signature implementation and original-order attribution at representative scale. Decision 53 governs null equality in initial identical-first matching.
 
 ## Open R11–R14 decisions
 
