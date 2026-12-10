@@ -10,7 +10,7 @@ from test_excel_ingestion import sheet
 
 from diffiq.domain.comparison import ComparisonMode
 from diffiq.domain.duplicates import DuplicateBasis, Retention
-from diffiq.domain.normalization import Case
+from diffiq.domain.normalization import Case, ColumnRules, NumericRules
 from diffiq.domain.schema import NameMatching, SchemaPolicy
 from diffiq.services.dataset_selection import Side, SourceFormat
 
@@ -462,4 +462,46 @@ def test_r09_settings_draft_preparation_and_normalized_deduplication():
     preview = setup.duplicates.current_preview(Side.SOURCE)
     assert preview.key_collisions == 1 and preview.audit.retained_ids().to_list() == [3, 4]
     assert setup.duplicates.original(Side.SOURCE) is None
+    assert not app.exception
+
+
+def test_r10_rule_editor_applies_and_evaluates_prescribed_cells():
+    app = AppTest.from_file(str(APP_PATH), default_timeout=15).run()
+    app.selectbox(key="Source_type").select(SourceFormat.DELIMITED).run()
+    app.file_uploader(key="Source_upload").upload("left.csv", b"Value,Aux\n100.004,x\n").run()
+    app.file_uploader(key="Target_upload").upload("right.xlsx", excel_bytes([100.013])).run()
+    action(app, Side.SOURCE, "Ingest Data")
+    action(app, Side.TARGET, "Ingest Data")
+    app.session_state["workflow_step"] = "Comparison Setup"
+    app.session_state["r10_editor_open"] = True
+    app.session_state["r10_probe_open"] = True
+    app.run()
+    setup = app.session_state["comparison_setup"]
+    pair = setup.mapping().suggestions[0]
+    app.selectbox(key="mapping_suggestion").select(pair).run()
+    widget(app.button, "Accept suggested mapping").click().run()
+    setup.stage_normalization(
+        setup.normalization_draft.with_column(
+            Side.SOURCE, pair.source, ColumnRules(conversion=NumericRules(target="Decimal"))
+        )
+    )
+    setup.apply_normalization()
+    app.run()
+    widget(app.text_input, "Global absolute tolerance").set_value("-1")
+    widget(app.button, "Stage global comparison rules").click().run()
+    assert any("nonnegative" in error.value for error in app.error)
+    widget(app.text_input, "Global absolute tolerance").set_value("0.009")
+    widget(app.text_input, "Global rounding scale").set_value("2")
+    widget(app.button, "Stage global comparison rules").click().run()
+    assert setup.rule_draft != setup.settings.rules
+    widget(app.button, "Discard comparison rules").click().run()
+    assert setup.rule_draft == setup.settings.rules
+    widget(app.text_input, "Global absolute tolerance").set_value("0.009")
+    widget(app.text_input, "Global rounding scale").set_value("2")
+    widget(app.button, "Stage global comparison rules").click().run()
+    widget(app.button, "Apply comparison rules").click().run()
+    widget(app.button, "Evaluate cells").click().run()
+    assert any(item.value == "TOLERANCE_MATCH" for item in app.text)
+    app.radio(key="comparison_mode").set_value(ComparisonMode.KEYLESS).run()
+    assert any("Keyless mode requires global null equality" in item.value for item in app.warning)
     assert not app.exception

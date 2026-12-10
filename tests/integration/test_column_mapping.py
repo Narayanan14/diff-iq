@@ -48,7 +48,7 @@ def test_strict_resolution_preserves_original_findings_and_requires_ordinary_sco
     setup.exclude_column(SOURCE, report.source[1])
     setup.exclude_column(TARGET, report.target[1])
     setup.set_mode(ComparisonMode.ROW_POSITION)
-    assert setup.assess().status is CheckStatus.PENDING
+    assert setup.assess().status is CheckStatus.PASSED
     assert setup.schema.current().report is original
     assert original.source_only and original.target_only
     assert len(setup.mapping().exclusions) == 2
@@ -71,7 +71,7 @@ def test_exact_duplicate_casefold_and_generated_collisions_can_be_bound_by_id():
     assert setup.mapping().ordinary_count == 6
     assert setup.mapping().unresolved == ()
     setup.set_mode(ComparisonMode.ROW_POSITION)
-    assert setup.assess().status is CheckStatus.PENDING
+    assert setup.assess().status is CheckStatus.PASSED
     assert original.source[-1].descriptor.generated
     assert any(finding is TypeFinding.DIFFERENT for _, finding in setup.mapping().type_findings)
 

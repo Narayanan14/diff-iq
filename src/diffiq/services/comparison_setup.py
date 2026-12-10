@@ -13,6 +13,12 @@ from diffiq.domain.comparison import (
     ValidationBasis,
     assess_comparison,
 )
+from diffiq.domain.comparison_rules import (
+    ComparisonRules,
+    PairOverrides,
+    RuleSettings,
+    resolve_rules,
+)
 from diffiq.domain.duplicates import (
     DeduplicationConfig,
     DuplicateSettings,
@@ -39,6 +45,7 @@ from diffiq.domain.normalization import (
 from diffiq.domain.normalization_prepare import NormalizationLimits
 from diffiq.domain.schema import NameMatching, SchemaPolicy
 from diffiq.domain.sources import Side
+from diffiq.services.comparison_probe import ComparisonProbe, ProbePlan, evaluate_probe
 from diffiq.services.dataset_ingestion import DatasetIngestion
 from diffiq.services.dataset_selection import DatasetSelection
 from diffiq.services.duplicate_analysis import DuplicateAnalysis, DuplicateLimits
@@ -69,6 +76,10 @@ class ComparisonSetup:
         self._ingestion = ingestion
         self._settings = ComparisonSettings()
         self._normalization_draft = self._settings.normalization
+        self._rule_draft = self._settings.rules
+        self._probe_limits = normalization_limits
+        self._probe: ComparisonProbe | None = None
+        self._probe_active = False
         self.schema = SchemaComparison(
             selection, ingestion, lambda: self._settings.schema, schema_limits
         )
@@ -83,6 +94,10 @@ class ComparisonSetup:
             self._normalization_plan,
             normalization_limits,
         )
+        ingestion.on_dataset_invalidation(self._invalidate_probe)
+
+    def _invalidate_probe(self, side: Side) -> None:
+        self._probe = None
 
     @property
     def settings(self) -> ComparisonSettings:
@@ -93,6 +108,168 @@ class ComparisonSetup:
     def normalization_draft(self) -> NormalizationSettings:
         with self._selection.locked():
             return self._normalization_draft
+
+    @property
+    def rule_draft(self) -> RuleSettings:
+        with self._selection.locked():
+            return self._rule_draft
+
+    def stage_rules(self, rules: RuleSettings) -> None:
+        with self._selection.locked():
+            report = self.mapping()
+            allowed = {item.pair for item in report.valid} if report is not None else set()
+            pairs = {item.pair for item in rules.pairs}
+            if len(pairs) != len(rules.pairs) or len(pairs) > MAX_COLUMNS:
+                raise ValueError("Use one override per mapped comparison pair.")
+            if any(
+                item.pair not in allowed and item not in self._settings.rules.pairs
+                for item in rules.pairs
+            ):
+                raise ValueError(
+                    "Select current mapped columns before editing their comparison rules."
+                )
+            self._rule_draft = rules
+
+    def discard_rules(self) -> None:
+        with self._selection.locked():
+            self._rule_draft = self._settings.rules
+
+    def apply_rules(self) -> None:
+        with self._selection.locked():
+            draft = self._rule_draft
+            self.stage_rules(draft)
+            if draft != self._settings.rules:
+                self._install_settings(
+                    replace(self._settings, rules=draft, revision=self._settings.revision + 1)
+                )
+
+    def effective_rules(self) -> tuple[tuple[ColumnPair, ComparisonRules], ...]:
+        with self._selection.locked():
+            settings = self._settings
+            report = self.mapping()
+            if report is None:
+                return ()
+            active = {item.pair for item in report.valid}
+            if any(item.pair not in active for item in settings.rules.pairs):
+                raise ValueError(
+                    "Remove or reconfigure comparison overrides for stale mapped pairs."
+                )
+            defaults = settings.rules.defaults
+            keyless = settings.mode is ComparisonMode.KEYLESS
+            if keyless and (
+                defaults.numeric_tolerance or defaults.temporal or not defaults.nulls_equal
+            ):
+                raise ValueError(
+                    "Keyless mode requires global null equality and forbids global tolerances."
+                )
+            selected = tuple(item.pair for item in report.valid if item.compare)
+            kinds = {side: self._comparison_kinds(side, selected) for side in Side}
+            overrides = {item.pair: item.overrides for item in settings.rules.pairs}
+            return tuple(
+                (
+                    pair,
+                    resolve_rules(
+                        defaults,
+                        overrides.get(pair, PairOverrides()),
+                        kinds=(kinds[Side.SOURCE][pair.source], kinds[Side.TARGET][pair.target]),
+                        key=settings.mode is ComparisonMode.KEY_BASED
+                        and pair in settings.key.pairs,
+                        keyless=keyless,
+                    ),
+                )
+                for pair in selected
+            )
+
+    def _comparison_kinds(
+        self, side: Side, pairs: tuple[ColumnPair, ...]
+    ) -> dict[ColumnBinding, str | None]:
+        dataset = self._ingestion.get(side).dataset
+        if dataset is None:
+            return {}
+        bindings = {pair.source if side is Side.SOURCE else pair.target for pair in pairs}
+        normalized = {
+            rule.column: rule.conversion
+            for rule in self.normalization_rules(side, selected=bindings)
+        }
+        by_id = {item.internal_id: item.kind for item in dataset.columns}
+        return {
+            column: conversion.target.lower()
+            if (conversion := normalized.get(column))
+            else by_id[column.internal_id]
+            for column in bindings
+        }
+
+    def probe_rows(self, side: Side) -> int:
+        state = self._ingestion.get(side)
+        return state.dataset.row_count if state.ready and state.dataset is not None else 0
+
+    def _probe_plan(self, pair: ColumnPair, rows: tuple[int, int]) -> ProbePlan:
+        if self._settings.mode is ComparisonMode.KEYLESS:
+            raise ValueError("The cell evaluator applies to keyed or row-position comparison.")
+        if (
+            self._rule_draft != self._settings.rules
+            or self._normalization_draft != self._settings.normalization
+        ):
+            raise ValueError(
+                "Apply or discard rule and normalization drafts before evaluating values."
+            )
+        rules = dict(self.effective_rules()).get(pair)
+        if rules is None:
+            raise ValueError("Select a current ordinary comparison pair.")
+        left = self._ingestion.get(Side.SOURCE)
+        right = self._ingestion.get(Side.TARGET)
+        if left.dataset is None or right.dataset is None or not left.ready or not right.ready:
+            raise ValueError("Ingest both datasets and apply or discard parsing changes.")
+        if not (0 <= rows[0] < left.dataset.row_count and 0 <= rows[1] < right.dataset.row_count):
+            raise ValueError("Select a valid original row on both sides.")
+        return ProbePlan(
+            pair,
+            PreparationScope(
+                left.dataset, self.normalization_rules(Side.SOURCE, selected={pair.source})
+            ),
+            PreparationScope(
+                right.dataset, self.normalization_rules(Side.TARGET, selected={pair.target})
+            ),
+            rules,
+            rows,
+        )
+
+    def compare_values(self, pair: ColumnPair, rows: tuple[int, int]) -> ComparisonProbe | None:
+        with self._selection.locked():
+            if self._probe_active:
+                raise ValueError("Wait for the active cell evaluation to finish.")
+            plan = self._probe_plan(pair, rows)
+            revision = self._settings.revision
+            self._probe_active = True
+            self._probe = None
+        try:
+            result = evaluate_probe(plan, self._probe_limits)
+            with self._selection.locked():
+                if self._settings.revision == revision and self._probe_matches(plan):
+                    self._probe = result
+                    return result
+            return None
+        finally:
+            with self._selection.locked():
+                self._probe_active = False
+
+    def _probe_matches(self, plan: ProbePlan) -> bool:
+        try:
+            return self._probe_plan(plan.pair, plan.rows) == plan
+        except ValueError:
+            return False
+
+    def current_probe(self, pair: ColumnPair, rows: tuple[int, int]) -> ComparisonProbe | None:
+        with self._selection.locked():
+            current = self._probe
+            if (
+                current is not None
+                and current.plan.pair == pair
+                and current.plan.rows == rows
+                and self._probe_matches(current.plan)
+            ):
+                return current
+            return None
 
     def stage_normalization(self, settings: NormalizationSettings) -> None:
         with self._selection.locked():
@@ -286,6 +463,8 @@ class ComparisonSetup:
             for dedup in (False, True)
         }
         self._settings = settings
+        if self._probe is not None and not self._probe_matches(self._probe.plan):
+            self._probe = None
         for (side, dedup), signature in previous.items():
             if self._plan_signature(side, dedup) != signature:
                 self.duplicates.normalization_changed(side, deduplication=dedup)
@@ -455,6 +634,12 @@ class ComparisonSetup:
             )
             ready = source.ready and target.ready
             rule_checks = []
+            if self._rule_draft != self._settings.rules:
+                rule_checks.append(
+                    ComparisonCheck(
+                        CheckStatus.BLOCKED, "Apply or discard comparison rule changes."
+                    )
+                )
             if self._normalization_draft != self._settings.normalization:
                 rule_checks.append(
                     ComparisonCheck(
@@ -536,6 +721,30 @@ class ComparisonSetup:
                     if evidence is not None and evidence.basis == basis
                     else ModeValidationEvidence(basis, mappings_valid=valid, keys_valid=keys_valid)
                 )
+                try:
+                    effective = self.effective_rules()
+                except ValueError as error:
+                    rule_checks.append(ComparisonCheck(CheckStatus.BLOCKED, str(error)))
+                    evidence = replace(evidence, rules_valid=False)
+                else:
+                    if effective:
+                        evidence = replace(
+                            evidence,
+                            rules_valid=False if evidence.rules_valid is False else True,
+                            numeric_tolerance_enabled=any(
+                                rule.numeric_tolerance for _, rule in effective
+                            )
+                            if evidence.numeric_tolerance_enabled is None
+                            else evidence.numeric_tolerance_enabled,
+                            temporal_tolerance_enabled=any(
+                                rule.temporal is not None for _, rule in effective
+                            )
+                            if evidence.temporal_tolerance_enabled is None
+                            else evidence.temporal_tolerance_enabled,
+                            nulls_equal=all(rule.nulls_equal for _, rule in effective)
+                            if evidence.nulls_equal is None
+                            else evidence.nulls_equal,
+                        )
         assessment = assess_comparison(
             basis, inputs_ready=ready, evidence=evidence, schema_check=check
         )

@@ -2,7 +2,7 @@
 
 ## Approval status
 
-Approved. Implementation is Not Started. Verification is Not Tested.
+Approved. Implementation is In Progress. The configuration and prescribed-cell foundation has [scoped acceptance evidence](traceability-matrix.md#r10-comparison-rule-evidence). R11 pairing, attribution and authoritative execution remain pending.
 
 ## Objective
 
@@ -26,7 +26,7 @@ Typed value equality, numeric and temporal tolerances, decimal rounding, null eq
 
 ## Configuration and defaults
 
-Exact equality after applicable normalization is the default. When both numeric tolerances are configured, the default combination is ANY. Null-to-null matches by default for ordinary non-key value comparison.
+Exact equality after applicable normalization is the default. When both numeric tolerances are configured, the default combination is ANY. Null-to-null matches by default for ordinary non-key value comparison. [Decisions 59–61](open-decisions.md#r10-product-decision-resolution) define configurable rounding, domain-specific temporal comparison and exact tolerance parameter bounds.
 
 ## Business rules
 
@@ -80,8 +80,6 @@ In the third example, rounded equality takes precedence. Numeric differences and
 
 Fuzzy string matching, custom comparison expressions, user-defined comparators, and AI-assisted comparison rules.
 
-## Open technical decisions
+## Stage boundaries
 
-- The precise decimal rounding convention remains open. Half-even is proposed and awaits approval.
-- Physical numeric and null representations and the physical evaluation of the approved cell outcome precedence remain open.
-- The interaction of configurable null equality with initial identical-first duplicate matching remains open under R08.
+Decision 53 governs null handling during identical-first matching. Verify both rounding conventions and scales, carry and exact arithmetic, temporal domain compatibility, and rejected threshold parameters under AC-002–007 and AC-009–010. R11 owns pairing, occurrence attribution and authoritative results.

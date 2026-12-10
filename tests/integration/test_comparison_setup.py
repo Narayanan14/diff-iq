@@ -68,14 +68,14 @@ def test_ingestion_and_comparison_readiness_use_independent_evidence():
     )
 
     setup.set_mode(ComparisonMode.ROW_POSITION)
-    assert setup.assess(keyed).status is CheckStatus.PENDING
+    assert setup.assess(keyed).status is CheckStatus.PASSED
     position = replace(keyed, basis=setup.assess().basis, keys_valid=False)
     assert setup.assess(position).status is CheckStatus.PASSED
     assert all("keys" not in check.message for check in setup.assess(position).checks)
 
     setup.set_mode(ComparisonMode.KEYLESS)
     keyless = replace(position, basis=setup.assess().basis)
-    assert setup.assess(keyless).status is CheckStatus.PENDING
+    assert setup.assess(keyless).status is CheckStatus.PASSED
     valid = replace(
         keyless, numeric_tolerance_enabled=False, temporal_tolerance_enabled=False, nulls_equal=True
     )
@@ -104,7 +104,7 @@ def test_ingestion_and_comparison_readiness_use_independent_evidence():
 
     setup.set_mode(ComparisonMode.KEY_BASED)
     assert setup.settings.key.pairs == (pair,)
-    assert setup.assess(keyed).status is CheckStatus.PENDING
+    assert setup.assess(keyed).status is CheckStatus.PASSED
     setup.set_keys((), invalid_policy=InvalidKeyPolicy.EXCLUDE)
     assert setup.assess().status is CheckStatus.BLOCKED
 

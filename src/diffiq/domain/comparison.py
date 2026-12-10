@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from uuid import UUID
 
+from diffiq.domain.comparison_rules import RuleSettings
 from diffiq.domain.duplicates import DuplicateSettings
 from diffiq.domain.keys import KeySettings
 from diffiq.domain.mapping import MappingSettings
@@ -26,6 +27,7 @@ class ComparisonSettings:
     key: KeySettings = KeySettings()
     duplicates: DuplicateSettings = DuplicateSettings()
     normalization: NormalizationSettings = NormalizationSettings()
+    rules: RuleSettings = RuleSettings()
 
 
 @dataclass(frozen=True, slots=True)

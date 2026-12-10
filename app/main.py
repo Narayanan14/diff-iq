@@ -7,6 +7,7 @@ from uuid import uuid4
 
 import polars as pl
 import streamlit as st
+from comparison_rules_ui import show_comparison_rules
 from normalization_ui import show_normalization, show_preparation
 
 from diffiq import __version__
@@ -1270,6 +1271,7 @@ def _show_comparison_setup(setup: ComparisonSetup, *, show_schema: bool) -> None
         _show_keys(setup)
         show_normalization(setup)
         _show_duplicates(setup)
+        show_comparison_rules(setup)
     assessment = setup.assess()
     st.text(f"Comparison readiness: {assessment.status.value}")
     for check in assessment.checks:

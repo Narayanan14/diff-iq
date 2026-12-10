@@ -4,7 +4,6 @@ Open topics will be addressed through technical design validation and implementa
 
 - Verify native Excel fidelity and separate display evidence under decision 27.
 - Decimal precision, overflow handling, and physical numeric representation
-- Decimal rounding convention. Half-even is proposed and awaits approval.
 - Execution identifier format
 - Physical result, eligibility and diagnostic representation, compact cell status encoding, memory trade-offs, and implementation of the approved cell evaluation order. [R16](R16-performance-and-scalability.md#open-technical-decisions)
 - Excel formula cache detection
@@ -110,6 +109,10 @@ Decisions 42–45 resolve the profiling counts and denominators. See the [R03 re
 | 56. Exact numeric conversion | R09 readiness discussion, Option A. | Product-owner approved. See [Decision 56](#decision-56--exact-numeric-conversion). |
 | 57. Temporal conversion | R09 readiness discussion, Option A. | Product-owner approved. See [Decision 57](#decision-57--temporal-conversion). |
 | 58. Boolean conversion | R09 readiness discussion, Option A. | Product-owner approved. See [Decision 58](#decision-58--boolean-conversion). |
+
+| 59. Configurable rounding convention, scale and carry | D32 Option C. | Product-owner approved. See [Decision 59](#decision-59--configurable-rounding-convention-scale-and-carry). |
+| 60. Domain-specific temporal semantics | D33 Option A. | Product-owner approved. See [Decision 60](#decision-60--domain-specific-temporal-semantics). |
+| 61. Exact tolerance parameter bounds | D34 Option A. | Product-owner approved. See [Decision 61](#decision-61--exact-tolerance-parameter-bounds). |
 
 ### M-02 resolution
 
@@ -353,3 +356,53 @@ The product owner approved Option A.
 - Evaluate Boolean conversion after applicable string normalization and null recognition.
 - Support explicit, type-aware numeric-to-Boolean mappings.
 - Reject unrecognized values without generic truthiness, fallback or silent null substitution.
+
+### R10 product decision resolution
+
+#### Decision 59 — Configurable rounding convention, scale and carry
+
+The product owner approved D32 Option C.
+
+- Rounding is disabled by default.
+- When enabled, support Half-even and Half-away-from-zero rounding conventions.
+- Half-even is the default convention.
+- Support integer decimal scales from 0 through 38 inclusive.
+- Negative decimal scales are not supported.
+- Preserve original and normalized values independently of derived rounded values.
+- Preserve exact derived arithmetic results, including differences and rounding carry exceeding the approved input precision domain.
+- Do not reject valid input operands solely because an intermediate or derived result requires wider precision.
+- Tolerance evaluation always uses unrounded normalized operands.
+- Rounding is prohibited for reconciliation keys and identical-first duplicate matching.
+- Deterministic rounding is permitted for keyless multiset signatures.
+- Include the effective rounding convention, scale and derived values in applicable rule explanations.
+
+This decision explicitly differs from E0039's recommendation of fixed half-even rounding. Implement the approved configurable convention.
+
+#### Decision 60 — Domain-specific temporal semantics
+
+The product owner approved D33 Option A.
+
+- Date pairs use whole calendar-day differences.
+- Timezone-naive Datetime pairs use wall-clock differences.
+- Timezone-aware Datetime pairs use actual elapsed time in UTC.
+- One day of tolerance for Datetime values represents exactly 24 hours in the applicable arithmetic domain.
+- Equivalent instants expressed using different timezone offsets must compare as semantically equal.
+- Mixed temporal domains require explicit compatible R09 conversion.
+- Do not introduce implicit timezone assumptions or conversions.
+- Preserve R09 temporal conversion behavior, precision, original values and provenance.
+- Defer calendar-aware instant comparison and configurable calendar arithmetic.
+
+#### Decision 61 — Exact tolerance parameter bounds
+
+The product owner approved D34 Option A.
+
+- Absolute and relative numeric tolerance thresholds must be nonnegative, finite and exactly representable within Decision 56's approved numeric input domain.
+- Zero thresholds are valid.
+- Relative tolerance has no separate 100% maximum.
+- Temporal thresholds must be nonnegative and exactly representable in the applicable temporal domain.
+- Date tolerance uses whole calendar days.
+- Datetime tolerance supports fractional units only when exactly representable at microsecond precision.
+- Reject unsupported precision, negative thresholds, non-finite values and malformed configurations.
+- Do not silently round, truncate or substitute invalid thresholds.
+- Invalid active rule configurations are blocking validation errors under both Strict and Report and continue policies.
+- Physical arithmetic representation and bounded resource safeguards remain engineering decisions, provided exact approved semantics are preserved.

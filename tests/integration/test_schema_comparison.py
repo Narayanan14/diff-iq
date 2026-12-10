@@ -143,7 +143,7 @@ def test_policy_does_not_fabricate_mappings_or_make_order_and_type_blockers():
     setup.set_mode(ComparisonMode.ROW_POSITION)
     mapping = setup.mapping().suggestions[0]
     setup.save_mapping(mapping)
-    assert setup.assess().status is CheckStatus.PENDING
+    assert setup.assess().status is CheckStatus.PASSED
     assert flexible.order_differs and flexible.common[0].type_finding is TypeFinding.DIFFERENT
     setup.set_schema(policy=SchemaPolicy.STRICT)
     assert setup.schema.current().report is None
@@ -154,7 +154,7 @@ def test_policy_does_not_fabricate_mappings_or_make_order_and_type_blockers():
     report = setup.schema.refresh().report
     assert report.order_differs and not report.has_structural_differences
     setup.save_mapping(setup.mapping().suggestions[0], replacing=mapping)
-    assert setup.assess().status is CheckStatus.PENDING
+    assert setup.assess().status is CheckStatus.PASSED
     setup.remove_mapping(setup.mapping().valid[0].pair)
     assert setup.assess().status is CheckStatus.BLOCKED
 

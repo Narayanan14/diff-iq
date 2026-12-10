@@ -13,7 +13,7 @@ All 18 requirements are approved at the product level and have individual specif
 | R07 | Key Selection and Validation | [R07 specification](R07-key-selection-and-validation.md) | Approved | Documented | In Progress | [Comparison Setup](../../app/main.py) · [Key analysis](../../src/diffiq/services/key_analysis.py) | [Key tests](../../tests/integration/test_key_analysis.py) | Not Tested |
 | R08 | Duplicate Handling | [R08 specification](R08-duplicate-handling.md) | Approved | Documented | In Progress | [Original diagnostics and preview](../../src/diffiq/services/duplicate_analysis.py) | [Scoped evidence](#r08-duplicate-handling-evidence) | Not Tested |
 | R09 | Data Normalization | [R09 specification](R09-data-normalization.md) | Approved | Documented | In Progress | [Typed preparation](../../src/diffiq/domain/normalization_prepare.py) | [Scoped evidence](#r09-normalization-evidence) | Not Tested |
-| R10 | Comparison Rules and Tolerances | [R10 specification](R10-comparison-rules-and-tolerances.md) | Approved | Documented | Not Started | — | — | Not Tested |
+| R10 | Comparison Rules and Tolerances | [R10 specification](R10-comparison-rules-and-tolerances.md) | Approved | Documented | In Progress | [Comparison evaluation](../../src/diffiq/domain/comparison_evaluation.py) | [Scoped evidence](#r10-comparison-rule-evidence) | Not Tested |
 | R11 | Reconciliation Engine | [R11 specification](R11-reconciliation-engine.md) | Approved | Documented | Not Started | — | — | Not Tested |
 | R12 | Results Dashboard | [R12 specification](R12-results-dashboard.md) | Approved | Documented | Not Started | — | — | Not Tested |
 | R13 | Detailed Mismatch Analysis | [R13 specification](R13-detailed-mismatch-analysis.md) | Approved | Documented | Not Started | — | — | Not Tested |
@@ -45,6 +45,14 @@ All 18 requirements are approved at the product level and have individual specif
 | [56](open-decisions.md#decision-56--exact-numeric-conversion) | R09-FR-003, R09-BR-002/004/005, R09-AC-003/007/009 |
 | [57](open-decisions.md#decision-57--temporal-conversion) | R09-FR-004, R09-BR-003, R09-AC-004/009 |
 | [58](open-decisions.md#decision-58--boolean-conversion) | R09-FR-006, R09-BR-002, R09-AC-006 |
+
+## Decisions 59–61 traceability
+
+| Decision | Applicable specifications |
+| --- | --- |
+| [59](open-decisions.md#decision-59--configurable-rounding-convention-scale-and-carry) | R10-FR-005/009, R10-BR-003–006, R10-AC-006/009/010 |
+| [60](open-decisions.md#decision-60--domain-specific-temporal-semantics) | R10-FR-006, R10-BR-006, R10-AC-007/009 |
+| [61](open-decisions.md#decision-61--exact-tolerance-parameter-bounds) | R10-FR-002–004/006, R10-BR-002/006, R10-AC-002–005/007/010 |
 
 ## M-03 approved resolutions
 
@@ -538,31 +546,50 @@ R02-AC-008/013/014/017 and R03-AC-003/008 gain scoped original fidelity and type
 
 | Granular ID | Type | Summary | Verifies | Implementation references | Test references | Verification status |
 | --- | --- | --- | --- | --- | --- | --- |
-| R10-FR-001 | Functional requirement | Comparison configuration | — | — | — | Not Tested |
-| R10-FR-002 | Functional requirement | Absolute tolerance | — | — | — | Not Tested |
-| R10-FR-003 | Functional requirement | Relative tolerance | — | — | — | Not Tested |
-| R10-FR-004 | Functional requirement | Combined tolerances | — | — | — | Not Tested |
-| R10-FR-005 | Functional requirement | Decimal rounding | — | — | — | Not Tested |
-| R10-FR-006 | Functional requirement | Temporal tolerance | — | — | — | Not Tested |
-| R10-FR-007 | Functional requirement | Null comparison settings | — | — | — | Not Tested |
-| R10-FR-008 | Functional requirement | Cell-level outcomes | — | — | — | Not Tested |
-| R10-FR-009 | Functional requirement | Rule explanations | — | — | — | Not Tested |
-| R10-BR-001 | Business rule | Original and normalized values | — | — | — | Not Tested |
-| R10-BR-002 | Business rule | Relative denominator and zero | — | — | — | Not Tested |
-| R10-BR-003 | Business rule | Nulls and errors | — | — | — | Not Tested |
-| R10-BR-004 | Business rule | Keys, comparison scope, and paired values | — | — | — | Not Tested |
-| R10-BR-005 | Business rule | Keyless restrictions | — | — | — | Not Tested |
-| R10-BR-006 | Business rule | Incompatible rules | — | — | — | Not Tested |
-| R10-AC-001 | Acceptance criterion | Exact and normalized outcomes | R10-FR-008, R10-BR-001 | — | — | Not Tested |
-| R10-AC-002 | Acceptance criterion | Absolute tolerance boundary | R10-FR-002, R10-FR-008 | — | — | Not Tested |
-| R10-AC-003 | Acceptance criterion | Relative boundary and sign | R10-FR-003, R10-BR-002 | — | — | Not Tested |
-| R10-AC-004 | Acceptance criterion | Zero denominator | R10-FR-003, R10-BR-002 | — | — | Not Tested |
-| R10-AC-005 | Acceptance criterion | Combined policies | R10-FR-002, R10-FR-003, R10-FR-004 | — | — | Not Tested |
-| R10-AC-006 | Acceptance criterion | Decimal rounding | R10-FR-005, R10-FR-008, R10-BR-001 | — | — | Not Tested |
-| R10-AC-007 | Acceptance criterion | Temporal tolerance | R10-FR-006, R10-BR-006 | — | — | Not Tested |
-| R10-AC-008 | Acceptance criterion | Null and conversion outcomes | R10-FR-007, R10-FR-008, R10-BR-003, R10-BR-005 | — | — | Not Tested |
-| R10-AC-009 | Acceptance criterion | Mode restrictions and comparison stages | R10-FR-001, R10-FR-005, R10-BR-004, R10-BR-005, R10-BR-006 | — | — | Not Tested |
-| R10-AC-010 | Acceptance criterion | Overrides and explanations | R10-FR-001, R10-FR-009, R10-BR-001 | — | — | Not Tested |
+| R10-FR-001 | Functional requirement | Comparison configuration | — | [Evaluation](../../src/diffiq/domain/comparison_evaluation.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Exact oracles](../../tests/integration/test_comparison_evaluation.py) · [Prepared integration](../../tests/integration/test_comparison_probe.py) | Not Tested |
+| R10-FR-002 | Functional requirement | Absolute tolerance | — | [Evaluation](../../src/diffiq/domain/comparison_evaluation.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Exact oracles](../../tests/integration/test_comparison_evaluation.py) · [Prepared integration](../../tests/integration/test_comparison_probe.py) | Not Tested |
+| R10-FR-003 | Functional requirement | Relative tolerance | — | [Evaluation](../../src/diffiq/domain/comparison_evaluation.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Exact oracles](../../tests/integration/test_comparison_evaluation.py) · [Prepared integration](../../tests/integration/test_comparison_probe.py) | Not Tested |
+| R10-FR-004 | Functional requirement | Combined tolerances | — | [Evaluation](../../src/diffiq/domain/comparison_evaluation.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Exact oracles](../../tests/integration/test_comparison_evaluation.py) · [Prepared integration](../../tests/integration/test_comparison_probe.py) | Not Tested |
+| R10-FR-005 | Functional requirement | Decimal rounding | — | [Evaluation](../../src/diffiq/domain/comparison_evaluation.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Exact oracles](../../tests/integration/test_comparison_evaluation.py) · [Prepared integration](../../tests/integration/test_comparison_probe.py) | Not Tested |
+| R10-FR-006 | Functional requirement | Temporal tolerance | — | [Evaluation](../../src/diffiq/domain/comparison_evaluation.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Exact oracles](../../tests/integration/test_comparison_evaluation.py) · [Prepared integration](../../tests/integration/test_comparison_probe.py) | Not Tested |
+| R10-FR-007 | Functional requirement | Null comparison settings | — | [Evaluation](../../src/diffiq/domain/comparison_evaluation.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Exact oracles](../../tests/integration/test_comparison_evaluation.py) · [Prepared integration](../../tests/integration/test_comparison_probe.py) | Not Tested |
+| R10-FR-008 | Functional requirement | Cell-level outcomes | — | [Evaluation](../../src/diffiq/domain/comparison_evaluation.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Exact oracles](../../tests/integration/test_comparison_evaluation.py) · [Prepared integration](../../tests/integration/test_comparison_probe.py) | Not Tested |
+| R10-FR-009 | Functional requirement | Rule explanations | — | [Evaluation](../../src/diffiq/domain/comparison_evaluation.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Exact oracles](../../tests/integration/test_comparison_evaluation.py) · [Prepared integration](../../tests/integration/test_comparison_probe.py) | Not Tested |
+| R10-BR-001 | Business rule | Original and normalized values | — | [Evaluation](../../src/diffiq/domain/comparison_evaluation.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Exact oracles](../../tests/integration/test_comparison_evaluation.py) · [Prepared integration](../../tests/integration/test_comparison_probe.py) | Not Tested |
+| R10-BR-002 | Business rule | Relative denominator and zero | — | [Evaluation](../../src/diffiq/domain/comparison_evaluation.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Exact oracles](../../tests/integration/test_comparison_evaluation.py) · [Prepared integration](../../tests/integration/test_comparison_probe.py) | Not Tested |
+| R10-BR-003 | Business rule | Nulls and errors | — | [Evaluation](../../src/diffiq/domain/comparison_evaluation.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Exact oracles](../../tests/integration/test_comparison_evaluation.py) · [Prepared integration](../../tests/integration/test_comparison_probe.py) | Not Tested |
+| R10-BR-004 | Business rule | Keys, comparison scope, and paired values | — | [Evaluation](../../src/diffiq/domain/comparison_evaluation.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Exact oracles](../../tests/integration/test_comparison_evaluation.py) · [Prepared integration](../../tests/integration/test_comparison_probe.py) | Not Tested |
+| R10-BR-005 | Business rule | Keyless restrictions | — | [Evaluation](../../src/diffiq/domain/comparison_evaluation.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Exact oracles](../../tests/integration/test_comparison_evaluation.py) · [Prepared integration](../../tests/integration/test_comparison_probe.py) | Not Tested |
+| R10-BR-006 | Business rule | Incompatible rules | — | [Evaluation](../../src/diffiq/domain/comparison_evaluation.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Exact oracles](../../tests/integration/test_comparison_evaluation.py) · [Prepared integration](../../tests/integration/test_comparison_probe.py) | Not Tested |
+| R10-AC-001 | Acceptance criterion | Exact and normalized outcomes | R10-FR-008, R10-BR-001 | [Evaluation](../../src/diffiq/domain/comparison_evaluation.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Exact oracles](../../tests/integration/test_comparison_evaluation.py) · [Prepared integration](../../tests/integration/test_comparison_probe.py) | Passed |
+| R10-AC-002 | Acceptance criterion | Absolute tolerance boundary | R10-FR-002, R10-FR-008 | [Evaluation](../../src/diffiq/domain/comparison_evaluation.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Exact oracles](../../tests/integration/test_comparison_evaluation.py) · [Prepared integration](../../tests/integration/test_comparison_probe.py) | Passed |
+| R10-AC-003 | Acceptance criterion | Relative boundary and sign | R10-FR-003, R10-BR-002 | [Evaluation](../../src/diffiq/domain/comparison_evaluation.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Exact oracles](../../tests/integration/test_comparison_evaluation.py) · [Prepared integration](../../tests/integration/test_comparison_probe.py) | Passed |
+| R10-AC-004 | Acceptance criterion | Zero denominator | R10-FR-003, R10-BR-002 | [Evaluation](../../src/diffiq/domain/comparison_evaluation.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Exact oracles](../../tests/integration/test_comparison_evaluation.py) · [Prepared integration](../../tests/integration/test_comparison_probe.py) | Passed |
+| R10-AC-005 | Acceptance criterion | Combined policies | R10-FR-002, R10-FR-003, R10-FR-004 | [Evaluation](../../src/diffiq/domain/comparison_evaluation.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Exact oracles](../../tests/integration/test_comparison_evaluation.py) · [Prepared integration](../../tests/integration/test_comparison_probe.py) | Passed |
+| R10-AC-006 | Acceptance criterion | Decimal rounding | R10-FR-005, R10-FR-008, R10-BR-001 | [Evaluation](../../src/diffiq/domain/comparison_evaluation.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Exact oracles](../../tests/integration/test_comparison_evaluation.py) · [Prepared integration](../../tests/integration/test_comparison_probe.py) | Passed |
+| R10-AC-007 | Acceptance criterion | Temporal tolerance | R10-FR-006, R10-BR-006 | [Evaluation](../../src/diffiq/domain/comparison_evaluation.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Exact oracles](../../tests/integration/test_comparison_evaluation.py) · [Prepared integration](../../tests/integration/test_comparison_probe.py) | Passed |
+| R10-AC-008 | Acceptance criterion | Null and conversion outcomes | R10-FR-007, R10-FR-008, R10-BR-003, R10-BR-005 | [Evaluation](../../src/diffiq/domain/comparison_evaluation.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Exact oracles](../../tests/integration/test_comparison_evaluation.py) · [Prepared integration](../../tests/integration/test_comparison_probe.py) | Not Tested |
+| R10-AC-009 | Acceptance criterion | Mode restrictions and comparison stages | R10-FR-001, R10-FR-005, R10-BR-004, R10-BR-005, R10-BR-006 | [Evaluation](../../src/diffiq/domain/comparison_evaluation.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Exact oracles](../../tests/integration/test_comparison_evaluation.py) · [Prepared integration](../../tests/integration/test_comparison_probe.py) | Not Tested |
+| R10-AC-010 | Acceptance criterion | Overrides and explanations | R10-FR-001, R10-FR-009, R10-BR-001 | [Evaluation](../../src/diffiq/domain/comparison_evaluation.py) · [Setup](../../src/diffiq/services/comparison_setup.py) | [Exact oracles](../../tests/integration/test_comparison_evaluation.py) · [Prepared integration](../../tests/integration/test_comparison_probe.py) | Passed |
+
+#### R10 comparison rule evidence
+
+Headless and [AppTest](../../tests/integration/test_app.py) evidence covers settings and prescribed-cell evaluation. R11 owns record pairing and published outcomes.
+
+| Criterion | Status | Evidence or remaining dependency |
+| --- | --- | --- |
+| AC-001 | Passed | Real R09 original equality, normalization-only equality and mismatch with competing configured rules. |
+| AC-002 | Passed | Inclusive absolute boundary and just above. |
+| AC-003 | Passed | Exact directional relative percentages, positive and negative values, repeating ratio and above boundary. |
+| AC-004 | Passed | Zero source behavior and a nonzero source that rounds to zero. |
+| AC-005 | Passed | ANY/ALL truth table and independent unrounded operands. |
+| AC-006 | Passed | Both midpoint conventions, extreme scales and carry, and all three H-04 fixtures. |
+| AC-007 | Passed | Actual offset conversion across DST, temporal domains, valid units, exact threshold precision, and incompatible cases. |
+| AC-008 | Partial | Cell null/error precedence and deterministic signature inputs verified. R11 owns actual occurrence and paired record outcomes. |
+| AC-009 | Partial | Applied mode restrictions and separate key, identical-first and keyless inputs verified. R11 owns matching and statistics. |
+| AC-010 | Passed | Global and pair override application with repeatable, independently inspectable original, prepared and derived evidence. |
+
+R04-AC-007 gains actual rule-mode validation. R06-AC-004 and R07-AC-006 gain separate ordinary and key role evidence. R08-AC-009 and R09-AC-005/008/009 gain comparator and prepared-stage evidence. Authoritative reconciliation and occurrence outcomes remain open.
 
 ### R11 — [Reconciliation Engine](R11-reconciliation-engine.md)
 
