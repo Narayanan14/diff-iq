@@ -1,12 +1,13 @@
 """Session-owned comparison settings and version-bound preliminary assessment."""
 
-from collections.abc import Iterator
-from contextlib import contextmanager
+from collections.abc import Callable, Iterator
+from contextlib import ExitStack, contextmanager
 from dataclasses import replace
 from datetime import UTC, datetime
+from math import ceil
 from time import monotonic
 from typing import Literal
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from diffiq.domain.comparison import (
     CheckStatus,
@@ -60,7 +61,7 @@ from diffiq.domain.normalization import (
 )
 from diffiq.domain.normalization_prepare import NormalizationLimit, NormalizationLimits
 from diffiq.domain.profiling import ProfileLimitError
-from diffiq.domain.reconciliation import ReconciliationAttempt, build_result
+from diffiq.domain.reconciliation import ReconciliationAttempt, ReconciliationResult, build_result
 from diffiq.domain.reconciliation_preparation import PreparationResult, prepare_reconciliation
 from diffiq.domain.schema import NameMatching, SchemaPolicy, TypeFinding
 from diffiq.domain.sources import Side
@@ -75,6 +76,15 @@ from diffiq.services.normalization_analysis import (
     excel_epoch,
     required_pair,
     type_family,
+)
+from diffiq.services.reconciliation_results import (
+    EvidenceKind,
+    EvidencePage,
+    ExecutionState,
+    ResultDataset,
+    RetainedResult,
+    checked_result_size,
+    evidence_page,
 )
 from diffiq.services.schema_comparison import SchemaComparison, SchemaLimits
 
@@ -102,6 +112,10 @@ class ComparisonSetup:
         self._probe_active = False
         self._execution: ExecutionPlan | None = None
         self._execution_running = False
+        self._execution_state: ExecutionState | None = None
+        self._result: ReconciliationResult | None = None
+        self._result_bytes = 0
+        self._evicted_result: UUID | None = None
         self.schema = SchemaComparison(
             selection, ingestion, lambda: self._settings.schema, schema_limits
         )
@@ -138,6 +152,7 @@ class ComparisonSetup:
 
     def stage_rules(self, rules: RuleSettings) -> None:
         with self._selection.locked():
+            self._selection.ensure_editable()
             report = self.mapping()
             allowed = {item.pair for item in report.valid} if report is not None else set()
             pairs = {item.pair for item in rules.pairs}
@@ -154,10 +169,12 @@ class ComparisonSetup:
 
     def discard_rules(self) -> None:
         with self._selection.locked():
+            self._selection.ensure_editable()
             self._rule_draft = self._settings.rules
 
     def apply_rules(self) -> None:
         with self._selection.locked():
+            self._selection.ensure_editable()
             draft = self._rule_draft
             self.stage_rules(draft)
             if draft != self._settings.rules:
@@ -295,6 +312,7 @@ class ComparisonSetup:
 
     def stage_normalization(self, settings: NormalizationSettings) -> None:
         with self._selection.locked():
+            self._selection.ensure_editable()
             previous = set((item.side, item.column) for item in settings.overrides)
             if len(previous) != len(settings.overrides) or len(previous) > MAX_COLUMNS:
                 raise ValueError("Use one normalization override per current side and column.")
@@ -306,10 +324,12 @@ class ComparisonSetup:
 
     def discard_normalization(self) -> None:
         with self._selection.locked():
+            self._selection.ensure_editable()
             self._normalization_draft = self._settings.normalization
 
     def apply_normalization(self) -> None:
         with self._selection.locked():
+            self._selection.ensure_editable()
             draft = self._normalization_draft
             self.stage_normalization(draft)
             for side in Side:
@@ -494,6 +514,7 @@ class ComparisonSetup:
     def set_mode(self, mode: ComparisonMode | str) -> ComparisonSettings:
         selected = ComparisonMode(mode)
         with self._selection.locked():
+            self._selection.ensure_editable()
             if selected is not self._settings.mode:
                 self._install_settings(
                     replace(self._settings, mode=selected, revision=self._settings.revision + 1)
@@ -504,6 +525,7 @@ class ComparisonSetup:
         self, *, policy: SchemaPolicy | None = None, name_matching: NameMatching | None = None
     ) -> ComparisonSettings:
         with self._selection.locked():
+            self._selection.ensure_editable()
             schema = self._settings.schema
             updated = replace(
                 schema,
@@ -537,6 +559,7 @@ class ComparisonSetup:
         self, pair: ColumnPair, *, compare: bool = True, replacing: ColumnPair | None = None
     ) -> None:
         with self._selection.locked():
+            self._selection.ensure_editable()
             report = self.mapping()
             settings = self._settings.mapping
             if (
@@ -577,12 +600,14 @@ class ComparisonSetup:
 
     def remove_mapping(self, pair: ColumnPair) -> None:
         with self._selection.locked():
+            self._selection.ensure_editable()
             settings = self._settings.mapping
             mapped = tuple(item for item in settings.mapped if item.pair != pair)
             self._set_mapping(replace(settings, mapped=mapped))
 
     def exclude_column(self, side: Side, column: ColumnBinding, *, exclude: bool = True) -> None:
         with self._selection.locked():
+            self._selection.ensure_editable()
             settings = self._settings.mapping
             item = (side, column)
             if not exclude:
@@ -599,6 +624,7 @@ class ComparisonSetup:
 
     def set_keys(self, pairs: tuple[ColumnPair, ...], *, invalid_policy: InvalidKeyPolicy) -> None:
         with self._selection.locked():
+            self._selection.ensure_editable()
             if self._settings.mode is not ComparisonMode.KEY_BASED:
                 raise ValueError("Select Key-based mode before editing reconciliation keys.")
             mapping = self.mapping()
@@ -615,6 +641,7 @@ class ComparisonSetup:
 
     def set_deduplication(self, side: Side, config: DeduplicationConfig) -> None:
         with self._selection.locked():
+            self._selection.ensure_editable()
             choices = self.duplicates.choices(side)
             if config.enabled and not choices:
                 raise ValueError("Ingest the current dataset before enabling deduplication.")
@@ -629,10 +656,12 @@ class ComparisonSetup:
 
     def set_preparation_error_policy(self, policy: PreparationErrorPolicy) -> None:
         with self._selection.locked():
+            self._selection.ensure_editable()
             self._set_duplicates(replace(self._settings.duplicates, errors=policy))
 
     def set_residual_duplicate_policy(self, policy: ResidualDuplicatePolicy) -> None:
         with self._selection.locked():
+            self._selection.ensure_editable()
             if self._settings.mode is not ComparisonMode.KEY_BASED:
                 raise ValueError("Residual duplicate-key policy applies only in Key-based mode.")
             self._set_duplicates(replace(self._settings.duplicates, residual=policy))
@@ -680,12 +709,184 @@ class ComparisonSetup:
                 )
         return tuple(checks)
 
+    def review_execution(self) -> ComparisonAssessment:
+        with self._selection.locked():
+            assessment = self.assess()
+            checks = list(assessment.checks)
+            if self.schema.current().report is None:
+                checks.append(
+                    ComparisonCheck(
+                        CheckStatus.BLOCKED, "Open Comparison Setup to refresh the current schemas."
+                    )
+                )
+            checks.append(
+                ComparisonCheck(CheckStatus.PENDING, "Validate actual prepared operand domains.")
+            )
+            if self._settings.mode is ComparisonMode.KEY_BASED:
+                checks.append(
+                    ComparisonCheck(
+                        CheckStatus.PENDING, "Validate surviving key values and uniqueness."
+                    )
+                )
+            return replace(assessment, checks=tuple(checks))
+
+    @property
+    def execution_active(self) -> bool:
+        with self._selection.locked():
+            return self._execution is not None or self._selection.edits_protected
+
+    @property
+    def execution_state(self) -> ExecutionState | None:
+        with self._selection.locked():
+            return self._execution_state
+
+    @property
+    def evicted_result(self) -> UUID | None:
+        with self._selection.locked():
+            return self._evicted_result
+
+    def clear_session(self, *, confirmed: bool) -> bool:
+        if not confirmed:
+            return False
+        with self._selection.locked():
+            if self.execution_active or self._ingestion.busy:
+                raise ValueError("Wait for the active operation before clearing this session.")
+            self._result = None
+            self._result_bytes = 0
+            self._evicted_result = None
+            self._execution_state = None
+            for side in Side:
+                self._selection.remove(side)
+            self._settings = ComparisonSettings(revision=self._settings.revision + 1)
+            self._normalization_draft = self._settings.normalization
+            self._rule_draft = self._settings.rules
+            return True
+
+    def _result_is_current(self, plan: ExecutionPlan) -> bool:
+        current, prior = self._settings, plan.assessment.basis.settings
+        if (
+            self._ingestion.get(Side.SOURCE).dataset is not plan.source.original
+            or self._ingestion.get(Side.TARGET).dataset is not plan.target.original
+            or current.mode != prior.mode
+            or current.schema.policy != prior.schema.policy
+            or current.schema.name_matching != prior.schema.name_matching
+            or current.mapping != prior.mapping
+            or current.duplicates.errors != prior.duplicates.errors
+            or (
+                current.mode is ComparisonMode.KEY_BASED
+                and (
+                    current.key != prior.key
+                    or current.duplicates.residual != prior.duplicates.residual
+                )
+            )
+            or any(
+                current.duplicates.for_side(side).effective
+                != prior.duplicates.for_side(side).effective
+                for side in Side
+            )
+        ):
+            return False
+        try:
+            return (
+                self.normalization_rules(Side.SOURCE) == plan.source.normalization
+                and self.normalization_rules(Side.TARGET) == plan.target.normalization
+                and self.effective_rules() == plan.rules
+            )
+        except ValueError:
+            return False
+
+    def retained_result(self) -> RetainedResult | None:
+        with self._selection.locked():
+            result = self._result
+            if result is None:
+                return None
+            plan = result.plan
+            return RetainedResult(
+                plan.attempt_id,
+                result.status,
+                self._result_is_current(plan),
+                result.started_at,
+                result.duration_seconds,
+                ResultDataset.of(plan.source.original),
+                ResultDataset.of(plan.target.original),
+                plan.assessment.basis.settings,
+                plan.schema,
+                plan.rules,
+                result.counts,
+                result.diagnostics,
+            )
+
+    def result_evidence(
+        self,
+        execution_id: UUID,
+        kind: EvidenceKind,
+        *,
+        offset: int = 0,
+        limit: int = 25,
+    ) -> EvidencePage:
+        with self._selection.locked():
+            result = self._result
+            if result is None or result.plan.attempt_id != execution_id:
+                raise ValueError("The requested result is unavailable in this session.")
+            return evidence_page(result, kind, offset, limit)
+
+    def execute_reconciliation(
+        self,
+        expected: ValidationBasis,
+        on_stage: Callable[[ExecutionStage], None] | None = None,
+    ) -> ExecutionState:
+        """Admit an explicit application command and publish under the same attempt slot."""
+        with ExitStack() as edits:
+            with self._selection.locked():
+                admission = self.admit_execution(expected)
+                plan = admission.plan
+                if plan is None:
+                    state = ExecutionState(
+                        None, ExecutionStage.ADMISSION, admission.failure, admission.diagnostics
+                    )
+                    if not self.execution_active:
+                        self._execution_state = state
+                    return state
+                edits.enter_context(self._selection.protect_edits())
+                self._execution_state = ExecutionState(plan.attempt_id, ExecutionStage.ADMISSION)
+                if self._result is not None and (
+                    self._result_bytes + plan.estimated_work_bytes > plan.limits.work_bytes
+                ):
+                    self._evicted_result = self._result.plan.attempt_id
+                    self._result = None
+                    self._result_bytes = 0
+            try:
+                attempt = self._run_reconciliation(plan, publish=True, on_stage=on_stage)
+                return self._state_for(attempt)
+            finally:
+                with self._selection.locked():
+                    state = self._execution_state
+                    if (
+                        state is not None
+                        and state.attempt_id == plan.attempt_id
+                        and state.status is None
+                    ):
+                        self._execution_state = self._state_for(
+                            self._failed_matching(
+                                plan,
+                                "EXECUTION_INTERRUPTED",
+                                "Execution stopped before publication. Retry.",
+                                state.stage,
+                            )
+                        )
+                    self.release_execution(plan)
+
+    @staticmethod
+    def _state_for(attempt: ReconciliationAttempt) -> ExecutionState:
+        status = attempt.result.status if attempt.result is not None else attempt.failure
+        return ExecutionState(attempt.attempt_id, attempt.stage, status, attempt.diagnostics)
+
     def admit_execution(self, expected: ValidationBasis | None = None) -> ExecutionAdmission:
         """Claim this setup's one preparation slot on the current validated versions."""
         with self._selection.locked():
-            if self._execution is not None:
-                return self._reject_execution("EXECUTION_ACTIVE", "Wait for active preparation.")
-            assessment = self.assess()
+            if self.execution_active:
+                return self._reject_execution("EXECUTION_ACTIVE", "Wait for active reconciliation.")
+            assessment = self.review_execution()
             if expected is not None and expected != assessment.basis:
                 return self._reject_execution(
                     "STALE_SETUP", "Review the current inputs and settings."
@@ -727,7 +928,11 @@ class ComparisonSetup:
                 component_cells += cells
                 factor = 112 if any(rule.string.unicode for rule in item.normalization) else 32
                 work_bytes += (
-                    factor * values.estimated_size() + 1024 * cells + 512 * dataset.row_count
+                    factor * values.estimated_size()
+                    + 1024 * cells
+                    + 512 * dataset.row_count
+                    + dataset.values.estimated_size()
+                    + dataset.lineage.estimated_size()
                 )
             if (
                 work_bytes > self._probe_limits.work_bytes
@@ -740,16 +945,6 @@ class ComparisonSetup:
             keys = (
                 self._settings.key.pairs if self._settings.mode is ComparisonMode.KEY_BASED else ()
             )
-            pending = [
-                ComparisonCheck(CheckStatus.PENDING, "Validate actual prepared operand domains.")
-            ]
-            if keys:
-                pending.append(
-                    ComparisonCheck(
-                        CheckStatus.PENDING, "Validate surviving key values and uniqueness."
-                    )
-                )
-            assessment = replace(assessment, checks=(*assessment.checks, *pending))
             notices = []
             compared = {item.pair for item in mapping.valid if item.compare} | set(keys)
             if self._settings.schema.policy is SchemaPolicy.FLEXIBLE and (
@@ -799,6 +994,7 @@ class ComparisonSetup:
                 self._strict_pairs(self._settings.normalization),
                 self._probe_limits,
                 tuple(notices),
+                ceil(work_bytes),
             )
             self._execution = plan
             return ExecutionAdmission(plan, plan.diagnostics)
@@ -888,7 +1084,24 @@ class ComparisonSetup:
 
     def reconcile_execution(self, plan: ExecutionPlan) -> ReconciliationAttempt:
         """Run one admitted headless attempt and return its version-bound result."""
+        return self._run_reconciliation(plan)
+
+    def _run_reconciliation(
+        self,
+        plan: ExecutionPlan,
+        *,
+        publish: bool = False,
+        on_stage: Callable[[ExecutionStage], None] | None = None,
+    ) -> ReconciliationAttempt:
         started_at, start_tick = datetime.now(UTC), monotonic()
+
+        def report(stage: ExecutionStage) -> None:
+            if publish:
+                with self._selection.locked():
+                    self._execution_state = ExecutionState(plan.attempt_id, stage)
+            if on_stage is not None:
+                on_stage(stage)
+
         with self._execution_slot(plan) as claimed:
             if not claimed:
                 return self._failed_matching(
@@ -897,53 +1110,93 @@ class ComparisonSetup:
                     "Review current setup and admit an idle attempt.",
                     ExecutionStage.ADMISSION,
                 )
+            report(ExecutionStage.PREPARATION)
             prepared = self._prepare_admitted(plan)
-            with self._selection.locked():
-                if not self.execution_is_current(plan):
-                    return self._failed_matching(
-                        plan,
-                        "STALE_EXECUTION",
-                        "Inputs or settings changed during preparation.",
-                        prepared.stage,
-                    )
             if prepared.failure:
-                return ReconciliationAttempt(
+                attempt = ReconciliationAttempt(
                     plan.attempt_id,
                     prepared.stage,
                     prepared.diagnostics,
                     prepared.failure,
                     preparation=prepared,
                 )
-            try:
-                result = build_result(plan, prepared, started_at, start_tick)
-            except (NormalizationLimit, ProfileLimitError, MemoryError):
-                return self._failed_matching(
-                    plan,
-                    "MATCHING_LIMIT",
-                    "Matching exceeded its resource budget.",
-                    ExecutionStage.MATCHING,
-                )
-            except Exception:
-                return self._failed_matching(
-                    plan,
-                    "MATCHING_FAILED",
-                    "Matching could not finish on the admitted inputs.",
-                    ExecutionStage.MATCHING,
-                )
-            with self._selection.locked():
-                if not self.execution_is_current(plan):
-                    return self._failed_matching(
+            else:
+                with self._selection.locked():
+                    current = self.execution_is_current(plan)
+                if current:
+                    report(ExecutionStage.MATCHING)
+                    attempt = self._match(plan, prepared, started_at, start_tick)
+                else:
+                    attempt = self._stale_attempt(plan, prepared.stage)
+
+            size = 0
+            if publish and attempt.result is not None:
+                report(ExecutionStage.PUBLICATION)
+                try:
+                    size = checked_result_size(attempt.result, plan)
+                    if size > plan.limits.work_bytes:
+                        attempt = self._failed_matching(
+                            plan,
+                            "RESULT_LIMIT",
+                            "The completed result exceeds retention capacity.",
+                            ExecutionStage.PUBLICATION,
+                        )
+                except Exception:
+                    attempt = self._failed_matching(
                         plan,
-                        "STALE_EXECUTION",
-                        "Inputs or settings changed during matching.",
-                        ExecutionStage.MATCHING,
+                        "RESULT_INCOMPLETE",
+                        "The result could not be verified. Retry.",
+                        ExecutionStage.PUBLICATION,
                     )
-                return ReconciliationAttempt(
-                    plan.attempt_id,
-                    ExecutionStage.MATCHING,
-                    result.diagnostics,
-                    result=result,
-                )
+
+            with self._selection.locked():
+                if not self.execution_is_current(plan) or attempt.attempt_id != plan.attempt_id:
+                    attempt = self._stale_attempt(
+                        plan,
+                        ExecutionStage.PUBLICATION if publish and attempt.result else attempt.stage,
+                    )
+                if publish:
+                    if attempt.result is not None:
+                        self._result, self._result_bytes = attempt.result, size
+                        attempt = replace(attempt, stage=ExecutionStage.PUBLICATION)
+                    self._execution_state = self._state_for(attempt)
+                return attempt
+
+    @staticmethod
+    def _match(
+        plan: ExecutionPlan,
+        prepared: PreparationResult,
+        started_at: datetime,
+        start_tick: float,
+    ) -> ReconciliationAttempt:
+        try:
+            result = build_result(plan, prepared, started_at, start_tick)
+        except (NormalizationLimit, ProfileLimitError, MemoryError):
+            return ComparisonSetup._failed_matching(
+                plan,
+                "MATCHING_LIMIT",
+                "Matching exceeded its resource budget.",
+                ExecutionStage.MATCHING,
+            )
+        except Exception:
+            return ComparisonSetup._failed_matching(
+                plan,
+                "MATCHING_FAILED",
+                "Matching could not finish on the admitted inputs.",
+                ExecutionStage.MATCHING,
+            )
+        return ReconciliationAttempt(
+            plan.attempt_id, ExecutionStage.MATCHING, result.diagnostics, result=result
+        )
+
+    @staticmethod
+    def _stale_attempt(plan: ExecutionPlan, stage: ExecutionStage) -> ReconciliationAttempt:
+        return ComparisonSetup._failed_matching(
+            plan,
+            "STALE_EXECUTION",
+            "Inputs or settings changed during execution.",
+            stage,
+        )
 
     @staticmethod
     def _failed_matching(

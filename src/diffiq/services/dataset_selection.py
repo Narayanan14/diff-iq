@@ -1,7 +1,7 @@
 """Application contracts and transitions for the two dataset selection slots."""
 
-from collections.abc import Callable, Mapping
-from contextlib import AbstractContextManager
+from collections.abc import Callable, Iterator, Mapping
+from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass, field, replace
 from enum import StrEnum
 from hashlib import sha256
@@ -103,11 +103,33 @@ class DatasetSelection:
         self.limits = limits
         self._slots = {side: Selection() for side in Side}
         self._lock = RLock()
+        self._edits_protected = False
         self._invalidators: list[Callable[[Side], None]] = []
 
     def locked(self) -> AbstractContextManager[object]:
         """Serialize selection changes with ingestion admission and publication."""
         return self._lock
+
+    @contextmanager
+    def protect_edits(self) -> Iterator[None]:
+        with self._lock:
+            self.ensure_editable()
+            self._edits_protected = True
+        try:
+            yield
+        finally:
+            with self._lock:
+                self._edits_protected = False
+
+    @property
+    def edits_protected(self) -> bool:
+        with self._lock:
+            return self._edits_protected
+
+    def ensure_editable(self) -> None:
+        with self._lock:
+            if self._edits_protected:
+                raise SelectionError("Wait for active reconciliation before changing this session.")
 
     def on_input_change(self, invalidate: Callable[[Side], None]) -> None:
         with self._lock:
@@ -128,6 +150,7 @@ class DatasetSelection:
 
     def remove(self, side: Side) -> None:
         with self._lock:
+            self.ensure_editable()
             current = self.get(side)
             if current.upload is not None:
                 self._resources.release(self._owner, current.upload.handle)
@@ -197,6 +220,7 @@ class DatasetSelection:
 
     def choose_worksheet(self, side: Side, revision: int, name: str | None) -> None:
         with self._lock:
+            self.ensure_editable()
             current = self.get(side)
             if (
                 current.revision != revision
@@ -213,6 +237,7 @@ class DatasetSelection:
 
     def set_delimiter(self, side: Side, revision: int, delimiter: str | None) -> None:
         with self._lock:
+            self.ensure_editable()
             current = self.get(side)
             if (
                 current.revision != revision

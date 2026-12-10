@@ -72,6 +72,9 @@ class DeduplicationAudit[Options]:
             raise ValueError("Blocked preparation has no working population.")
         return self._rows.filter(~pl.col("removed"))["record_id"]
 
+    def estimated_size(self) -> int:
+        return int(self._rows.estimated_size())
+
     def preparation_membership(self) -> pl.DataFrame:
         return self._rows.select(pl.col("_row").alias("original_position"), "record_id", "removed")
 

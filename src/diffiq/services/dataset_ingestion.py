@@ -122,8 +122,14 @@ class DatasetIngestion:
         with self._selection.locked():
             return self._selection.ready and all(self.get(side).ready for side in Side)
 
+    @property
+    def busy(self) -> bool:
+        with self._selection.locked():
+            return bool(self._active)
+
     def set_draft(self, side: Side, settings: ParsingSettings) -> None:
         with self._selection.locked():
+            self._selection.ensure_editable()
             selection = self._selection.get(side)
             self._require_selection(side, selection)
             current = self._get(side, selection)
@@ -135,6 +141,7 @@ class DatasetIngestion:
 
     def discard_draft(self, side: Side) -> None:
         with self._selection.locked():
+            self._selection.ensure_editable()
             selection = self._selection.get(side)
             self._require_selection(side, selection)
             current = self._get(side, selection)
@@ -155,6 +162,7 @@ class DatasetIngestion:
     def _run(self, side: Side, action: _Action) -> IngestionAttempt:
         with ExitStack() as resources:
             with self._selection.locked():
+                self._selection.ensure_editable()
                 selection = self._selection.get(side)
                 self._require_selection(side, selection)
                 upload = selection.upload

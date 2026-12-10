@@ -2,7 +2,7 @@
 
 ## Approval status
 
-Approved. Implementation is In Progress. Headless admission, preparation, all three matching modes and result construction have [scoped evidence](traceability-matrix.md#r11-headless-reconciliation-evidence). Application publication, gated metrics and full acceptance remain pending.
+Approved. Implementation is In Progress. The implementation includes headless reconciliation, explicit application execution and atomic publication of the latest successful result. [Scoped acceptance evidence](traceability-matrix.md#r11-application-and-lifecycle-evidence) distinguishes verified behavior from gated metrics, acceptance and downstream consumer verification.
 
 ## Objective
 
@@ -224,6 +224,6 @@ See the [deferred capabilities](future-enhancements.md).
 
 ## Open technical decisions
 
-- Validate physical preparation reuse, the retained result lifecycle and bulk query resource bounds. Headless keyless signatures group by full typed tuple equality and use original-order tie breaking. Use Decision 53 for initial identical-first null equality. Physical encoding remains a design choice. Decisions 54–61 specify conversion and comparison semantics, including rounding, precision and derived carry. Physical numeric storage and bulk cell outcome evaluation remain engineering choices.
+- Validate physical preparation reuse, retained-result capacity and bulk query limits on representative workloads. Headless keyless signatures group by full typed tuple equality and use original-order tie breaking. Use Decision 53 for initial identical-first null equality. Physical encoding remains a design choice. Decisions 54–61 specify conversion and comparison semantics, including rounding, precision and derived carry. Physical numeric storage and bulk cell outcome evaluation remain engineering choices.
 - Define conversion-error treatment in per-column evaluated-pair denominators. Reconciliation paired and overall denominators are defined above.
 - Validate safe cancellation feasibility and choose physical diagnostic and warning encodings. Decision 63 defines warning-to-status semantics.

@@ -9,6 +9,7 @@ import polars as pl
 import streamlit as st
 from comparison_rules_ui import show_comparison_rules
 from normalization_ui import show_normalization, show_preparation
+from reconciliation_ui import show_clear_session, show_reconciliation, workspace_key
 
 from diffiq import __version__
 from diffiq.domain.comparison import ComparisonMode
@@ -316,7 +317,9 @@ def _show_ingestion(service: DatasetIngestion, side: Side, selection: Selection)
     state = service.get(side)
     generation_key = f"{side}_settings_generation"
     generation = st.session_state.get(generation_key, 0)
-    key = f"{side}_parse_{selection.revision}_{selection.worksheet_revision}_{generation}"
+    key = workspace_key(
+        f"{side}_parse_{selection.revision}_{selection.worksheet_revision}_{generation}"
+    )
     with st.expander(f"{side} parsing settings", expanded=True):
         draft = _settings_controls(state.draft, side, key)
     if draft != state.draft:
@@ -552,11 +555,13 @@ def _panel(
     service: DatasetSelection, ingestion: DatasetIngestion, profiling: DatasetProfiling, side: Side
 ) -> None:
     st.subheader(side.value)
-    source_format = st.selectbox(f"{side} type", list(SourceFormat), index=0, key=f"{side}_type")
+    source_format = st.selectbox(
+        f"{side} type", list(SourceFormat), index=0, key=workspace_key(f"{side}_type")
+    )
     assert source_format is not None
     uploaded = st.file_uploader(
         f"{side} file",
-        key=f"{side}_upload",
+        key=workspace_key(f"{side}_upload"),
         help="Excel: .xlsx. Delimited text: .csv, .tsv, .txt, .psv, .dat, .tab.",
         max_upload_size=max(1, ceil(service.limits.per_file_bytes / MIB)),
     )
@@ -1288,14 +1293,22 @@ def main() -> None:
     ingestion: DatasetIngestion = st.session_state.dataset_ingestion
     profiling: DatasetProfiling = st.session_state.dataset_profiling
     setup: ComparisonSetup = st.session_state.comparison_setup
-    data_sources, comparison_setup = st.tabs(
-        ["Data Sources", "Comparison Setup"], key="workflow_step", on_change="rerun"
+    if setup.execution_active:
+        st.info("Reconciliation is active. Input changes and clearing are unavailable.")
+        state = setup.execution_state
+        if state is not None:
+            st.text(f"Execution stage: {state.stage.value.replace('_', ' ')}")
+        return
+    data_sources, comparison_setup, reconciliation = st.tabs(
+        ["Data Sources", "Comparison Setup", "Reconciliation"],
+        key=workspace_key("workflow_step"),
+        on_change="rerun",
     )
     with data_sources:
         st.header("Data Sources")
         st.info(
             "Hosted files are processed on the application server. For confidential data, "
-            "use a trusted local deployment. Uploads and future results are scoped to your "
+            "use a trusted local deployment. Uploads and results are scoped to your "
             "session. Handle any downloaded reports as sensitive data."
         )
         for side, column in zip(Side, st.columns(2), strict=True):
@@ -1304,6 +1317,10 @@ def main() -> None:
         _show_readiness(service, ingestion)
     with comparison_setup:
         _show_comparison_setup(setup, show_schema=bool(comparison_setup.open))
+    with reconciliation:
+        if reconciliation.open:
+            show_reconciliation(setup)
+            show_clear_session(setup)
 
 
 if __name__ == "__main__":

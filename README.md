@@ -55,7 +55,7 @@ In Key-based mode, select ordered pairs or review and apply an advisory recommen
 
 ## Ingestion resource controls
 
-The headless adapter uses provisional IngestionLimits. Defaults include 500,000 output rows, 200 fields per record, 10 million retained cells, 1 Mi decoded characters per field, 4 Mi decoded characters per record and a bounded 64 Ki character delimiter sample. Scanned logical records and fields, the footer window, decoding chunks and frame batches have separate bounds. Configure limits when composing the parser. These bounds are engineering defaults. Hosted capacity and result retention remain pending.
+The headless adapter uses provisional IngestionLimits. Defaults include 500,000 output rows, 200 fields per record, 10 million retained cells, 1 Mi decoded characters per field, 4 Mi decoded characters per record and a bounded 64 Ki character delimiter sample. Scanned logical records and fields, the footer window, decoding chunks and frame batches have separate bounds. Configure limits when composing the parser. These bounds are engineering defaults. Hosted capacity qualification remains pending. Local reconciliation retains its latest successful result for the session, subject to the reconciliation work budget.
 
 Headless Excel ingestion additionally bounds actual coordinates, worksheet and supporting XML bytes, nodes, nesting, shared strings, styles, formula ranges and projected output. The default caps include 500,000 for the highest worksheet row, 200 for the highest column, one million stored cells and two million projected cells. Formula caches are the default with a staleness warning. Use ExcelSettings to select formula text or preserve ordinary typed data-cell errors. Typed header errors block both policies.
 
@@ -93,7 +93,7 @@ Uploads are held in session-owned memory and released by the selection service o
 
 In **Comparison Setup**, use **Analyze original duplicates** for exact original row counts. Selected reconciliation-key counts remain under key analysis. Enable deduplication independently on either side, choose exact records or ordered key components, and apply the settings. Mapped and unmatched columns can serve independently as deduplication keys or ordering columns, including ordinary comparison exclusions.
 
-Choose Keep First, Keep Last, or ordering columns with explicit precedence, direction, null placement and tie policy. Open **Preview deduplication** to review retained and removed records, original references and reasons by page. CSV values retain their original text ordering, and native Excel operands retain their supported typed ordering. Incompatible native ordering kinds require future typed preparation. Preview uses the full admitted population and keeps the ingested data intact. Applicable normalization rules prepare deduplication keys and ordering columns. Exact-record groups still use original values. R11 execution is pending. [Duplicate Handling](docs/requirements/R08-duplicate-handling.md)
+Choose Keep First, Keep Last, or ordering columns with explicit precedence, direction, null placement and tie policy. Open **Preview deduplication** to review retained and removed records, original references and reasons by page. CSV values retain their original text ordering, and native Excel operands retain their supported typed ordering. Incompatible native ordering kinds require explicit compatible preparation. Preview uses the full admitted population and keeps the ingested data intact. Applicable normalization rules prepare deduplication keys and ordering columns. Exact-record groups still use original values. [Duplicate Handling](docs/requirements/R08-duplicate-handling.md)
 
 ### Normalize working values
 
@@ -104,3 +104,9 @@ Strict is the default for conversion and preparation errors. Use Report and cont
 ### Compare two selected values
 
 In **Comparison rule settings**, stage global rules and mapped-pair overrides, then apply or discard them. Configure rounding with a scale from 0 to 38 and either Half-even or Half-away-from-zero. Enter exact tolerances in decimal text. Use **Evaluate selected values** with a mapped pair and one ingested row from each side to verify the effective result, original locators, normalized values, and exact differences. The evaluator uses R09 preparation and the rows you select. Keyless settings require null equality and allow deterministic rounding. [Comparison rules](docs/requirements/R10-comparison-rules-and-tolerances.md)
+
+### Execute reconciliation
+
+In **Comparison Setup**, map the applicable columns, select a comparison mode and apply any settings drafts. Open **Reconciliation** to review blockers and checks that run during preparation. Select **Execute Reconciliation** to run once and view the stored counts and version-bound input references. A failed attempt preserves the previous successful result when capacity permits. After changes to applied settings or inputs, a retained result is identified as stale and keeps its original references. Use the confirmed **Clear session** action to remove the session’s inputs, settings and result after active work has finished.
+
+The R11 view reports authoritative raw counts. Metric calculations and configurable acceptance remain under [M-01](docs/requirements/open-decisions.md#open-audit-findings). See [R11 application verification](docs/requirements/traceability-matrix.md#r11-application-and-lifecycle-evidence).

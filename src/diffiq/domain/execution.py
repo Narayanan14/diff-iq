@@ -21,6 +21,7 @@ class ExecutionStage(StrEnum):
     DEDUPLICATION = "deduplication"
     MATCHING_INPUTS = "matching_inputs"
     MATCHING = "matching"
+    PUBLICATION = "publication"
 
 
 class ExecutionFailure(StrEnum):
@@ -71,6 +72,8 @@ class ExecutionPlan:
     required_conversions: tuple[CompatibilityConversion, ...]
     limits: NormalizationLimits
     diagnostics: tuple[ExecutionDiagnostic, ...]
+
+    estimated_work_bytes: int
 
     @property
     def session(self) -> str:
