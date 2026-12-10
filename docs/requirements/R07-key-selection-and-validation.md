@@ -39,7 +39,7 @@ Invalid key policy supports Strict and Exclude and report. The default is Exclud
 
 ## Validation and error handling
 
-Key type compatibility and component validity apply to the configured mappings. Apply R09 conversion handling and R08’s separate policy for remaining duplicate reconciliation keys.
+Validate known incompatible active key components before preparation, even when excluded from ordinary comparison. Explicit compatible conversions and unknown prepared domains are pending until data-dependent validation. Preserve Flexible schema behavior for ordinary mappings. Apply R09 conversion handling and R08’s separate policy for remaining duplicate reconciliation keys.
 
 ## Examples and edge cases
 

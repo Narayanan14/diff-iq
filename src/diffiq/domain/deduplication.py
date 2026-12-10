@@ -72,6 +72,16 @@ class DeduplicationAudit[Options]:
             raise ValueError("Blocked preparation has no working population.")
         return self._rows.filter(~pl.col("removed"))["record_id"]
 
+    def preparation_membership(self) -> pl.DataFrame:
+        return self._rows.select(pl.col("_row").alias("original_position"), "record_id", "removed")
+
+    def has_input_issues(self) -> bool:
+        return bool(
+            self._rows.select(
+                pl.any_horizontal("excel_error", "conversion_failed", "missing_key").any()
+            ).item()
+        )
+
     def page(self, offset: int, length: int) -> pl.DataFrame:
         if offset < 0 or not 1 <= length <= 100:
             raise ValueError("Select a nonnegative offset and up to 100 audit records.")

@@ -2,6 +2,7 @@
 
 from dataclasses import replace
 from typing import Literal
+from uuid import uuid4
 
 from diffiq.domain.comparison import (
     CheckStatus,
@@ -21,10 +22,21 @@ from diffiq.domain.comparison_rules import (
 )
 from diffiq.domain.duplicates import (
     DeduplicationConfig,
+    DuplicateBasis,
     DuplicateSettings,
     PreparationErrorPolicy,
     ResidualDuplicatePolicy,
     validate_config,
+)
+from diffiq.domain.execution import (
+    CompatibilityConversion,
+    ExecutionAdmission,
+    ExecutionDiagnostic,
+    ExecutionFailure,
+    ExecutionInput,
+    ExecutionPlan,
+    ExecutionStage,
+    Severity,
 )
 from diffiq.domain.keys import InvalidKeyPolicy, KeySettings
 from diffiq.domain.mapping import (
@@ -42,8 +54,10 @@ from diffiq.domain.normalization import (
     Role,
     resolve_rule,
 )
-from diffiq.domain.normalization_prepare import NormalizationLimits
-from diffiq.domain.schema import NameMatching, SchemaPolicy
+from diffiq.domain.normalization_prepare import NormalizationLimit, NormalizationLimits
+from diffiq.domain.profiling import ProfileLimitError
+from diffiq.domain.reconciliation_preparation import PreparationResult, prepare_reconciliation
+from diffiq.domain.schema import NameMatching, SchemaPolicy, TypeFinding
 from diffiq.domain.sources import Side
 from diffiq.services.comparison_probe import ComparisonProbe, ProbePlan, evaluate_probe
 from diffiq.services.dataset_ingestion import DatasetIngestion
@@ -53,8 +67,9 @@ from diffiq.services.key_analysis import KeyAnalysis, KeyLimits
 from diffiq.services.normalization_analysis import (
     PreparationPlan,
     PreparationScope,
-    StrictPair,
+    excel_epoch,
     required_pair,
+    type_family,
 )
 from diffiq.services.schema_comparison import SchemaComparison, SchemaLimits
 
@@ -80,6 +95,8 @@ class ComparisonSetup:
         self._probe_limits = normalization_limits
         self._probe: ComparisonProbe | None = None
         self._probe_active = False
+        self._execution: ExecutionPlan | None = None
+        self._preparing = False
         self.schema = SchemaComparison(
             selection, ingestion, lambda: self._settings.schema, schema_limits
         )
@@ -349,7 +366,7 @@ class ComparisonSetup:
                 if column in roles
             )
 
-    def _strict_pairs(self, settings: NormalizationSettings) -> tuple[StrictPair, ...]:
+    def _strict_pairs(self, settings: NormalizationSettings) -> tuple[CompatibilityConversion, ...]:
         if self._settings.schema.policy is not SchemaPolicy.STRICT:
             return ()
         report = self.mapping()
@@ -622,6 +639,251 @@ class ComparisonSetup:
                 replace(self._settings, duplicates=settings, revision=self._settings.revision + 1)
             )
 
+    def _key_compatibility(self) -> tuple[ComparisonCheck, ...]:
+        pairs = self._settings.key.pairs
+        if self._settings.mode is not ComparisonMode.KEY_BASED or not pairs:
+            return ()
+        kinds = {side: self._comparison_kinds(side, pairs) for side in Side}
+        conversions = {
+            side: {rule.column for rule in self.normalization_rules(side) if rule.conversion}
+            for side in Side
+        }
+        checks = []
+        for pair in pairs:
+            left = type_family(kinds[Side.SOURCE].get(pair.source))
+            right = type_family(kinds[Side.TARGET].get(pair.target))
+            label = f"{pair.source.label} / {pair.target.label}"
+            if left is not None and right is not None and left != right:
+                checks.append(
+                    ComparisonCheck(
+                        CheckStatus.BLOCKED,
+                        f"Reconciliation key {label} requires compatible explicit types.",
+                    )
+                )
+            elif (
+                left is None
+                or right is None
+                or left == "datetime"
+                or pair.source in conversions[Side.SOURCE]
+                or pair.target in conversions[Side.TARGET]
+            ):
+                checks.append(
+                    ComparisonCheck(
+                        CheckStatus.PENDING,
+                        f"Reconciliation key {label} requires prepared-domain validation.",
+                    )
+                )
+        return tuple(checks)
+
+    def admit_execution(self, expected: ValidationBasis | None = None) -> ExecutionAdmission:
+        """Claim this setup's one preparation slot on the current validated versions."""
+        with self._selection.locked():
+            if self._execution is not None:
+                return self._reject_execution("EXECUTION_ACTIVE", "Wait for active preparation.")
+            assessment = self.assess()
+            if expected is not None and expected != assessment.basis:
+                return self._reject_execution(
+                    "STALE_SETUP", "Review the current inputs and settings."
+                )
+            errors = tuple(
+                ExecutionDiagnostic(
+                    ExecutionStage.ADMISSION,
+                    Severity.BLOCKING,
+                    "PRELIMINARY_VALIDATION",
+                    check.message,
+                )
+                for check in assessment.checks
+                if check.status is CheckStatus.BLOCKED
+            )
+            if errors:
+                return ExecutionAdmission(None, errors, ExecutionFailure.VALIDATION_FAILED)
+            schema = self.schema.current().report
+            mapping = self.mapping()
+            if schema is None or mapping is None:
+                return self._reject_execution("SCHEMA_REQUIRED", "Refresh schema comparison first.")
+            source = self._ingestion.get(Side.SOURCE).dataset
+            target = self._ingestion.get(Side.TARGET).dataset
+            if source is None or target is None:
+                return self._reject_execution("INPUTS_REQUIRED", "Ingest both inputs first.")
+            inputs = tuple(
+                ExecutionInput(dataset, excel_epoch(dataset), self.normalization_rules(side))
+                for side, dataset in ((Side.SOURCE, source), (Side.TARGET, target))
+            )
+            work_bytes = 0.0
+            component_cells = 0
+            for item in inputs:
+                dataset = item.original
+                dedup = self._settings.duplicates.for_side(dataset.identity.side).effective
+                names = [rule.column.internal_id for rule in item.normalization]
+                if dedup.enabled and dedup.basis is DuplicateBasis.EXACT:
+                    names = dataset.values.columns
+                values = dataset.values.select(names)
+                cells = dataset.row_count * len(names)
+                component_cells += cells
+                factor = 112 if any(rule.string.unicode for rule in item.normalization) else 32
+                work_bytes += (
+                    factor * values.estimated_size() + 1024 * cells + 512 * dataset.row_count
+                )
+            if (
+                work_bytes > self._probe_limits.work_bytes
+                or component_cells > self._probe_limits.component_cells
+            ):
+                return self._reject_execution(
+                    "EXECUTION_LIMIT",
+                    "Preparation exceeds its work budget. Reduce input size or scope.",
+                )
+            keys = (
+                self._settings.key.pairs if self._settings.mode is ComparisonMode.KEY_BASED else ()
+            )
+            pending = [
+                ComparisonCheck(CheckStatus.PENDING, "Validate actual prepared operand domains.")
+            ]
+            if keys:
+                pending.append(
+                    ComparisonCheck(
+                        CheckStatus.PENDING, "Validate surviving key values and uniqueness."
+                    )
+                )
+            assessment = replace(assessment, checks=(*assessment.checks, *pending))
+            notices = []
+            compared = {item.pair for item in mapping.valid if item.compare} | set(keys)
+            if self._settings.schema.policy is SchemaPolicy.FLEXIBLE and (
+                mapping.unresolved
+                or any(
+                    pair in compared and finding in (TypeFinding.DIFFERENT, TypeFinding.MIXED)
+                    for pair, finding in mapping.type_findings
+                )
+            ):
+                notices.append(
+                    ExecutionDiagnostic(
+                        ExecutionStage.ADMISSION,
+                        Severity.WARNING,
+                        "SCHEMA_DIFFERENCES",
+                        "Review unresolved schema differences and the active mappings.",
+                    )
+                )
+            if schema.order_differs:
+                notices.append(
+                    ExecutionDiagnostic(
+                        ExecutionStage.ADMISSION,
+                        Severity.INFORMATION,
+                        "COLUMN_ORDER",
+                        "Input column order differs.",
+                    )
+                )
+            for item in inputs:
+                if item.original.row_count == 0:
+                    notices.append(
+                        ExecutionDiagnostic(
+                            ExecutionStage.ADMISSION,
+                            Severity.WARNING,
+                            "EMPTY_INPUT",
+                            "The ingested input contains no records.",
+                            item.original.identity.side,
+                        )
+                    )
+            plan = ExecutionPlan(
+                uuid4(),
+                assessment,
+                inputs[0],
+                inputs[1],
+                schema,
+                mapping,
+                keys,
+                self.effective_rules(),
+                self._strict_pairs(self._settings.normalization),
+                self._probe_limits,
+                tuple(notices),
+            )
+            self._execution = plan
+            return ExecutionAdmission(plan, plan.diagnostics)
+
+    @staticmethod
+    def _reject_execution(code: str, message: str) -> ExecutionAdmission:
+        return ExecutionAdmission(
+            None,
+            (ExecutionDiagnostic(ExecutionStage.ADMISSION, Severity.BLOCKING, code, message),),
+            ExecutionFailure.FAILED
+            if code == "EXECUTION_ACTIVE"
+            else ExecutionFailure.VALIDATION_FAILED,
+        )
+
+    def execution_is_current(self, plan: ExecutionPlan) -> bool:
+        with self._selection.locked():
+            source = self._ingestion.get(Side.SOURCE)
+            target = self._ingestion.get(Side.TARGET)
+            return (
+                self._execution is plan
+                and self._settings == plan.assessment.basis.settings
+                and self._normalization_draft == self._settings.normalization
+                and self._rule_draft == self._settings.rules
+                and source.ready
+                and source.dataset is plan.source.original
+                and target.ready
+                and target.dataset is plan.target.original
+            )
+
+    def release_execution(self, plan: ExecutionPlan) -> None:
+        with self._selection.locked():
+            if self._execution is plan and not self._preparing:
+                self._execution = None
+
+    def prepare_execution(self, plan: ExecutionPlan) -> PreparationResult:
+        """Prepare an admitted attempt and discard work invalidated before handoff."""
+        with self._selection.locked():
+            if self._preparing or not self.execution_is_current(plan):
+                self.release_execution(plan)
+                return self._failed_preparation(
+                    plan,
+                    "STALE_OR_ACTIVE_EXECUTION",
+                    "Review current setup and admit an idle attempt.",
+                    stage=ExecutionStage.ADMISSION,
+                )
+            self._preparing = True
+        try:
+            try:
+                result = prepare_reconciliation(plan)
+            except (NormalizationLimit, ProfileLimitError, MemoryError):
+                result = self._failed_preparation(
+                    plan,
+                    "PREPARATION_LIMIT",
+                    "Preparation exceeded its resource budget.",
+                )
+            except Exception:
+                result = self._failed_preparation(
+                    plan,
+                    "PREPARATION_FAILED",
+                    "Preparation could not finish on the admitted inputs.",
+                )
+            with self._selection.locked():
+                if self.execution_is_current(plan):
+                    return result
+                return self._failed_preparation(
+                    plan,
+                    "STALE_EXECUTION",
+                    "Inputs or settings changed during preparation.",
+                    stage=result.stage,
+                )
+        finally:
+            with self._selection.locked():
+                self._preparing = False
+                self.release_execution(plan)
+
+    @staticmethod
+    def _failed_preparation(
+        plan: ExecutionPlan,
+        code: str,
+        message: str,
+        *,
+        stage: ExecutionStage = ExecutionStage.PREPARATION,
+    ) -> PreparationResult:
+        return PreparationResult(
+            plan.attempt_id,
+            stage,
+            (ExecutionDiagnostic(stage, Severity.BLOCKING, code, message),),
+            ExecutionFailure.FAILED,
+        )
+
     def assess(self, evidence: ModeValidationEvidence | None = None) -> ComparisonAssessment:
         with self._selection.locked():
             source = self._ingestion.get(Side.SOURCE)
@@ -721,6 +983,11 @@ class ComparisonSetup:
                     if evidence is not None and evidence.basis == basis
                     else ModeValidationEvidence(basis, mappings_valid=valid, keys_valid=keys_valid)
                 )
+                if keys_valid:
+                    try:
+                        rule_checks.extend(self._key_compatibility())
+                    except ValueError as error:
+                        rule_checks.append(ComparisonCheck(CheckStatus.BLOCKED, str(error)))
                 try:
                     effective = self.effective_rules()
                 except ValueError as error:

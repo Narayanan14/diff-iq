@@ -505,3 +505,32 @@ def test_r10_rule_editor_applies_and_evaluates_prescribed_cells():
     app.radio(key="comparison_mode").set_value(ComparisonMode.KEYLESS).run()
     assert any("Keyless mode requires global null equality" in item.value for item in app.warning)
     assert not app.exception
+
+
+def test_r11_setup_shows_blocker_for_excluded_incompatible_key():
+    from datetime import date
+
+    from diffiq.domain.keys import InvalidKeyPolicy
+
+    app = AppTest.from_file(APP_PATH, default_timeout=15).run()
+    app.selectbox(key="Source_type").select(SourceFormat.DELIMITED).run()
+    app.file_uploader(key="Source_upload").upload("source.csv", b"value,day\n1,2026-01-01\n").run()
+    workbook = Workbook()
+    workbook.active.append(("value", "day"))
+    workbook.active.append((1, date(2026, 1, 1)))
+    stream = BytesIO()
+    workbook.save(stream)
+    app.file_uploader(key="Target_upload").upload("target.xlsx", stream.getvalue()).run()
+    action(app, Side.SOURCE, "Ingest Data")
+    action(app, Side.TARGET, "Ingest Data")
+    app.session_state["workflow_step"] = "Comparison Setup"
+    app.run()
+    app.radio(key="schema_policy").set_value(SchemaPolicy.STRICT).run()
+    setup = app.session_state["comparison_setup"]
+    value, day = setup.mapping().suggestions
+    setup.save_mapping(value)
+    setup.save_mapping(day, compare=False)
+    setup.set_keys((day,), invalid_policy=InvalidKeyPolicy.EXCLUDE)
+    app.run()
+    assert not app.exception
+    assert any("day / day requires compatible" in item.value for item in app.text)

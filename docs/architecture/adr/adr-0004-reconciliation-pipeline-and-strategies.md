@@ -26,7 +26,7 @@ Keyed matching preserves valid normalized identities, position tracks eligible i
 
 ## Trade-offs
 
-Global ordering and duplicate visibility constrain chunking. Signature acceleration needs equality confirmation, and decimal/rounding conventions and several duplicate/null details remain open.
+Global ordering and duplicate visibility constrain chunking. Signature acceleration needs equality confirmation. Decisions 49–63 and the existing H-01–H-04 decisions settle the applicable duplicate, null, rounding, threshold and status semantics. Physical bulk encoding and matching performance remain implementation concerns.
 
 ## Related requirements
 

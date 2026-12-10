@@ -7,6 +7,7 @@ import polars as pl
 
 from diffiq.domain.dataset import ValueKind
 from diffiq.domain.duplicates import PreparationErrorPolicy
+from diffiq.domain.execution import CompatibilityConversion
 from diffiq.domain.mapping import ColumnBinding, ColumnPair
 from diffiq.domain.normalization import EffectiveRule, Role
 from diffiq.domain.normalization_operands import count_key_collisions
@@ -33,14 +34,7 @@ class PreparationScope:
     rules: tuple[EffectiveRule, ...]
 
 
-@dataclass(frozen=True, slots=True)
-class StrictPair:
-    pair: ColumnPair
-    source_conversion: bool
-    target_conversion: bool
-
-
-def _type_family(kind: str | None) -> str | None:
+def type_family(kind: str | None) -> str | None:
     if kind in (ValueKind.INTEGER, ValueKind.DECIMAL):
         return "number"
     return kind
@@ -52,18 +46,18 @@ def required_pair(
     right: EffectiveRule | None,
     left_kind: ValueKind | None,
     right_kind: ValueKind | None,
-) -> StrictPair | None:
+) -> CompatibilityConversion | None:
     source = left.conversion if left else None
     target = right.conversion if right else None
     if source is None and target is None:
         return None
-    left_type = _type_family(source.target.lower() if source else left_kind)
-    right_type = _type_family(target.target.lower() if target else right_kind)
+    left_type = type_family(source.target.lower() if source else left_kind)
+    right_type = type_family(target.target.lower() if target else right_kind)
     if left_type is not None and right_type is not None and left_type != right_type:
         raise ValueError(
             f"Strict schema requires compatible configured types for {pair.source.label} and {pair.target.label}."
         )
-    return StrictPair(pair, source is not None, target is not None)
+    return CompatibilityConversion(pair, source is not None, target is not None)
 
 
 @dataclass(frozen=True, slots=True)
@@ -71,7 +65,7 @@ class PreparationPlan:
     purpose: Literal["deduplication", "values"]
     primary: PreparationScope
     additional: PreparationScope | None = None
-    strict_pairs: tuple[StrictPair, ...] = ()
+    strict_pairs: tuple[CompatibilityConversion, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -92,7 +86,9 @@ def _prepared_column(
     return dataset.column(column.internal_id) if dataset is not None else None
 
 
-def _strict_passed(evidence: PreparationEvidence, checks: tuple[StrictPair, ...]) -> bool:
+def _strict_passed(
+    evidence: PreparationEvidence, checks: tuple[CompatibilityConversion, ...]
+) -> bool:
     for check in checks:
         left = _prepared_column(evidence, Side.SOURCE, check.pair.source)
         right = _prepared_column(evidence, Side.TARGET, check.pair.target)

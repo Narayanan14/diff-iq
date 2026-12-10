@@ -34,7 +34,6 @@ Decisions 42–45 resolve the profiling counts and denominators. See the [R03 re
 
 ## Open R11–R14 decisions
 
-- [R11 — Execution status](R11-reconciliation-engine.md#open-technical-decisions). Define the warning-to-status mapping.
 - [R12 — Threshold defaults](R12-results-dashboard.md#open-technical-decisions). Decide default threshold values. Handling of unconfigured, mode-inapplicable and undefined criteria is tracked in M-01.
 - [R14 — Physical export schemas](R14-report-generation-and-export.md#open-technical-decisions). Define field names, wide and long schemas, JSON schema and versioning, and format-specific representations of undefined metrics. Verify physical multiline references under decision 37.
 
@@ -113,6 +112,8 @@ Decisions 42–45 resolve the profiling counts and denominators. See the [R03 re
 | 59. Configurable rounding convention, scale and carry | D32 Option C. | Product-owner approved. See [Decision 59](#decision-59--configurable-rounding-convention-scale-and-carry). |
 | 60. Domain-specific temporal semantics | D33 Option A. | Product-owner approved. See [Decision 60](#decision-60--domain-specific-temporal-semantics). |
 | 61. Exact tolerance parameter bounds | D34 Option A. | Product-owner approved. See [Decision 61](#decision-61--exact-tolerance-parameter-bounds). |
+| 62. Strict handling of preserved Excel errors | D35 Option A. | Product-owner approved. See [Decision 62](#decision-62--strict-handling-of-preserved-excel-errors). |
+| 63. Independent execution status and warnings | D36 Option A. | Product-owner approved. See [Decision 63](#decision-63--independent-execution-status-and-warnings). |
 
 ### M-02 resolution
 
@@ -406,3 +407,15 @@ The product owner approved D34 Option A.
 - Do not silently round, truncate or substitute invalid thresholds.
 - Invalid active rule configurations are blocking validation errors under both Strict and Report and continue policies.
 - Physical arithmetic representation and bounded resource safeguards remain engineering decisions, provided exact approved semantics are preserved.
+
+### R11 product decision resolution
+
+#### Decision 62 — Strict handling of preserved Excel errors
+
+The product owner approved D35 Option A. Under Strict conversion failure policy, a preserved typed Excel error in an active ordinary comparison column blocks during preparation with `VALIDATION_FAILED`, regardless of explicit conversion. Successful ingestion with preservation does not establish eligibility. Report and continue preserves originals and uses the existing primary and secondary outcome rules. Keep the typed error, original value, identity, lineage and diagnostics distinct from conversion failures, both null states and literal text. An excluded column without another active role does not independently block. Active reconciliation-key, deduplication-key and ordering roles retain their approved policies. Never substitute a value for an actual error. See [R11-BR-003](R11-reconciliation-engine.md#business-rules).
+
+#### Decision 63 — Independent execution status and warnings
+
+The product owner approved D36 Option A. Successful execution with actionable nonblocking warnings uses `SUCCESS_WITH_WARNINGS`. Successful execution without them uses `SUCCESS`. Invalid-key exclusions, approved nonblocking unresolved duplicate handling, continued conversion failures, active preserved Excel errors, valid header-only inputs, actionable schema differences and applicable positional-alignment warnings generate warnings. Ordinary discrepancies, side-only outcomes, rule-based matches, successful intentional deduplication and explicit exclusions do not independently generate warnings. Preserve other approved warning requirements and keep informational evidence separate.
+
+Blocking validation uses `VALIDATION_FAILED`, technical failure uses `FAILED`, and `CANCELLED` applies only where supported. Unsuccessful attempts publish neither a new authoritative result nor a newly evaluated verdict. Prior successful results remain subject to approved retention and capacity. Warning codes, representation and aggregation are engineering choices. See [R11-BR-008–009](R11-reconciliation-engine.md#business-rules).

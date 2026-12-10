@@ -6,6 +6,8 @@ from decimal import Decimal
 from enum import StrEnum
 from fractions import Fraction
 
+import polars as pl
+
 from diffiq.domain.comparison_rules import MICROS_PER_DAY
 from diffiq.domain.dataset import ValueKind
 from diffiq.domain.mapping import ColumnBinding
@@ -163,4 +165,48 @@ def operand_at[Options](
         str(cell["value"])
         if cell is not None and cell["value"] is not None
         else (str(raw.value) if raw is not None and normalized is not None else None),
+    )
+
+
+def _encoded(value: SemanticValue) -> str:
+    payload = str(value.value).lower() if isinstance(value.value, bool) else str(value.value)
+    return f"{value.domain}:{payload}"
+
+
+def _encoded_original(key: str) -> str:
+    kind, _, value = key.partition(":")
+    if kind == Domain.NUMBER:
+        return _encoded(SemanticValue(Domain.NUMBER, _exact_number(value)))
+    if kind in (ValueKind.DATE, ValueKind.DATETIME, ValueKind.TIME, ValueKind.DURATION):
+        return _encoded(_native_temporal(key))
+    return key
+
+
+def semantic_column[Options](
+    prepared: PreparedDataset[Options], column: ColumnBinding, epoch: str
+) -> pl.DataFrame:
+    """Project lossless typed equality tokens for a column in original-record order."""
+    if column.version != prepared.version:
+        raise ValueError("Comparison operands require the pinned column version.")
+    raw = prepared.dataset.values[column.internal_id]
+    selected = prepared.column(column.internal_id)
+    if selected is None:
+        raise ValueError("Semantic projection requires active preparation evidence.")
+    cells = selected.cells
+    # Failed native operands retain raw provenance but have no semantic equality token.
+    if CellState.FAILED in cells["state"]:
+        raw = raw.zip_with(cells["state"] != CellState.FAILED, pl.Series([None], dtype=raw.dtype))
+    original = original_equality_keys(raw, epoch, shared_calendar=True)
+    if raw.dtype != pl.String:
+        original = original.map_elements(_encoded_original, return_dtype=pl.String)
+    normalized = cells["key"].map_elements(
+        lambda key: _encoded(_prepared_value(key)), return_dtype=pl.String
+    )
+    return cells.select(
+        original.alias("original"),
+        pl.when(pl.col("state").is_in([CellState.ORIGINAL, CellState.PREPARED]))
+        .then(pl.coalesce(normalized, original))
+        .otherwise(None)
+        .alias("normalized"),
+        "state",
     )
