@@ -190,6 +190,71 @@ def _value_kernel(rule: EffectiveRule, epoch: str) -> Callable[[object], dict[st
     return prepare
 
 
+def _unchanged_cells(values: pl.Series) -> pl.DataFrame:
+    """Project the same evidence as the default kernel directly from original buffers."""
+    raw = pl.col(values.name)
+    kind: pl.Expr
+    if values.dtype == pl.String:
+        kind = pl.when(raw.is_not_null()).then(pl.lit(ValueKind.TEXT.value))
+        payload = raw
+        fields = values.to_frame()
+    else:
+        # Extract once from an aligned Struct. The Excel adapter emits batches
+        # and Polars field projection requires aligned parent and child chunks.
+        fields = values.rechunk().struct.unnest()
+        kind = pl.col("kind")
+        payload = (
+            pl.when(kind.is_in(_TEXT))
+            .then(pl.col("text"))
+            .when(kind == ValueKind.BOOLEAN)
+            .then(pl.col("boolean").fill_null(False).cast(pl.String))
+            .otherwise(pl.col("lexical"))
+        )
+    missing = kind.is_null() | (kind == ValueKind.NULL)
+    error = kind == ValueKind.EXCEL_ERROR
+    valid = ~missing & ~error
+    return fields.select(
+        pl.when(valid).then(kind).alias("kind"),
+        pl.when(valid).then(payload).alias("value"),
+        pl.when(valid & kind.is_in(_TEXT))
+        .then(pl.concat_str(kind, payload, separator=":"))
+        .alias("key"),
+        pl.when(missing)
+        .then(pl.lit(CellState.ORIGINAL_NULL.value))
+        .when(error)
+        .then(pl.lit(CellState.EXCEL_ERROR.value))
+        .otherwise(pl.lit(CellState.ORIGINAL.value))
+        .alias("state"),
+        pl.when(error).then(pl.lit(CellState.EXCEL_ERROR.value)).alias("reason"),
+        pl.lit(None, dtype=pl.String).alias("format"),
+    )
+
+
+def column_preparation_bytes(values: pl.Series, rule: EffectiveRule) -> int:
+    """Reserve decoded payload expansion, evidence buffers and preparation scratch."""
+    size = int(values.estimated_size())
+    if not rule.changes_values:
+        # Six string projections, masks, one typed column rechunk and branch scratch.
+        return 4 * size + 128 * len(values)
+    # Keep the larger allowance for Python objects and transformed text expansion.
+    factor = 96 if rule.string.unicode else 20
+    return factor * size + 512 * len(values)
+
+
+def _prepare_cells(values: pl.Series, rule: EffectiveRule, epoch: str) -> pl.DataFrame:
+    if not rule.changes_values:
+        return _unchanged_cells(values)
+    return (
+        values.to_frame()
+        .select(
+            pl.col(values.name)
+            .map_elements(_value_kernel(rule, epoch), return_dtype=_CELLS, skip_nulls=False)
+            .alias("_cell")
+        )
+        .unnest("_cell")
+    )
+
+
 @dataclass(frozen=True, slots=True)
 class PreparedColumn:
     rule: EffectiveRule
@@ -269,32 +334,17 @@ def prepare_columns[Options](
         rule.column.version != dataset.identity.version for rule in selected
     ):
         raise ValueError("Normalization rules do not match this dataset version.")
-    values = dataset.values.select(names)
-    # Reserve expansion for Unicode forms, case and two prepared text projections.
-    factor = 96 if any(rule.string.unicode for rule in selected) else 20
-    cells = values.height * values.width
+    originals = dataset.values
+    values = tuple(originals[name] for name in names)
+    columns = tuple(zip(values, selected, strict=True))
     if (
-        cells > limits.component_cells
-        or factor * values.estimated_size() + cells * 512 > limits.work_bytes
+        dataset.row_count * len(columns) > limits.component_cells
+        or sum(column_preparation_bytes(value, rule) for value, rule in columns) > limits.work_bytes
     ):
         raise NormalizationLimit(
             "Exact normalization exceeds its work budget. Reduce the input or rule scope."
         )
     return PreparedDataset(
         dataset,
-        tuple(
-            PreparedColumn(
-                rule,
-                values.select(
-                    pl.col(rule.column.internal_id)
-                    .map_elements(
-                        _value_kernel(rule, epoch),
-                        return_dtype=_CELLS,
-                        skip_nulls=False,
-                    )
-                    .alias("_cell")
-                ).unnest("_cell"),
-            )
-            for rule in selected
-        ),
+        tuple(PreparedColumn(rule, _prepare_cells(value, rule, epoch)) for value, rule in columns),
     )

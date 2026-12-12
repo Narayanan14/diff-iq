@@ -32,7 +32,7 @@ The following R16 engineering targets assume unique reconciliation keys, 20 comp
 | Detailed pages of 25, 50, 100, 250 or 500, default 100 and maximum 500 | Proposed display settings pending usability and performance validation. |
 | Configurable 30-minute inactivity timeout | R17 proposal pending lifecycle validation. Preserve active operation protection. |
 
-These targets and limits are planning inputs. There are no benchmark measurements or validated deployment capacities. A workload below any one limit may still exceed another, such as cell volume, estimated peak memory or combined process capacity. [R16 configuration and defaults](../requirements/R16-performance-and-scalability.md#configuration-and-defaults) · [R17 configuration](../requirements/R17-security-and-data-privacy.md#configuration-and-defaults)
+These targets and limits are planning inputs. [Scoped local verification](../requirements/traceability-matrix.md#default-preparation-resource-regression) covers one synthetic keyed Excel workload family. Deployment capacity still requires qualification. A workload below any one limit may still exceed another, such as cell volume, estimated peak memory or combined process capacity. [R16 configuration and defaults](../requirements/R16-performance-and-scalability.md#configuration-and-defaults) · [R17 configuration](../requirements/R17-security-and-data-privacy.md#configuration-and-defaults)
 
 ## Processing strategy
 
@@ -75,6 +75,14 @@ M-04 permits one latest successful result per session subject to capacity. A can
 - **Release in terminal paths.** Account for active operations until their actual completion, failure or safe termination. Coordinate reservation release, late-publication guards, cleanup of temporary files and expiry or abandonment. M-06 blocks explicit clearing in the UI and session boundary during reconciliation or export. It leaves expiry and abandoned-session management independent. Browser disconnect alone does not establish safe release.
 
 [Resource and failure requirements](../requirements/R16-performance-and-scalability.md#functional-requirements) · [Session admission and reruns](session-and-state-management.md#streamlit-reruns-and-application-integration) · [Security and lifecycle checks](security-and-privacy-design.md#control-verification-matrix)
+
+## Reconciliation work estimates
+
+The engineering defaults are 256 MiB of estimated work and 2,000,000 component cells. Execution admission sums both sides and includes decoded originals, lineage, row evidence, active column work, downstream projections and enabled deduplication. The inner normalization check applies its limits to the selected preparation columns for that call. It shares the column cost model with admission. [Execution admission](../../src/diffiq/services/comparison_setup.py) · [Cost model](../../src/diffiq/domain/reconciliation_preparation.py) · [Column preparation](../../src/diffiq/domain/normalization_prepare.py)
+
+The column estimate allows for decoded input and row-count-dependent evidence and scratch. Unchanged evidence uses Polars projections with one typed column aligned at a time. Active transformations retain higher allowances for Python cell work and expansion, including a higher decoded-size factor for Unicode. Admission adds scratch for equality tokens and mode-specific projections. Unused columns contribute to the pinned original buffers. Exact-record deduplication adds grouping work and component cells across the full original width. The application reserves room with any retained result and checks publication size separately.
+
+These estimates represent guarded work and do not measure process residency. Local process measurements and their scope are recorded in the [targeted regression evidence](../requirements/traceability-matrix.md#default-preparation-resource-regression).
 
 ## Interactive workload
 

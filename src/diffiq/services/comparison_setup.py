@@ -4,7 +4,6 @@ from collections.abc import Callable, Iterator
 from contextlib import ExitStack, contextmanager
 from dataclasses import replace
 from datetime import UTC, datetime
-from math import ceil
 from time import monotonic
 from typing import Literal
 from uuid import UUID, uuid4
@@ -28,7 +27,6 @@ from diffiq.domain.comparison_rules import (
 )
 from diffiq.domain.duplicates import (
     DeduplicationConfig,
-    DuplicateBasis,
     DuplicateSettings,
     PreparationErrorPolicy,
     ResidualDuplicatePolicy,
@@ -63,7 +61,11 @@ from diffiq.domain.normalization import (
 from diffiq.domain.normalization_prepare import NormalizationLimit, NormalizationLimits
 from diffiq.domain.profiling import ProfileLimitError
 from diffiq.domain.reconciliation import ReconciliationAttempt, ReconciliationResult, build_result
-from diffiq.domain.reconciliation_preparation import PreparationResult, prepare_reconciliation
+from diffiq.domain.reconciliation_preparation import (
+    PreparationResult,
+    prepare_reconciliation,
+    reconciliation_preparation_cost,
+)
 from diffiq.domain.schema import NameMatching, SchemaPolicy, TypeFinding
 from diffiq.domain.sources import Side
 from diffiq.services.comparison_probe import ComparisonProbe, ProbePlan, evaluate_probe
@@ -982,25 +984,16 @@ class ComparisonSetup:
                 ExecutionInput(dataset, excel_epoch(dataset), self.normalization_rules(side))
                 for side, dataset in ((Side.SOURCE, source), (Side.TARGET, target))
             )
-            work_bytes = 0.0
+            work_bytes = 0
             component_cells = 0
             for item in inputs:
                 dataset = item.original
-                dedup = self._settings.duplicates.for_side(dataset.identity.side).effective
-                names = [rule.column.internal_id for rule in item.normalization]
-                if dedup.enabled and dedup.basis is DuplicateBasis.EXACT:
-                    names = dataset.values.columns
-                values = dataset.values.select(names)
-                cells = dataset.row_count * len(names)
-                component_cells += cells
-                factor = 112 if any(rule.string.unicode for rule in item.normalization) else 32
-                work_bytes += (
-                    factor * values.estimated_size()
-                    + 1024 * cells
-                    + 512 * dataset.row_count
-                    + dataset.values.estimated_size()
-                    + dataset.lineage.estimated_size()
+                dedup = self._settings.duplicates.for_side(dataset.identity.side)
+                work, cells = reconciliation_preparation_cost(
+                    dataset, item.normalization, dedup, mode=self._settings.mode
                 )
+                component_cells += cells
+                work_bytes += work
             if (
                 work_bytes > self._probe_limits.work_bytes
                 or component_cells > self._probe_limits.component_cells
@@ -1061,7 +1054,7 @@ class ComparisonSetup:
                 self._strict_pairs(self._settings.normalization),
                 self._probe_limits,
                 tuple(notices),
-                ceil(work_bytes),
+                work_bytes,
             )
             self._execution = plan
             return ExecutionAdmission(plan, plan.diagnostics)

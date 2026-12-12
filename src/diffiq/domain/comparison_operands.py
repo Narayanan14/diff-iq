@@ -199,6 +199,12 @@ def semantic_column[Options](
     original = original_equality_keys(raw, epoch, shared_calendar=True)
     if raw.dtype != pl.String:
         original = original.map_elements(_encoded_original, return_dtype=pl.String)
+    if not selected.rule.changes_values:
+        # Original equality already excludes nulls and Excel errors. With no
+        # transformation, both token columns can share the same buffer.
+        return pl.DataFrame(
+            [original.alias("original"), original.alias("normalized"), cells["state"]]
+        )
     normalized = cells["key"].map_elements(
         lambda key: _encoded(_prepared_value(key)), return_dtype=pl.String
     )

@@ -960,3 +960,16 @@ The new application tests extend R01-AC-003/005/006 and R02-AC-010/013/014/016 w
 | AC-010 | AppTest verifies result-ID scope intents from the summary, outcome chart section and column table without recomputation. Actual R13 navigation and complete-relation filtering remain a downstream dependency. |
 
 R11-AC-001 gains typed acceptance admission, draft/apply and immutable settings evidence. R11-AC-008 gains denominator and dashboard outcome evidence. R11-AC-009 remains a conservation regression. R11-AC-010 gains exact arithmetic, state and quality aggregate evidence. R11-AC-011 gains execution-success and acceptance-failure independence and failed-attempt retention. R11-AC-012 gains the stored verdict and real dashboard consumer. End-to-end R13/R14 parity, filters, paging and detailed exports remain open.
+
+## Default preparation resource regression
+
+[Preparation resource tests](../../tests/integration/test_preparation_resources.py) generate two mixed-type synthetic Excel inputs with 25,000 rows and 11 columns each. The normal Streamlit execution path uses the default 256 MiB estimated-work budget and 2,000,000-component-cell cap. The independent oracle accounts for all 50,000 originals and expects 24,750 exact pairs, 250 mismatches confined to one of ten comparison columns, and 99.00% overall and paired dashboard rates. The seeded 1,000-, 10,000- and 25,000-row variants ran locally with the same production budgets. The 25,000-row admission estimate was 238,661,105 bytes. Admission estimates are separate from process working-set measurements.
+
+| Criteria | Scoped verification |
+| --- | --- |
+| R09 typed preparation, R11-AC-002 | Unchanged Excel evidence retains the original typed payload, genuine null and preserved Excel-error states. Existing tests exercise Strict and Report and continue policies, duplicate handling and typed ordering. |
+| R11-AC-001, R16-AC-002–003 | Byte boundaries admit work at the limit and reject work above it. Component limits, inactive Unicode rules, active transformations and full-original exact-record deduplication have focused checks. |
+| R11-AC-009–012, R12-AC-002 and R12-AC-005 | The large keyed result checks original accounting, canonical rates, column mismatch totals, informational acceptance and dashboard parity. Small cases cover all three modes and preserve the published result on a budget rejection. |
+| R16-AC-010 | Local synthetic comparisons cover one default keyed Excel workload family. Hosted and concurrent capacity, the broader benchmark matrix, and paired cell-classification optimization remain open. |
+
+See the [resource model](../architecture/performance-and-scalability-design.md#reconciliation-work-estimates) for the two guard scopes. R11, R12 and R16 retain their existing overall verification status.

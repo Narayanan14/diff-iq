@@ -112,10 +112,14 @@ class OriginalDuplicates:
     excess: int
 
 
-def admit_duplicate_work(values: pl.DataFrame, *, work_bytes: int, component_cells: int) -> None:
+def duplicate_work_bytes(values: pl.DataFrame) -> int:
+    """Reserve typed equality projections, grouping scratch and the row audit."""
     rows, width = values.shape
-    estimate = 6 * values.estimated_size() + rows * (72 * width + 256)
-    if rows * width > component_cells or estimate > work_bytes:
+    return 6 * int(values.estimated_size()) + rows * (72 * width + 256)
+
+
+def admit_duplicate_work(values: pl.DataFrame, *, work_bytes: int, component_cells: int) -> None:
+    if values.height * values.width > component_cells or duplicate_work_bytes(values) > work_bytes:
         raise ProfileLimitError
 
 

@@ -9,12 +9,19 @@ import polars as pl
 from diffiq.domain.comparison import ComparisonMode
 from diffiq.domain.comparison_operands import TEMPORAL, Domain, semantic_column
 from diffiq.domain.comparison_rules import validate_rules
+from diffiq.domain.dataset import Dataset
 from diffiq.domain.deduplication import (
     DeduplicationAudit,
     PreparationPending,
     prepare_deduplication,
 )
-from diffiq.domain.duplicates import PreparationErrorPolicy, ResidualDuplicatePolicy
+from diffiq.domain.duplicates import (
+    DeduplicationConfig,
+    DuplicateBasis,
+    PreparationErrorPolicy,
+    ResidualDuplicatePolicy,
+    duplicate_work_bytes,
+)
 from diffiq.domain.execution import (
     ExecutionDiagnostic,
     ExecutionFailure,
@@ -25,9 +32,14 @@ from diffiq.domain.execution import (
 )
 from diffiq.domain.keys import InvalidKeyPolicy
 from diffiq.domain.mapping import ColumnBinding
-from diffiq.domain.normalization import Role
+from diffiq.domain.normalization import EffectiveRule, Role
 from diffiq.domain.normalization_operands import deduplication_operands
-from diffiq.domain.normalization_prepare import CellState, PreparedDataset, prepare_columns
+from diffiq.domain.normalization_prepare import (
+    CellState,
+    PreparedDataset,
+    column_preparation_bytes,
+    prepare_columns,
+)
 from diffiq.domain.sources import Side
 
 
@@ -73,6 +85,43 @@ class PreparationResult:
     prepared: tuple[PreparedDataset[object], ...] = ()
     audits: tuple[DeduplicationAudit[object], ...] = ()
     populations: tuple[PreparedPopulation, ...] = ()
+
+
+def reconciliation_preparation_cost[Options](
+    dataset: Dataset[Options],
+    rules: tuple[EffectiveRule, ...],
+    deduplication: DeduplicationConfig,
+    *,
+    mode: ComparisonMode,
+) -> tuple[int, int]:
+    """Estimate one side's pinned buffers, preparation and matching evidence."""
+    values = dataset.values
+    rows = dataset.row_count
+    work = int(values.estimated_size() + dataset.lineage.estimated_size()) + 512 * rows
+    active = tuple(rule for rule in rules if rule.roles)
+    for rule in active:
+        column = values[rule.column.internal_id]
+        size = int(column.estimated_size())
+        work += column_preparation_bytes(column, rule)
+        if rule.changes_values:
+            # Allow transformed projections to coexist with comparison tokens.
+            factor = 16 if rule.string.unicode else 12
+            work += factor * size + 512 * rows
+        else:
+            # Allow equality tokens, gathers and compact cell outcomes.
+            work += 2 * size + 24 * rows
+        if mode is ComparisonMode.KEYLESS and Role.COMPARISON in rule.roles:
+            work += 2 * size + 24 * rows  # Signatures coexist across all compared columns.
+    width = len(active)
+    config = deduplication.effective
+    if config.enabled:
+        names = [item.internal_id for item in config.key]
+        names.extend(item.column.internal_id for item in config.order)
+        if config.basis is DuplicateBasis.EXACT:
+            names = values.columns
+            width = values.width
+        work += duplicate_work_bytes(values.select(list(dict.fromkeys(names))))
+    return work, rows * width
 
 
 def _notice(
