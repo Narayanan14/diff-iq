@@ -9,6 +9,7 @@ from time import monotonic
 from typing import Literal
 from uuid import UUID, uuid4
 
+from diffiq.domain.acceptance_config import AcceptanceConfig
 from diffiq.domain.comparison import (
     CheckStatus,
     ComparisonAssessment,
@@ -81,6 +82,8 @@ from diffiq.services.reconciliation_results import (
     EvidenceKind,
     EvidencePage,
     ExecutionState,
+    InvestigationIntent,
+    InvestigationScope,
     ResultDataset,
     RetainedResult,
     checked_result_size,
@@ -107,6 +110,7 @@ class ComparisonSetup:
         self._settings = ComparisonSettings()
         self._normalization_draft = self._settings.normalization
         self._rule_draft = self._settings.rules
+        self._acceptance_draft = self._settings.acceptance
         self._probe_limits = normalization_limits
         self._probe: ComparisonProbe | None = None
         self._probe_active = False
@@ -149,6 +153,32 @@ class ComparisonSetup:
     def rule_draft(self) -> RuleSettings:
         with self._selection.locked():
             return self._rule_draft
+
+    @property
+    def acceptance_draft(self) -> AcceptanceConfig:
+        with self._selection.locked():
+            return self._acceptance_draft
+
+    def stage_acceptance(self, settings: AcceptanceConfig) -> None:
+        with self._selection.locked():
+            self._selection.ensure_editable()
+            self._acceptance_draft = settings
+
+    def apply_acceptance(self) -> None:
+        with self._selection.locked():
+            self._selection.ensure_editable()
+            self._acceptance_draft.validate(keyless=self._settings.mode is ComparisonMode.KEYLESS)
+            if self._acceptance_draft != self._settings.acceptance:
+                self._settings = replace(
+                    self._settings,
+                    acceptance=self._acceptance_draft,
+                    revision=self._settings.revision + 1,
+                )
+
+    def discard_acceptance(self) -> None:
+        with self._selection.locked():
+            self._selection.ensure_editable()
+            self._acceptance_draft = self._settings.acceptance
 
     def stage_rules(self, rules: RuleSettings) -> None:
         with self._selection.locked():
@@ -713,6 +743,15 @@ class ComparisonSetup:
         with self._selection.locked():
             assessment = self.assess()
             checks = list(assessment.checks)
+            keyless = assessment.basis.settings.mode is ComparisonMode.KEYLESS
+            try:
+                self._settings.acceptance.validate(keyless=keyless)
+            except ValueError as error:
+                checks.append(ComparisonCheck(CheckStatus.BLOCKED, str(error)))
+            if self._acceptance_draft != self._settings.acceptance:
+                checks.append(
+                    ComparisonCheck(CheckStatus.BLOCKED, "Apply or discard acceptance edits.")
+                )
             if self.schema.current().report is None:
                 checks.append(
                     ComparisonCheck(
@@ -760,6 +799,7 @@ class ComparisonSetup:
             self._settings = ComparisonSettings(revision=self._settings.revision + 1)
             self._normalization_draft = self._settings.normalization
             self._rule_draft = self._settings.rules
+            self._acceptance_draft = self._settings.acceptance
             return True
 
     def _result_is_current(self, plan: ExecutionPlan) -> bool:
@@ -768,6 +808,7 @@ class ComparisonSetup:
             self._ingestion.get(Side.SOURCE).dataset is not plan.source.original
             or self._ingestion.get(Side.TARGET).dataset is not plan.target.original
             or current.mode != prior.mode
+            or current.acceptance != prior.acceptance
             or current.schema.policy != prior.schema.policy
             or current.schema.name_matching != prior.schema.name_matching
             or current.mapping != prior.mapping
@@ -814,7 +855,33 @@ class ComparisonSetup:
                 plan.rules,
                 result.counts,
                 result.diagnostics,
+                result.summary,
+                result.application_version,
+                plan.keys,
+                plan.source.normalization,
+                plan.target.normalization,
             )
+
+    def investigation_intent(
+        self, execution_id: UUID, scope: InvestigationScope, column: ColumnPair | None = None
+    ) -> InvestigationIntent:
+        with self._selection.locked():
+            result = self._result
+            if result is None or result.plan.attempt_id != execution_id:
+                raise ValueError("The requested result is unavailable in this session.")
+            mode = result.plan.assessment.basis.settings.mode
+            if mode is ComparisonMode.KEYLESS and scope in (
+                InvestigationScope.MISMATCH,
+                InvestigationScope.ERROR_PAIRS,
+                InvestigationScope.COLUMN,
+            ):
+                raise ValueError("The requested scope is inapplicable in keyless mode.")
+            if scope is InvestigationScope.COLUMN:
+                if column is None or column not in {pair for pair, _ in result.plan.rules}:
+                    raise ValueError("Select an included column mapping from this execution.")
+            elif column is not None:
+                raise ValueError("Only a column investigation scope can include a mapping.")
+            return InvestigationIntent(execution_id, mode, scope, column)
 
     def result_evidence(
         self,
@@ -1018,6 +1085,7 @@ class ComparisonSetup:
                 and self._settings == plan.assessment.basis.settings
                 and self._normalization_draft == self._settings.normalization
                 and self._rule_draft == self._settings.rules
+                and self._acceptance_draft == self._settings.acceptance
                 and source.ready
                 and source.dataset is plan.source.original
                 and target.ready

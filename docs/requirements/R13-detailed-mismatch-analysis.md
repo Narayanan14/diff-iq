@@ -42,7 +42,7 @@ Default to Mismatched records in key-based and row-position modes, and Unmatched
 
 ## Validation and error handling
 
-Show applicable categories, rules, and search options for the mode and outcome. Use R11 metrics and original references, and R16 limits for detailed display.
+Show applicable categories, rules, and search options for the mode and outcome. Use R11 metrics and original references, and R16 limits for detailed display. Resolve incoming dashboard scope against the same retained execution ID and mode before querying. Column scope uses the included mapping identity. See the [R12 query contract](../architecture/result-and-metrics-design.md#result-query-and-consumption).
 
 ## Examples and edge cases
 

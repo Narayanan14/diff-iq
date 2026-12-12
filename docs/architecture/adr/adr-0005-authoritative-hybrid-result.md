@@ -38,7 +38,7 @@ R11, R12, R13, R14, R16. [Approved requirements index](../../requirements/README
 
 ## Implementation validation requirements
 
-Resolve M-01 before metrics and configurable acceptance implementation. Verify denominators and outcome conservation against approved fixtures, mode-specific applicability, equivalence of dashboard/investigation/export and peak memory across replacement.
+Apply Decision 64 for column denominators and configurable acceptance. Verify denominators and outcome conservation against approved fixtures, mode-specific applicability, equivalence of dashboard/investigation/export and peak memory across replacement.
 
 ## Conditions for revisiting
 

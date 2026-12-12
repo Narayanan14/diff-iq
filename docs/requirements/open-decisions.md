@@ -34,7 +34,6 @@ Decisions 42–45 resolve the profiling counts and denominators. See the [R03 re
 
 ## Open R11–R14 decisions
 
-- [R12 — Threshold defaults](R12-results-dashboard.md#open-technical-decisions). Decide default threshold values. Handling of unconfigured, mode-inapplicable and undefined criteria is tracked in M-01.
 - [R14 — Physical export schemas](R14-report-generation-and-export.md#open-technical-decisions). Define field names, wide and long schemas, JSON schema and versioning, and format-specific representations of undefined metrics. Verify physical multiline references under decision 37.
 
 ## Open R15–R18 decisions
@@ -114,12 +113,13 @@ Decisions 42–45 resolve the profiling counts and denominators. See the [R03 re
 | 61. Exact tolerance parameter bounds | D34 Option A. | Product-owner approved. See [Decision 61](#decision-61--exact-tolerance-parameter-bounds). |
 | 62. Strict handling of preserved Excel errors | D35 Option A. | Product-owner approved. See [Decision 62](#decision-62--strict-handling-of-preserved-excel-errors). |
 | 63. Independent execution status and warnings | D36 Option A. | Product-owner approved. See [Decision 63](#decision-63--independent-execution-status-and-warnings). |
+| 64. Column outcomes and Configurable acceptance | D37 Option A, clauses 1–5. | Product-owner approved. [Decision 64](#decision-64--column-outcomes-and-configurable-acceptance) closes M-01. |
 
 ### M-02 resolution
 
 - **Completely blank inputs.** Zero-byte uploads fail R01 selection. Reject a delimited input or Excel worksheet during R02 ingestion if neither usable column structure nor records remain after configured parsing and existing empty-row and empty-column rules. Keep originals for retry and give side-specific guidance to correct settings, choose another worksheet where applicable, or replace the input. Require successful ingestion of both sides.
 - **Header-only inputs.** When structural validation succeeds and usable headers remain, ingest zero records with the schema preserved and issue a non-blocking warning. Allow ordinary schema, mapping, configuration and execution validation. Unavailable inference evidence stays distinct from incompatible types. Do not fabricate rows or infer unsupported types.
-- **Zero-record reconciliation.** Apply the [R11 scenarios](R11-reconciliation-engine.md#empty-comparison-population) to key-based, row-position and keyless modes. Existing eligibility, validation and classification rules apply. A successful run has status `SUCCESS_WITH_WARNINGS`. Strict returns `FAIL` and Informational returns `NOT_EVALUATED`. Existing denominator and machine-readable metric-state rules apply. Configurable acceptance remains under M-01.
+- **Zero-record reconciliation.** Apply the [R11 scenarios](R11-reconciliation-engine.md#empty-comparison-population) to key-based, row-position and keyless modes. Existing eligibility, validation and classification rules apply. A successful run has status `SUCCESS_WITH_WARNINGS`. Strict returns `FAIL` and Informational returns `NOT_EVALUATED`. Existing denominator and machine-readable metric-state rules apply. Configurable acceptance follows Decision 64.
 - **Missing Excel caches.** Cached-value mode remains the default. A missing formula cache within effective ingestion scope blocks that side, with dataset, worksheet and cell diagnostics. Preserve the original. Offer recalculation and saving before re-upload, or explicit formula-text mode when comparing expressions is appropriate. Never execute formulas, switch modes automatically, or substitute a genuine null for missing cache evidence. Warn that available caches may be stale. Formula-text mode does not fail solely for missing cache evidence; other validators apply.
 
 The M-02 product gate is closed. R02 must still prove reliable cache detection, including distinguishing unavailable cached results from genuinely empty calculated values. An openpyxl `data_only` value of `None` alone is insufficient. No implementation or runtime acceptance is claimed here.
@@ -236,11 +236,10 @@ Use exact full-population diagnostics on actual ordered tuples for both datasets
 
 | Finding | Affected requirements | Open issue | Resolution stage |
 | --- | --- | --- | --- |
-| M-01 | R11–R14 | Define column conversion-error denominators and configurable acceptance handling for undefined, omitted, or inapplicable criteria. | Before metrics and configurable acceptance implementation |
 | M-05 | R10, R12, R17, R18 | Locate discoverable controls for acceptance thresholds, ANY/ALL tolerance, and raw CSV opt-in. | UI design |
 | M-07 | R03, R05, R11, R12 | Define the acceptance evaluation handoff and ownership of inferred type information when detailed profiling is optional. | Architecture |
 
-H-01 through H-04 are resolved as product decisions 17–20. L-01 is corrected in R09-BR-005 and decision 8. Decisions 21–23 resolve M-04, M-06 and L-02. Physical retention, clearing enforcement and export encoding remain subject to implementation validation. M-05 is addressed in UI design and M-07 in logical architecture. M-01 retains its designated resolution stage. Decisions 46–48 resolve M-03. M-02 is resolved by decision 26. Decisions 27–41 record the approved R02 policies. Decision 41 resolves D13 for Excel error-valued headers. Pending technical work and narrowly scoped escalation conditions are recorded in [R02 decision and technical follow-through](../architecture/implementation-readiness.md#r02-decision-and-technical-follow-through). R01 selection evidence is recorded in the [traceability matrix](traceability-matrix.md#r01-selection-evidence).
+H-01 through H-04 are resolved as product decisions 17–20. L-01 is corrected in R09-BR-005 and decision 8. Decisions 21–23 resolve M-04, M-06 and L-02. Physical retention, clearing enforcement and export encoding remain subject to implementation validation. M-05 is addressed in UI design and M-07 in logical architecture. Decision 64 resolves M-01. Decisions 46–48 resolve M-03. M-02 is resolved by decision 26. Decisions 27–41 record the approved R02 policies. Decision 41 resolves D13 for Excel error-valued headers. Pending technical work and narrowly scoped escalation conditions are recorded in [R02 decision and technical follow-through](../architecture/implementation-readiness.md#r02-decision-and-technical-follow-through). R01 selection evidence is recorded in the [traceability matrix](traceability-matrix.md#r01-selection-evidence).
 
 ## Product owner review
 
@@ -419,3 +418,15 @@ The product owner approved D35 Option A. Under Strict conversion failure policy,
 The product owner approved D36 Option A. Successful execution with actionable nonblocking warnings uses `SUCCESS_WITH_WARNINGS`. Successful execution without them uses `SUCCESS`. Invalid-key exclusions, approved nonblocking unresolved duplicate handling, continued conversion failures, active preserved Excel errors, valid header-only inputs, actionable schema differences and applicable positional-alignment warnings generate warnings. Ordinary discrepancies, side-only outcomes, rule-based matches, successful intentional deduplication and explicit exclusions do not independently generate warnings. Preserve other approved warning requirements and keep informational evidence separate.
 
 Blocking validation uses `VALIDATION_FAILED`, technical failure uses `FAILED`, and `CANCELLED` applies only where supported. Unsuccessful attempts publish neither a new authoritative result nor a newly evaluated verdict. Prior successful results remain subject to approved retention and capacity. Warning codes, representation and aggregation are engineering choices. See [R11-BR-008–009](R11-reconciliation-engine.md#business-rules).
+
+### Decision 64 — Column outcomes and Configurable acceptance
+
+The product owner approved D37 Option A for all five clauses, resolving M-01.
+
+1. **Column denominator.** Each included ordinary mapping uses every evaluated pair, including error cells, as the common denominator. Value and null mismatches are ordinary mismatches. Conversion-error cells are separate. Unmatched records and preprocessing exclusions contribute no cells. Other cells retain their own outcomes when a pair has a conversion error. Zero pairs make rates undefined. Keyless ordinary column metrics are inapplicable. Eight matches, one mismatch and one error yield 80%, 10% and 10%. A positive all-error population yields 100% error. There is no unrelated combined conversion percentage.
+2. **Optional thresholds.** Numeric thresholds have no implicit defaults. Preserve omitted and explicit zero separately in the effective configuration and portable settings. Evaluate all applicable configured thresholds with AND logic. Show omissions as not configured. Allowing quality exclusions defaults to No.
+3. **Undefined metric.** A configured applicable criterion with undefined evidence fails explicitly, with a reason and the original metric state. Continue evaluating all other criteria. Never substitute a numeric value.
+4. **Inapplicable criterion.** Retain dormant thresholds and report their inapplicability. Skip them in the conjunction and restore and revalidate them upon return to an applicable mode. Preserve them for R15. Inapplicability is a separate outcome from passing.
+5. **Final verdict.** Evaluate and store every criterion outcome. A violated quality guard, undefined applicable configured metric, or violated applicable threshold yields FAIL, in that precedence order. When no applicable numeric threshold exists and the guard is satisfied, return NOT_EVALUATED with a reason. With at least one applicable numeric threshold and all applicable criteria satisfied, return PASS. Empty or dormant numeric settings do not block execution. A quality-only policy capable of passing is outside scope.
+
+This decision preserves the independence of execution status, acceptance verdict and retained result publication under Decision 63. See [R11](R11-reconciliation-engine.md#metric-formulas), [R12](R12-results-dashboard.md#business-rules), [R14](R14-report-generation-and-export.md#business-rules) and [R15](R15-configuration-persistence.md#functional-requirements).

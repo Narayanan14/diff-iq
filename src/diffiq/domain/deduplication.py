@@ -85,6 +85,16 @@ class DeduplicationAudit[Options]:
             ).item()
         )
 
+    def group_sizes(self) -> pl.Series:
+        return self._rows.filter(pl.col("group").is_not_null()).group_by("group").len()["len"]
+
+    def input_issue_count(self) -> int:
+        return int(
+            self._rows.select(
+                pl.any_horizontal("excel_error", "conversion_failed", "missing_key").sum()
+            ).item()
+        )
+
     def page(self, offset: int, length: int) -> pl.DataFrame:
         if offset < 0 or not 1 <= length <= 100:
             raise ValueError("Select a nonnegative offset and up to 100 audit records.")

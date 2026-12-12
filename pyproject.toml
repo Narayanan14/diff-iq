@@ -8,6 +8,7 @@ license = "MIT"
 license-files = ["LICENSE"]
 dependencies = [
     "openpyxl>=3.1.5,<3.2",
+    "plotly>=6,<7",
     "polars>=1,<2",
     "pydantic>=2,<3",
     "streamlit>=1,<2",

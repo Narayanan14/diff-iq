@@ -2,7 +2,7 @@
 
 ## Approval status
 
-Approved. Implementation is Not Started. Verification is Not Tested.
+Approved. Implementation is In Progress. The six-section dashboard, canonical metrics, stored acceptance evaluation, and result-scoped navigation intents have scoped verification. Full acceptance depends on R13 drill-down and the remaining checks in the [traceability matrix](traceability-matrix.md#r12-dashboard-and-acceptance-evidence).
 
 ## Objective
 
@@ -26,15 +26,15 @@ Present the authoritative execution results and acceptance evaluation, with dril
 
 ## Configuration and defaults
 
-Informational is the default acceptance mode. Under Configurable thresholds, permission to allow data quality exclusions defaults to No.
+Informational is the default acceptance mode. Under Configurable thresholds, permission to allow data quality exclusions defaults to No. Numeric criteria are optional with no implicit defaults. See [Decision 64](open-decisions.md#decision-64--column-outcomes-and-configurable-acceptance).
 
 ## Business rules
 
 - **R12-BR-001** — Outcome chart counting. Count each paired comparison unit once and each unmatched record once. For keyless comparison, show occurrence units. Present excluded and preprocessing records separately from ordinary comparison units. Show a retained conversion-error pair as one comparison unit, separate from ordinary mismatches and from excluded records. Each original-side summary still counts its own contributing record.
-- **R12-BR-002** — Column denominators and scope. Use the count of evaluated pairs for the relevant column as denominator. Exact treatment of conversion errors in evaluated-pair counts follows R11 once decided. Excluded ordinary comparison columns contribute no ordinary column statistics. Use one primary cell outcome under R10. Display zero-denominator column rates as `N/A` and distinguish them from defined 0% rates.
+- **R12-BR-002** — Column denominators and scope. Use the count of evaluated pairs for the relevant column as denominator. Include every evaluated conversion-error cell in that denominator and count it separately from value and null mismatches. Unmatched and excluded records do not contribute. Excluded ordinary comparison columns contribute no ordinary column statistics. Use one primary cell outcome under R10. Display zero-denominator column rates as `N/A` and distinguish them from defined 0% rates.
 - **R12-BR-003** — Informational acceptance. Show results without evaluating pass or fail. Use `NOT_EVALUATED`.
 - **R12-BR-004** — Strict acceptance. Produce `PASS` only when the overall match rate is defined and equals 100% and every applicable disqualifying count is zero: ordinary mismatched pairs, source-only records or occurrences, target-only records or occurrences, conversion errors affecting reconciliation, invalid-key exclusions, duplicate exclusions, unresolved reconciliation duplicate groups, and other unresolved data quality issues affecting reconciliation. Otherwise return `FAIL`. Use occurrence outcomes in keyless mode without inventing paired mismatches. Intentional deduplication performed as configured, explicit column exclusions, resolved inferred type differences, and accepted normalization, rounding, tolerance, or null matches do not independently prevent `PASS`. Strict acceptance is independent of execution status and Strict schema, conversion, invalid-key, and duplicate-key handling. An unresolved requested deduplication operation prevents Strict `PASS`, even when all eligible reconciliation records match. Keyless can pass with exact or rule-based occurrences, mathematically 100% overall agreement, no surplus, and all other applicable conditions satisfied. Strict fails when preserved Excel errors affect reconciliation. Errors in explicitly excluded comparison columns do not independently fail Strict unless the error affects another active operation. Dashboard quality evidence distinguishes EXCEL_CELL_ERROR from ordinary conversion failures and nulls while reflecting the same authoritative outcomes and counts.
-- **R12-BR-005** — Threshold acceptance. All configured applicable criteria must be satisfied for `PASS`. Explicitly identify mode-inapplicable criteria. Support Boolean data quality exclusion permission only, without granular or percentage-based exclusion thresholds. Intentional deduplication alone is not a data quality exclusion. Treat undefined metrics explicitly. Never silently treat an undefined metric as meeting a configured threshold.
+- **R12-BR-005** — Threshold acceptance. All configured applicable criteria must be satisfied for `PASS`. Explicitly identify mode-inapplicable criteria. Support Boolean data quality exclusion permission only, without granular or percentage-based exclusion thresholds. Intentional deduplication alone is not a data quality exclusion. Retain all criterion outcomes. Omitted criteria have no numeric default. Configured inapplicable criteria remain dormant and are restored and revalidated in an applicable mode. An applicable configured undefined metric fails with an explicit reason. A violated quality guard, undefined applicable metric, or violated applicable threshold produces FAIL in that precedence order. With a satisfied quality guard and no applicable numeric thresholds return NOT_EVALUATED. Otherwise PASS requires at least one applicable configured numeric criterion and all applicable criteria satisfied.
 - **R12-BR-006** — Acceptance verdict and execution status. Support acceptance verdicts `PASS`, `FAIL`, and `NOT_EVALUATED`. Acceptance evaluation is independent of execution status and validation policies. Successful reconciliation can have a `FAIL` verdict.
 - **R12-BR-007** — Mode applicability. In keyless mode show occurrence outcomes and independent configured deduplication statistics. Treat key metrics, ordinary paired mismatches, and ordinary cell and column mismatch statistics as inapplicable. Row-position mode shows applicable paired and column statistics without requiring key statistics. Clearly distinguish unavailable or inapplicable metrics from numeric zero.
 - **R12-BR-008** — Authoritative metrics. Use the R11 metrics and stored acceptance evaluation. Dashboard filtering and drill-down do not change authoritative metrics. Display undefined reconciliation and coverage rates as `N/A` and distinguish them from numeric zero. When a dashboard presents `N/A`, explain whether the metric is undefined or inapplicable to the mode. A defined numeric zero remains numeric.
@@ -72,7 +72,6 @@ Use the execution’s mode and applicable metric definitions. Clearly surface cr
 
 Historical reconciliation trends, cross-execution comparisons, scheduled reconciliation dashboards, and AI-generated insights.
 
-## Open technical decisions
+## Approved threshold and denominator policy
 
-- Default configurable threshold values, handling of unconfigured and mode-inapplicable criteria, and exact evaluation of thresholds against undefined metrics.
-- Conversion-error treatment in per-column evaluated-pair denominators, coordinated with R11.
+[Decision 64](open-decisions.md#decision-64--column-outcomes-and-configurable-acceptance) resolves M-01.

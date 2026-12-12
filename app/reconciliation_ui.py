@@ -1,12 +1,13 @@
-"""Minimal R11 execution and retained-result presentation."""
+"""Review and run reconciliation, then show the published result."""
 
 import streamlit as st
+from acceptance_ui import show_acceptance_controls
+from results_dashboard import show_dashboard
 
-from diffiq.domain.comparison import CheckStatus, ComparisonMode
+from diffiq.domain.comparison import CheckStatus
 from diffiq.domain.execution import ExecutionFailure, ExecutionStage, Severity
 from diffiq.domain.reconciliation import ReconciliationStatus
 from diffiq.services.comparison_setup import ComparisonSetup
-from diffiq.services.reconciliation_results import RetainedResult
 
 _STAGE_LABELS = {
     ExecutionStage.ADMISSION: "Checking execution admission",
@@ -21,53 +22,18 @@ def workspace_key(key: str) -> str:
     return f"{key}_workspace_{generation}" if generation else key
 
 
-def _show_counts(result: RetainedResult) -> None:
-    counts = result.counts
-    st.subheader("Authoritative result")
-    if not result.current:
-        st.warning("Retained result is stale. It belongs to the input versions and settings below.")
-    st.text(f"Published status: {result.status.value}")
-    st.text(f"Execution ID: {result.execution_id}")
-    st.text(f"Result mode: {result.settings.mode.value.replace('_', ' ').title()}")
-    st.text(f"Source snapshot: {result.source.filename} · {result.source.version}")
-    st.text(f"Target snapshot: {result.target.filename} · {result.target.version}")
-    st.text(f"Exact matches: {counts.exact_matches}")
-    st.text(f"Matches with rules: {counts.rule_matches}")
-    st.text(f"Source only: {counts.source_only} · Target only: {counts.target_only}")
-    if result.settings.mode is ComparisonMode.KEYLESS:
-        st.caption("Keyless results count occurrences and provide no paired-cell evidence.")
-    elif counts.compared_pairs is not None:
-        st.text(
-            f"Compared pairs: {counts.compared_pairs} · Mismatched pairs: {counts.mismatch_pairs}"
-        )
-        st.text(f"Conversion-error pairs: {counts.conversion_error_pairs}")
-    st.table(
-        [
-            {
-                "Population": label,
-                "Original": side.original,
-                "Eligible": side.eligible,
-                "Deduplicated": side.deduplicated,
-                "Quality excluded": side.quality_excluded,
-            }
-            for label, side in (("Source", counts.source), ("Target", counts.target))
-        ]
-    )
-    if result.diagnostics:
-        with st.expander("Published result diagnostics"):
-            for item in result.diagnostics:
-                st.text(f"{item.code} · {item.message}")
-
-
 def show_reconciliation(setup: ComparisonSetup) -> None:
     st.header("Reconciliation")
+    acceptance_pending = show_acceptance_controls(setup, workspace_key("acceptance"))
     assessment = setup.review_execution()
     for check in assessment.checks:
         if check.status is not CheckStatus.PASSED:
             st.text(f"{check.status.value} · {check.message}")
     if st.button(
         "Execute Reconciliation",
-        disabled=setup.execution_active or assessment.status is CheckStatus.BLOCKED,
+        disabled=setup.execution_active
+        or acceptance_pending
+        or assessment.status is CheckStatus.BLOCKED,
         type="primary",
     ):
         progress = st.empty()
@@ -97,7 +63,10 @@ def show_reconciliation(setup: ComparisonSetup) -> None:
         )
     result = setup.retained_result()
     if result is not None:
-        _show_counts(result)
+        show_dashboard(setup, result)
+    else:
+        st.session_state.pop("result_investigation_intent", None)
+        st.session_state.pop("result_investigation_origin", None)
 
 
 def show_clear_session(setup: ComparisonSetup) -> None:

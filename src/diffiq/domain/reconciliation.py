@@ -8,6 +8,8 @@ from uuid import UUID
 
 import polars as pl
 
+from diffiq import __version__
+from diffiq.domain.acceptance import AcceptanceEvaluation, evaluate_acceptance
 from diffiq.domain.comparison import ComparisonMode
 from diffiq.domain.comparison_evaluation import RuleResult
 from diffiq.domain.execution import (
@@ -22,6 +24,18 @@ from diffiq.domain.matching_inputs import RecordOutcome
 from diffiq.domain.normalization_prepare import CellState, PreparedDataset
 from diffiq.domain.paired_matching import PairedEvidence, reconcile_paired
 from diffiq.domain.reconciliation_preparation import PreparationResult
+from diffiq.domain.result_metrics import (
+    ColumnMetrics,
+    RecordMetrics,
+    column_metrics,
+    record_metrics,
+)
+from diffiq.domain.result_quality import (
+    SchemaResolution,
+    SideQuality,
+    schema_resolution,
+    side_quality,
+)
 
 
 class ReconciliationStatus(StrEnum):
@@ -57,6 +71,16 @@ class ReconciliationCounts:
 
 
 @dataclass(frozen=True, slots=True)
+class ResultSummary:
+    records: RecordMetrics
+    columns: tuple[ColumnMetrics, ...] | None
+    source_quality: SideQuality
+    target_quality: SideQuality
+    schema: SchemaResolution
+    acceptance: AcceptanceEvaluation
+
+
+@dataclass(frozen=True, slots=True)
 class ReconciliationResult:
     plan: ExecutionPlan
     preparation: PreparationResult
@@ -67,6 +91,8 @@ class ReconciliationResult:
     counts: ReconciliationCounts
     paired: PairedEvidence | None
     keyless: KeylessEvidence | None
+    summary: ResultSummary
+    application_version: str
     _source_records: pl.DataFrame = field(repr=False)
     _target_records: pl.DataFrame = field(repr=False)
 
@@ -192,10 +218,32 @@ def build_result(
             ),
         )
     counts = _counts(source, target, paired, preparation)
+    mode = plan.assessment.basis.settings.mode
+    source_quality = side_quality(
+        source, preparation.prepared[0], preparation.populations[0], plan.source, mode
+    )
+    target_quality = side_quality(
+        target, preparation.prepared[1], preparation.populations[1], plan.target, mode
+    )
+    metrics = record_metrics(counts)
+    schema = schema_resolution(plan, preparation)
+    if not schema.unresolved_count:
+        diagnostics = tuple(item for item in diagnostics if item.code != "SCHEMA_DIFFERENCES")
     status = (
         ReconciliationStatus.SUCCESS_WITH_WARNINGS
         if any(item.severity is Severity.WARNING for item in diagnostics)
         else ReconciliationStatus.SUCCESS
+    )
+    acceptance = evaluate_acceptance(
+        plan.assessment.basis.settings.acceptance, metrics, source_quality, target_quality, schema
+    )
+    summary = ResultSummary(
+        metrics,
+        None if paired is None else column_metrics(paired, tuple(pair for pair, _ in plan.rules)),
+        source_quality,
+        target_quality,
+        schema,
+        acceptance,
     )
     return ReconciliationResult(
         plan,
@@ -207,6 +255,8 @@ def build_result(
         counts,
         paired,
         keyless,
+        summary,
+        __version__,
         source,
         target,
     )

@@ -53,7 +53,7 @@ Two Low findings were corrected. The audit identified no new Critical, High or M
 | --- | --- | --- |
 | M-02 | **Resolved** | [Decision 26](../requirements/open-decisions.md#m-02-resolution) records product-owner approval. Headless fixtures exercise cache detection, native/display fidelity and delimited locators. Browser and integrated verification remain pending. |
 | M-03 | **Before configuration implementation — satisfied** | Product-owner approval of [Decisions 46–48](../requirements/open-decisions.md#m-03-resolution) resolves all three cases. Define and run acceptance fixtures when R15 implements the approved import behavior. |
-| M-01 | **Before metrics and configurable acceptance implementation** | Obtain owner resolution of column conversion-error denominators and undefined, omitted or inapplicable criteria. Establish independently calculated oracles for the approved combinations. |
+| M-01 | Resolved by [Decision 64](../requirements/open-decisions.md#decision-64--column-outcomes-and-configurable-acceptance). | Verify column denominators and configurable acceptance with independently calculated oracles. |
 | M-04, M-06, L-02 | Approved and incorporated into logical design | Verify latest complete result retention and provenance, both explicit-clear boundaries and active ownership, and format-specific encoding of explicit metric states. |
 | M-05, M-07 | Addressed in design | Verify control discoverability and accessibility. Exercise schema inference without the profiling screen and the authoritative metrics-to-acceptance handoff. |
 
@@ -64,7 +64,7 @@ The [decision log](../requirements/open-decisions.md) also tracks open settings 
 1. After owner review, begin with repository guidance and minimal engineering foundation. Verify locked Python 3.12 dependencies and establish module boundaries, synthetic fixture conventions and planned quality checks as implementation starts.
 2. Implement **R01 Data Source Selection** first. Start with input selection, independent settings, worksheet selection flow and valid transitions. Keep the dataset management and adapter seams explicit. Apply decision 26 in future R02 work. Verify R01 ingestion integration after R02 is available.
 3. Establish versioned dataset lineage and schema/profile evidence before the setup and reconciliation pipeline. Use schema, mapping, key and duplicate prerequisites to sequence mode and preparation work. Build on the approved [M-03 resolution](../requirements/open-decisions.md#m-03-resolution).
-4. Assemble canonical outcomes and result publication, applying M-01 before metrics and configurable acceptance. Make dashboard, investigation and export consume result-scoped data. Integrate secure and resource-aware adapters and the remaining UI surfaces without changing release scope.
+4. Assemble canonical outcomes and result publication, applying Decision 64 to metrics and configurable acceptance. Make dashboard, investigation and export consume result-scoped data. Integrate secure and resource-aware adapters and the remaining UI surfaces without changing release scope.
 5. Accumulate executed requirement and lifecycle evidence as features land. Run the release gates on the actual candidate before claiming hosted or local release readiness.
 
 This order describes dependency edges and a recommended entry point. The approved requirements remain the implementation scope.
@@ -83,7 +83,7 @@ This order describes dependency edges and a recommended entry point. The approve
 
 ## R02 decision and technical follow-through
 
-Decisions 27–41 record the approved R02 policies. R02 is **In Progress** with browser and automated evidence for both formats. Full acceptance remains **Not Tested**. M-02 stays resolved under decision 26. M-01 remains open for its designated stage. Decisions 46–48 resolve M-03.
+Decisions 27–41 record the approved R02 policies. R02 is **In Progress** with browser and automated evidence for both formats. Full acceptance remains **Not Tested**. M-02 stays resolved under decision 26. Decision 64 resolves M-01. The R12 metric, acceptance and dashboard increments have [scoped verification](../requirements/traceability-matrix.md#r12-dashboard-and-acceptance-evidence). Complete R13 drill-down and R14 parity later. Decisions 46–48 resolve M-03.
 
 | Finding | Product disposition | Pending implementation or verification |
 | --- | --- | --- |

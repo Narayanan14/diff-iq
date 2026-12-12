@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from uuid import UUID
 
+from diffiq.domain.acceptance_config import AcceptanceConfig
 from diffiq.domain.comparison_rules import RuleSettings
 from diffiq.domain.duplicates import DuplicateSettings
 from diffiq.domain.keys import KeySettings
@@ -28,6 +29,7 @@ class ComparisonSettings:
     duplicates: DuplicateSettings = DuplicateSettings()
     normalization: NormalizationSettings = NormalizationSettings()
     rules: RuleSettings = RuleSettings()
+    acceptance: AcceptanceConfig = AcceptanceConfig()
 
 
 @dataclass(frozen=True, slots=True)

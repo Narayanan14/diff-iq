@@ -15,7 +15,7 @@ All 18 requirements are approved at the product level and have individual specif
 | R09 | Data Normalization | [R09 specification](R09-data-normalization.md) | Approved | Documented | In Progress | [Typed preparation](../../src/diffiq/domain/normalization_prepare.py) | [Scoped evidence](#r09-normalization-evidence) | Not Tested |
 | R10 | Comparison Rules and Tolerances | [R10 specification](R10-comparison-rules-and-tolerances.md) | Approved | Documented | In Progress | [Comparison evaluation](../../src/diffiq/domain/comparison_evaluation.py) | [Scoped evidence](#r10-comparison-rule-evidence) | Not Tested |
 | R11 | Reconciliation Engine | [R11 specification](R11-reconciliation-engine.md) | Approved | Documented | In Progress | [Admission](../../src/diffiq/services/comparison_setup.py) · [Preparation](../../src/diffiq/domain/reconciliation_preparation.py) · [Execution and publication](../../src/diffiq/services/comparison_setup.py) | [Scoped evidence](#r11-application-and-lifecycle-evidence) | Not Tested |
-| R12 | Results Dashboard | [R12 specification](R12-results-dashboard.md) | Approved | Documented | Not Started | — | — | Not Tested |
+| R12 | Results Dashboard | [R12 specification](R12-results-dashboard.md) | Approved | Documented | In Progress | [Dashboard](../../app/results_dashboard.py) | [Scoped evidence](#r12-dashboard-and-acceptance-evidence) | Not Tested |
 | R13 | Detailed Mismatch Analysis | [R13 specification](R13-detailed-mismatch-analysis.md) | Approved | Documented | Not Started | — | — | Not Tested |
 | R14 | Report Generation and Export | [R14 specification](R14-report-generation-and-export.md) | Approved | Documented | Not Started | — | — | Not Tested |
 | R15 | Configuration Persistence | [R15 specification](R15-configuration-persistence.md) | Approved | Documented | Not Started | — | — | Not Tested |
@@ -661,7 +661,7 @@ R04-AC-007 gains actual rule-mode validation. R06-AC-004 and R07-AC-006 gain sep
 | AC-007 | Exact-first keyless contributors, collision-safe full tuples, post-dedup groups, normalization, rounding, original and induced nulls, surplus and failed signatures. |
 | AC-008 | Eight cell outcomes, pair precedence, exact and normalized null context, unrounded difference, actual Excel error evidence, secondary diagnostics and strict preparation failure. |
 | AC-009 | Exactly one primary disposition per original, complete eligible populations and immutable evidence. Independent property-based ledger checks across three modes and separate diagnostic cell and affected-record counts. |
-| AC-010 | Raw mode-applicable counts, failed matching-input exclusions, retained error pairs and nine header-only mode/direction cases. M-01 still gates metrics. |
+| AC-010 | Raw mode-applicable counts, failed matching-input exclusions, retained error pairs and nine header-only mode/direction cases. Decision 64 resolves the metric policy. |
 | AC-011 | Decision 63 status, conversion and ambiguity warnings, technical failure, stale matching and recovery. Acceptance evaluation remains pending. |
 | AC-012 | Immutable headless result, pinned provenance, structured mode evidence and raw metric inputs. Application publication and prior-result retention are covered in the integrated increment. Actual R12–R14 consumers remain pending. |
 
@@ -680,7 +680,7 @@ R04-AC-007 gains actual rule-mode validation. R06-AC-004 and R07-AC-006 gain sep
 | AC-007 | Partial | Exact-first contributors, full-tuple equality, rounding, valid nulls, mode restrictions and failed signatures are verified. Explicit permuted mixed-format occurrence attribution remains open. |
 | AC-008 | Partial | All eight cell outcomes, pair precedence, rule evidence, original and induced nulls, and Strict preserved Excel errors are verified. Integrated Excel error coverage across every requested role remains open. |
 | AC-009 | Passed | Original disposition conservation, secondary diagnostic counts, excluded and retained errors, duplicate outcomes, and a fully exact execution with separate unresolved deduplication evidence are verified. |
-| AC-010 | Partial | Mode-aware raw counts and zero-input or all-excluded evidence are available. Calculated rates, metric value states and column conversion-error denominator remain gated by M-01. |
+| AC-010 | Partial | Mode-aware raw counts and zero-input or all-excluded evidence are available. Calculated rates, metric value states and column conversion-error denominator follow Decision 64 and require implementation evidence. |
 | AC-011 | Partial | Independent success, warnings, validation failure and technical failure are verified. Acceptance verdict independence still needs actual evaluation. |
 | AC-012 | Partial | Atomic publication, retained-result replacement, capacity eviction, stale lookups, bounded evidence, pinned provenance and isolation are verified. Actual R12–R14 consumers, full format exports and acceptance evaluation remain pending. |
 
@@ -707,16 +707,16 @@ The new application tests extend R01-AC-003/005/006 and R02-AC-010/013/014/016 w
 | R12-BR-006 | Business rule | Acceptance verdict and execution status | — | — | — | Not Tested |
 | R12-BR-007 | Business rule | Mode applicability | — | — | — | Not Tested |
 | R12-BR-008 | Business rule | Authoritative metrics | — | — | — | Not Tested |
-| R12-AC-001 | Acceptance criterion | Six sections and overview | R12-FR-001, R12-FR-002 | — | — | Not Tested |
-| R12-AC-002 | Acceptance criterion | Authoritative summary | R12-FR-003, R12-BR-008, R11-BR-007 | — | — | Not Tested |
-| R12-AC-003 | Acceptance criterion | Outcome chart and accountability | R12-FR-004, R12-BR-001 | — | — | Not Tested |
-| R12-AC-004 | Acceptance criterion | Schema detail | R12-FR-005 | — | — | Not Tested |
-| R12-AC-005 | Acceptance criterion | Column statistics and denominator | R12-FR-006, R12-BR-002 | — | — | Not Tested |
-| R12-AC-006 | Acceptance criterion | Preprocessing totals | R12-FR-007, R12-BR-005 | — | — | Not Tested |
-| R12-AC-007 | Acceptance criterion | Informational and Strict acceptance | R12-FR-008, R12-BR-003, R12-BR-004, R12-BR-006, R11-BR-008 | — | — | Not Tested |
-| R12-AC-008 | Acceptance criterion | Threshold criteria | R12-FR-008, R12-BR-005, R12-BR-006 | — | — | Not Tested |
-| R12-AC-009 | Acceptance criterion | Mode-aware sections and criteria | R12-FR-001, R12-BR-005, R12-BR-007 | — | — | Not Tested |
-| R12-AC-010 | Acceptance criterion | Drill-down and filters | R12-FR-009, R12-BR-008 | — | — | Not Tested |
+| R12-AC-001 | Acceptance criterion | Six sections and overview | R12-FR-001, R12-FR-002 | [Implementation](../../app/results_dashboard.py) | [Scoped tests](../../tests/integration/test_results_dashboard.py) | Not Tested |
+| R12-AC-002 | Acceptance criterion | Authoritative summary | R12-FR-003, R12-BR-008, R11-BR-007 | [Implementation](../../src/diffiq/domain/result_metrics.py) | [Scoped tests](../../tests/integration/test_result_metrics.py) | Not Tested |
+| R12-AC-003 | Acceptance criterion | Outcome chart and accountability | R12-FR-004, R12-BR-001 | [Implementation](../../app/results_dashboard.py) | [Scoped tests](../../tests/integration/test_results_dashboard.py) | Not Tested |
+| R12-AC-004 | Acceptance criterion | Schema detail | R12-FR-005 | [Implementation](../../src/diffiq/domain/result_quality.py) | [Scoped tests](../../tests/integration/test_acceptance_evaluation.py) | Not Tested |
+| R12-AC-005 | Acceptance criterion | Column statistics and denominator | R12-FR-006, R12-BR-002 | [Implementation](../../src/diffiq/domain/result_metrics.py) | [Scoped tests](../../tests/integration/test_result_metrics.py) | Not Tested |
+| R12-AC-006 | Acceptance criterion | Preprocessing totals | R12-FR-007, R12-BR-005 | [Implementation](../../src/diffiq/domain/result_quality.py) | [Scoped tests](../../tests/integration/test_result_metrics.py) | Not Tested |
+| R12-AC-007 | Acceptance criterion | Informational and Strict acceptance | R12-FR-008, R12-BR-003, R12-BR-004, R12-BR-006, R11-BR-008 | [Implementation](../../src/diffiq/domain/acceptance.py) | [Scoped tests](../../tests/integration/test_acceptance_evaluation.py) | Not Tested |
+| R12-AC-008 | Acceptance criterion | Threshold criteria | R12-FR-008, R12-BR-005, R12-BR-006 | [Implementation](../../src/diffiq/domain/acceptance.py) | [Scoped tests](../../tests/integration/test_acceptance_evaluation.py) | Not Tested |
+| R12-AC-009 | Acceptance criterion | Mode-aware sections and criteria | R12-FR-001, R12-BR-005, R12-BR-007 | [Implementation](../../app/results_dashboard.py) | [Scoped tests](../../tests/integration/test_results_dashboard.py) | Not Tested |
+| R12-AC-010 | Acceptance criterion | Drill-down and filters | R12-FR-009, R12-BR-008 | [Implementation](../../src/diffiq/services/reconciliation_results.py) | [Scoped tests](../../tests/integration/test_results_dashboard.py) | Not Tested |
 
 ### R13 — [Detailed Mismatch Analysis](R13-detailed-mismatch-analysis.md)
 
@@ -937,3 +937,26 @@ The new application tests extend R01-AC-003/005/006 and R02-AC-010/013/014/016 w
 | R18-AC-010 | Acceptance criterion | Stale results, reset and reuse | R18-FR-013, R18-BR-003, R11-BR-009, R16-FR-007 | — | — | Not Tested |
 | R18-AC-011 | Acceptance criterion | Layout, accessibility, and framework | R18-NFR-002, R18-NFR-003, R18-NFR-004, R18-NFR-005 | — | — | Not Tested |
 | R18-AC-012 | Acceptance criterion | Privacy, help and failure states | R18-FR-014, R18-FR-015, R18-BR-004 | — | — | Not Tested |
+
+## Decision 64 traceability
+
+[Decision 64](open-decisions.md#decision-64--column-outcomes-and-configurable-acceptance) closes M-01. Its denominator clause applies to R11-BR-007 and R12-BR-002 with verification under R11-AC-010 and R12-AC-005. Threshold clauses apply to R12-BR-005 and R12-AC-008–009. R14-BR-001 and R14-BR-004 preserve the stored verdict and metric states. R15-FR-005 and R15-AC-001 preserve optional and dormant settings.
+
+## R12 dashboard and acceptance evidence
+
+[R11 and R12 arithmetic](../../tests/integration/test_result_metrics.py), [acceptance and publication](../../tests/integration/test_acceptance_evaluation.py), [dashboard AppTest](../../tests/integration/test_results_dashboard.py), and [cross-format session workflows](../../tests/integration/test_reconciliation_application.py) provide scoped evidence. Local Edge rendered and executed the keyed, positional and keyless dashboards using synthetic CSV and XLSX inputs preloaded through the normal application ingestion and setup services. The browser verified outcome chart units, acceptance controls and verdicts, header-only results, stale snapshots, and retention after a failed retry. The requirement remains In Progress. The granular table retains Not Tested where complete acceptance has not been established.
+
+| R12 acceptance | Observed scope and remaining verification |
+| --- | --- |
+| AC-001 | AppTest opens all six sections and shows the stored overview. Cross-format workflows exercise pinned worksheet and version data. Full metadata and configuration access acceptance remains scoped. |
+| AC-002 | Independent worked and all-mode record rates, retained and overlapping errors, eligible and original coverage, and keyless exact-first counts are verified through the core. AppTest verifies the dashboard rate and visible states on representative results. Full worked fixture dashboard parity remains open. |
+| AC-003 | AppTest verifies donut category values and independent bars for a small result. Worked counts and retained errors have independent aggregate tests. The large worked fixture and retained-error fixture still need explicit chart parity assertions. |
+| AC-004 | Schema resolution, inferred conversion and explicit exclusion have integration tests. The full ambiguity, ordering and exclusion dashboard fixture remains open. |
+| AC-005 | Ten-cell mixed distributions, an all-error column, valid cells in error pairs, and zero evaluated pairs are tested. AppTest exercises ranking. Full dashboard rendering of every primary cell outcome in the acceptance fixture remains open. |
+| AC-006 | Primary accounting, staged quality and duplicate evidence, typed Excel roles, and overlapping secondary counts are independently checked. Full worked preprocessing dashboard parity remains open. |
+| AC-007 | Core and publication tests exercise the three modes, independent verdict and status, header-only cases, retained errors, unresolved issues, permitted matches, and inactive Excel errors. Existing R10 tests cover rule precedence. The complete R12 acceptance fixture series remains open. |
+| AC-008 | Tests cover exact threshold comparisons, all numeric bounds, Boolean policy, explicit zero, omissions, undefined evidence, simultaneous failures and the empty-policy verdict. AppTest verifies active edits and stored results. Full criterion-table acceptance across all threshold fixtures remains open. |
+| AC-009 | Mode switches, dormant criterion restoration, keyless applicability, paired and column omissions, and explicit rate states have scoped core and AppTest evidence. |
+| AC-010 | AppTest verifies result-ID scope intents from the summary, outcome chart section and column table without recomputation. Actual R13 navigation and complete-relation filtering remain a downstream dependency. |
+
+R11-AC-001 gains typed acceptance admission, draft/apply and immutable settings evidence. R11-AC-008 gains denominator and dashboard outcome evidence. R11-AC-009 remains a conservation regression. R11-AC-010 gains exact arithmetic, state and quality aggregate evidence. R11-AC-011 gains execution-success and acceptance-failure independence and failed-attempt retention. R11-AC-012 gains the stored verdict and real dashboard consumer. End-to-end R13/R14 parity, filters, paging and detailed exports remain open.

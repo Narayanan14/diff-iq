@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 from datetime import datetime
+from enum import StrEnum
 from typing import Literal
 from uuid import UUID
 
@@ -18,10 +19,12 @@ from diffiq.domain.execution import (
     Severity,
 )
 from diffiq.domain.mapping import ColumnPair
+from diffiq.domain.normalization import EffectiveRule
 from diffiq.domain.reconciliation import (
     ReconciliationCounts,
     ReconciliationResult,
     ReconciliationStatus,
+    ResultSummary,
 )
 from diffiq.domain.schema import SchemaReport
 from diffiq.domain.sources import Side, SourceFormat
@@ -85,6 +88,31 @@ class RetainedResult:
     rules: tuple[tuple[ColumnPair, ComparisonRules], ...]
     counts: ReconciliationCounts
     diagnostics: tuple[ExecutionDiagnostic, ...]
+    summary: ResultSummary
+    application_version: str
+    keys: tuple[ColumnPair, ...]
+    source_normalization: tuple[EffectiveRule, ...]
+    target_normalization: tuple[EffectiveRule, ...]
+
+
+class InvestigationScope(StrEnum):
+    COMPARISON = "comparison"
+    EXACT = "exact"
+    RULES = "rule_matches"
+    MISMATCH = "mismatched_pairs"
+    ERROR_PAIRS = "conversion_error_pairs"
+    SOURCE_ONLY = "source_only"
+    TARGET_ONLY = "target_only"
+    QUALITY = "quality_exclusions"
+    COLUMN = "column_mismatches"
+
+
+@dataclass(frozen=True, slots=True)
+class InvestigationIntent:
+    execution_id: UUID
+    mode: ComparisonMode
+    scope: InvestigationScope
+    column: ColumnPair | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -99,6 +127,10 @@ def checked_result_size(result: ReconciliationResult, plan: ExecutionPlan) -> in
     preparation = result.preparation
     if (
         result.plan is not plan
+        or result.summary.records.counts is not result.counts
+        or result.summary.acceptance.settings != plan.assessment.basis.settings.acceptance
+        or result.summary.schema.original is not plan.schema
+        or result.summary.schema.mapping is not plan.mapping
         or preparation.failure is not None
         or not isinstance(result.status, ReconciliationStatus)
         or any(item.severity is Severity.BLOCKING for item in result.diagnostics)
@@ -108,7 +140,14 @@ def checked_result_size(result: ReconciliationResult, plan: ExecutionPlan) -> in
         or len(preparation.audits) != 2
     ):
         raise ValueError("Result evidence does not belong to this execution.")
-    size = 0
+    # Width-bounded aggregates and criterion evidence are retained with the execution.
+    size = (
+        4096
+        + 8192 * len(result.summary.columns or ())
+        + 512
+        * (len(result.summary.source_quality.errors) + len(result.summary.target_quality.errors))
+        + 512 * len(result.summary.acceptance.criteria)
+    )
     for item, records, prepared, population, audit, counts in zip(
         (plan.source, plan.target),
         (result.source_records, result.target_records),
@@ -152,6 +191,7 @@ def checked_result_size(result: ReconciliationResult, plan: ExecutionPlan) -> in
         if (
             result.keyless is None
             or result.paired is not None
+            or result.summary.columns is not None
             or result.counts.compared_pairs is not None
         ):
             raise ValueError("Keyless results require complete group evidence.")
@@ -176,6 +216,9 @@ def checked_result_size(result: ReconciliationResult, plan: ExecutionPlan) -> in
             pairs.height != result.counts.compared_pairs
             or cells.height != pairs.height
             or cells.width != 1 + len(plan.rules)
+            or result.summary.columns is None
+            or len(result.summary.columns) != len(plan.rules)
+            or any(column.evaluated != pairs.height for column in result.summary.columns)
             or not pairs["pair_id"].equals(cells["pair_id"])
         ):
             raise ValueError("Pair and cell result evidence is incomplete.")

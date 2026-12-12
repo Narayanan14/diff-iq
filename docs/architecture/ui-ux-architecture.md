@@ -38,7 +38,7 @@ A failed new attempt shows its own diagnostics and the available previous result
 
 | Control | Recommended placement and presentation |
 | --- | --- |
-| Acceptance thresholds | Review and Validation shows the acceptance mode and a short criteria summary. Keep Informational as default. When Configurable is selected, reveal applicable thresholds and Boolean exclusion permission alongside validation feedback. Explicitly identify inapplicable criteria and explain undefined evidence according to the still-open M-01 design. |
+| Acceptance thresholds | Review and Validation shows the acceptance mode and a short criteria summary. Keep Informational as default. When Configurable is selected, reveal applicable thresholds and Boolean exclusion permission alongside validation feedback. Explicitly identify inapplicable criteria and explain undefined evidence according to Decision 64. |
 | Numeric tolerances and ANY/ALL | Present absolute and relative tolerances beside the applicable numeric comparison rule in Rules and Preprocessing. When both are enabled for the applicable rule, show the ANY/ALL control next to them. Use approved semantics and defaults. Keyless mode identifies prohibited numeric and temporal tolerances without silently changing settings. |
 | Raw CSV opt-in | Place it within applicable CSV settings, next to the spreadsheet-safe default and a clear warning that opening raw CSV in a spreadsheet can execute formula-like values. Require explicit selection. |
 
