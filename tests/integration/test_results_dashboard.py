@@ -68,6 +68,7 @@ def test_acceptance_controls_validation_and_dashboard_navigation_are_result_scop
     donut, ranking, side_accountability = app.get("plotly_chart")
     donut_series = loads(donut.proto.spec)["data"][0]
     assert donut_series["hole"] > 0
+    assert donut_series["texttemplate"] == ["%{percent}", "", "", "", "%{percent}", ""]
     assert dict(zip(donut_series["labels"], donut_series["values"], strict=True)) == {
         "Exact matches": 1,
         "Matches with rules": 0,

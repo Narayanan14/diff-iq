@@ -280,6 +280,7 @@ def _show_outcomes(setup: ComparisonSetup, result: RetainedResult) -> None:
             sort=False,
             hole=0.56,
             hovertemplate="%{label}: %{value}<extra></extra>",
+            texttemplate=["%{percent}" if count else "" for _, count, _ in outcomes],
         )
     )
     donut.update_layout(height=330, margin={"l": 12, "r": 12, "t": 18, "b": 16})
