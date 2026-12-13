@@ -36,6 +36,7 @@ from diffiq.domain.normalization_prepare import NormalizationLimits
 from diffiq.domain.reconciliation import ReconciliationStatus
 from diffiq.domain.sources import Side, SourceFormat
 from diffiq.services import comparison_setup
+from diffiq.services.investigation_queries import Category, InvestigationQuery, ResultScope
 
 SOURCE = b"code,value\na,RED\nb,blue\nc,green\n"
 
@@ -91,6 +92,8 @@ def test_publication_replaces_only_on_complete_success_and_fences_old_id(monkeyp
 def test_busy_command_guard_and_previous_result_on_technical_failure(monkeypatch):
     setup = configured()
     first = execute(setup)
+    scope = ResultScope(first.attempt_id, InvestigationQuery(Category.ALL))
+    initial = setup.investigate(scope)
     entered, release = Event(), Event()
 
     def fail(*args):
@@ -125,6 +128,7 @@ def test_busy_command_guard_and_previous_result_on_technical_failure(monkeypatch
     assert failure.status is ExecutionFailure.FAILED
     assert "private payload" not in failure.diagnostics[0].message
     assert not setup.execution_active and setup.retained_result().execution_id == first.attempt_id
+    assert setup.investigate(scope) == initial
     assert setup.clear_session(confirmed=True)
     assert setup.retained_result() is None and setup.execution_state is None
     assert setup._selection._resources.size_bytes == 0
@@ -200,6 +204,8 @@ def test_retention_pressure_emits_eviction_and_execution_can_continue():
     assert setup.retained_result().execution_id == second.attempt_id
     with pytest.raises(ValueError, match="unavailable"):
         setup.result_evidence(first.attempt_id, "source_records")
+    with pytest.raises(ValueError, match="unavailable"):
+        setup.investigate(ResultScope(first.attempt_id, InvestigationQuery(Category.ALL)))
 
 
 @pytest.mark.parametrize("mode", list(ComparisonMode))

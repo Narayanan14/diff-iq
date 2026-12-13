@@ -12,6 +12,7 @@ from diffiq.domain.acceptance_config import AcceptanceMode
 from diffiq.domain.comparison import ComparisonMode
 from diffiq.domain.sources import Side, SourceFormat
 from diffiq.services import comparison_setup
+from diffiq.services.investigation_queries import Category
 from diffiq.services.reconciliation_results import InvestigationScope
 
 
@@ -57,6 +58,15 @@ def test_acceptance_controls_validation_and_dashboard_navigation_are_result_scop
     assert before.summary.acceptance.verdict is Verdict.PASS
     assert before.settings.acceptance.minimum_overall == Decimal(50)
     assert widget(app.metric, "Overall match rate").value == "50.00%"
+    assert widget(app.selectbox, "Investigation category").value is Category.MISMATCH
+    assert widget(app.radio, "Values").value == "Original"
+    widget(app.selectbox, "Inspect entry").select(0).run()
+    assert not app.exception
+    assert any("1 mismatched columns" in text.value for text in app.text)
+    assert widget(app.selectbox, "Cells per page").value == 10
+    widget(app.checkbox, "Mismatched columns only").check().run()
+    widget(app.radio, "Values").set_value("Both").run()
+    assert not app.exception
     assert {name.value for name in app.subheader} >= {
         "Execution overview",
         "Reconciliation summary",
@@ -91,8 +101,11 @@ def test_acceptance_controls_validation_and_dashboard_navigation_are_result_scop
     column_intent = app.session_state["result_investigation_intent"]
     assert column_intent.scope is InvestigationScope.COLUMN
     assert column_intent.execution_id == before.execution_id
+    assert widget(app.selectbox, "Investigation category").value is Category.COLUMN
+    assert widget(app.checkbox, "Require a mismatch on this column").value
     widget(app.selectbox, "Summary investigation scope").select(0).run()
     assert app.session_state["result_investigation_intent"].scope is InvestigationScope.COMPARISON
+    assert widget(app.selectbox, "Investigation category").value is Category.ALL
     widget(app.selectbox, "Outcome chart investigation scope").select(4).run()
     assert app.session_state["result_investigation_intent"].scope is InvestigationScope.MISMATCH
     assert setup.retained_result() == before
@@ -102,6 +115,7 @@ def test_acceptance_controls_validation_and_dashboard_navigation_are_result_scop
     assert not setup.retained_result().current
     assert setup.retained_result().summary.acceptance.verdict is Verdict.PASS
     assert any("Retained result is stale" in item.value for item in app.warning)
+    assert any("Investigation uses the pinned execution" in item.value for item in app.warning)
 
 
 def test_dashboard_presents_empty_eligible_and_keyless_without_fabricated_pair_metrics():
@@ -120,3 +134,17 @@ def test_dashboard_presents_empty_eligible_and_keyless_without_fabricated_pair_m
     assert not any(item.label == "Column table investigation scope" for item in app.selectbox)
     with pytest.raises(ValueError, match="inapplicable"):
         setup.investigation_intent(result.execution_id, InvestigationScope.MISMATCH)
+
+
+def test_investigation_page_resets_when_original_search_changes():
+    rows = b"v,x\n" + b"same,source\n" * 28
+    target = b"v,x\n" + b"same,target\n" * 28
+    app, setup = app_with_rows(rows, target)
+    run(app)
+    before = setup.retained_result()
+    widget(app.number_input, "Page").set_value(2).run()
+    assert widget(app.number_input, "Page").value == 2
+    widget(app.text_input, "Search by original row or record reference").set_value("29").run()
+    assert widget(app.number_input, "Page").value == 1
+    assert any("1 entries in this view" in item.value for item in app.caption)
+    assert setup.retained_result() == before and not app.exception

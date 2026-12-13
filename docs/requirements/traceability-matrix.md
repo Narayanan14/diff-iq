@@ -16,7 +16,7 @@ All 18 requirements are approved at the product level and have individual specif
 | R10 | Comparison Rules and Tolerances | [R10 specification](R10-comparison-rules-and-tolerances.md) | Approved | Documented | In Progress | [Comparison evaluation](../../src/diffiq/domain/comparison_evaluation.py) | [Scoped evidence](#r10-comparison-rule-evidence) | Not Tested |
 | R11 | Reconciliation Engine | [R11 specification](R11-reconciliation-engine.md) | Approved | Documented | In Progress | [Admission](../../src/diffiq/services/comparison_setup.py) · [Preparation](../../src/diffiq/domain/reconciliation_preparation.py) · [Execution and publication](../../src/diffiq/services/comparison_setup.py) | [Scoped evidence](#r11-application-and-lifecycle-evidence) | Not Tested |
 | R12 | Results Dashboard | [R12 specification](R12-results-dashboard.md) | Approved | Documented | In Progress | [Dashboard](../../app/results_dashboard.py) | [Scoped evidence](#r12-dashboard-and-acceptance-evidence) | Not Tested |
-| R13 | Detailed Mismatch Analysis | [R13 specification](R13-detailed-mismatch-analysis.md) | Approved | Documented | Not Started | — | — | Not Tested |
+| R13 | Detailed Mismatch Analysis | [R13 specification](R13-detailed-mismatch-analysis.md) | Approved | Documented | Implemented | [Investigation](../../app/investigation_ui.py) · [Queries](../../src/diffiq/services/investigation_queries.py) | [Scoped evidence](#r13-mismatch-analysis-evidence) | Not Tested |
 | R14 | Report Generation and Export | [R14 specification](R14-report-generation-and-export.md) | Approved | Documented | Not Started | — | — | Not Tested |
 | R15 | Configuration Persistence | [R15 specification](R15-configuration-persistence.md) | Approved | Documented | Not Started | — | — | Not Tested |
 | R16 | Performance and Scalability | [R16 specification](R16-performance-and-scalability.md) | Approved | Documented | Not Started | — | — | Not Tested |
@@ -716,7 +716,7 @@ The new application tests extend R01-AC-003/005/006 and R02-AC-010/013/014/016 w
 | R12-AC-007 | Acceptance criterion | Informational and Strict acceptance | R12-FR-008, R12-BR-003, R12-BR-004, R12-BR-006, R11-BR-008 | [Implementation](../../src/diffiq/domain/acceptance.py) | [Scoped tests](../../tests/integration/test_acceptance_evaluation.py) | Not Tested |
 | R12-AC-008 | Acceptance criterion | Threshold criteria | R12-FR-008, R12-BR-005, R12-BR-006 | [Implementation](../../src/diffiq/domain/acceptance.py) | [Scoped tests](../../tests/integration/test_acceptance_evaluation.py) | Not Tested |
 | R12-AC-009 | Acceptance criterion | Mode-aware sections and criteria | R12-FR-001, R12-BR-005, R12-BR-007 | [Implementation](../../app/results_dashboard.py) | [Scoped tests](../../tests/integration/test_results_dashboard.py) | Not Tested |
-| R12-AC-010 | Acceptance criterion | Drill-down and filters | R12-FR-009, R12-BR-008 | [Implementation](../../src/diffiq/services/reconciliation_results.py) | [Scoped tests](../../tests/integration/test_results_dashboard.py) | Not Tested |
+| R12-AC-010 | Acceptance criterion | Drill-down and filters | R12-FR-009, R12-BR-008 | [Implementation](../../src/diffiq/services/reconciliation_results.py) | [Scoped tests](../../tests/integration/test_results_dashboard.py) | Passed |
 
 ### R13 — [Detailed Mismatch Analysis](R13-detailed-mismatch-analysis.md)
 
@@ -740,16 +740,16 @@ The new application tests extend R01-AC-003/005/006 and R02-AC-010/013/014/016 w
 | R13-BR-004 | Business rule | Complete-result navigation | — | — | — | Not Tested |
 | R13-BR-005 | Business rule | Mode restrictions | — | — | — | Not Tested |
 | R13-BR-006 | Business rule | Read-only deterministic explanations | — | — | — | Not Tested |
-| R13-AC-001 | Acceptance criterion | Categories and defaults | R13-FR-001, R13-BR-005 | — | — | Not Tested |
-| R13-AC-002 | Acceptance criterion | Paired record inspection | R13-FR-002, R13-BR-006 | — | — | Not Tested |
-| R13-AC-003 | Acceptance criterion | Column view and calculations | R13-FR-003, R13-BR-001, R13-BR-002 | — | — | Not Tested |
-| R13-AC-004 | Acceptance criterion | Side-only records | R13-FR-004 | — | — | Not Tested |
-| R13-AC-005 | Acceptance criterion | Invalid key and duplicate details | R13-FR-005, R13-FR-006 | — | — | Not Tested |
-| R13-AC-006 | Acceptance criterion | Conversion and deduplication audits | R13-FR-007, R13-FR-008 | — | — | Not Tested |
-| R13-AC-007 | Acceptance criterion | Original traceability | R13-FR-009, R13-BR-003, R14-BR-003 | — | — | Not Tested |
-| R13-AC-008 | Acceptance criterion | Navigation over full result | R13-FR-010, R13-FR-011, R13-BR-004, R13-BR-005 | — | — | Not Tested |
-| R13-AC-009 | Acceptance criterion | Mode-specific inspection | R13-FR-012, R13-BR-005 | — | — | Not Tested |
-| R13-AC-010 | Acceptance criterion | Pagination limits and immutability | R13-FR-011, R13-BR-004, R13-BR-006 | — | — | Not Tested |
+| R13-AC-001 | Acceptance criterion | Categories and defaults | R13-FR-001, R13-BR-005 | [Investigation](../../app/investigation_ui.py) | [Scoped evidence](#r13-mismatch-analysis-evidence) | Not Tested |
+| R13-AC-002 | Acceptance criterion | Paired record inspection | R13-FR-002, R13-BR-006 | [Investigation](../../app/investigation_ui.py) | [Scoped evidence](#r13-mismatch-analysis-evidence) | Not Tested |
+| R13-AC-003 | Acceptance criterion | Column view and calculations | R13-FR-003, R13-BR-001, R13-BR-002 | [Investigation](../../app/investigation_ui.py) | [Scoped evidence](#r13-mismatch-analysis-evidence) | Not Tested |
+| R13-AC-004 | Acceptance criterion | Side-only records | R13-FR-004 | [Investigation](../../app/investigation_ui.py) | [Scoped evidence](#r13-mismatch-analysis-evidence) | Not Tested |
+| R13-AC-005 | Acceptance criterion | Invalid key and duplicate details | R13-FR-005, R13-FR-006 | [Investigation](../../app/investigation_ui.py) | [Scoped evidence](#r13-mismatch-analysis-evidence) | Not Tested |
+| R13-AC-006 | Acceptance criterion | Conversion and deduplication audits | R13-FR-007, R13-FR-008 | [Investigation](../../app/investigation_ui.py) | [Scoped evidence](#r13-mismatch-analysis-evidence) | Not Tested |
+| R13-AC-007 | Acceptance criterion | Original traceability | R13-FR-009, R13-BR-003, R14-BR-003 | [Investigation](../../app/investigation_ui.py) | [Scoped evidence](#r13-mismatch-analysis-evidence) | Not Tested |
+| R13-AC-008 | Acceptance criterion | Navigation over full result | R13-FR-010, R13-FR-011, R13-BR-004, R13-BR-005 | [Investigation](../../app/investigation_ui.py) | [Scoped evidence](#r13-mismatch-analysis-evidence) | Not Tested |
+| R13-AC-009 | Acceptance criterion | Mode-specific inspection | R13-FR-012, R13-BR-005 | [Investigation](../../app/investigation_ui.py) | [Scoped evidence](#r13-mismatch-analysis-evidence) | Not Tested |
+| R13-AC-010 | Acceptance criterion | Pagination limits and immutability | R13-FR-011, R13-BR-004, R13-BR-006 | [Investigation](../../app/investigation_ui.py) | [Scoped evidence](#r13-mismatch-analysis-evidence) | Not Tested |
 
 ### R14 — [Report Generation and Export](R14-report-generation-and-export.md)
 
@@ -957,7 +957,7 @@ The new application tests extend R01-AC-003/005/006 and R02-AC-010/013/014/016 w
 | AC-007 | Core and publication tests exercise the three modes, independent verdict and status, header-only cases, retained errors, unresolved issues, permitted matches, and inactive Excel errors. Existing R10 tests cover rule precedence. The complete R12 acceptance fixture series remains open. |
 | AC-008 | Tests cover exact threshold comparisons, all numeric bounds, Boolean policy, explicit zero, omissions, undefined evidence, simultaneous failures and the empty-policy verdict. AppTest verifies active edits and stored results. Full criterion-table acceptance across all threshold fixtures remains open. |
 | AC-009 | Mode switches, dormant criterion restoration, keyless applicability, paired and column omissions, and explicit rate states have scoped core and AppTest evidence. |
-| AC-010 | AppTest verifies result-ID scope intents from the summary, outcome chart section and column table without recomputation. Actual R13 navigation and complete-relation filtering remain a downstream dependency. |
+| AC-010 | AppTest verifies navigation from the summary, outcome chart section and column table into the corresponding R13 view. R13 query checks verify full-relation filtering and stored metrics and verdict parity. |
 
 R11-AC-001 gains typed acceptance admission, draft/apply and immutable settings evidence. R11-AC-008 gains denominator and dashboard outcome evidence. R11-AC-009 remains a conservation regression. R11-AC-010 gains exact arithmetic, state and quality aggregate evidence. R11-AC-011 gains execution-success and acceptance-failure independence and failed-attempt retention. R11-AC-012 gains the stored verdict and real dashboard consumer. End-to-end R13/R14 parity, filters, paging and detailed exports remain open.
 
@@ -973,3 +973,16 @@ R11-AC-001 gains typed acceptance admission, draft/apply and immutable settings 
 | R16-AC-010 | Local synthetic comparisons cover one default keyed Excel workload family. Hosted and concurrent capacity, the broader benchmark matrix, and paired cell-classification optimization remain open. |
 
 See the [resource model](../architecture/performance-and-scalability-design.md#reconciliation-work-estimates) for the two guard scopes. R11, R12 and R16 retain their existing overall verification status.
+
+## R13 mismatch analysis evidence
+
+The [investigation queries](../../src/diffiq/services/investigation_queries.py) and [detail projections](../../src/diffiq/services/investigation_evidence.py) use the latest retained result in its owning session. Read-only investigation is implemented. End-to-end acceptance retains the scoped status while downstream report checks remain outstanding.
+
+| Acceptance | Observed scope and remaining checks |
+| --- | --- |
+| R13-AC-001–003 | [Dashboard AppTest](../../tests/integration/test_results_dashboard.py) opens the default paired view, selects details and changes the value view, then navigates from the dashboard to the column scope. [Detail oracles](../../tests/integration/test_investigation_evidence.py) and [paired engine tests](../../tests/integration/test_paired_matching.py) exercise stored cell outcomes, null and error precedence, exact unrounded differences, rounding and signed percentages. |
+| R13-AC-004–006 | [Detail tests](../../tests/integration/test_investigation_evidence.py) exercise original references and bounded access to a wide side-only value, preserved Excel error code and cell address, and multiline logical and physical lineage. [Query tests](../../tests/integration/test_investigation_queries.py) verify excluded duplicate contributors, deduplication survivors and invalid-key scope. Staged engine fixtures supplement the consumer checks. |
+| R13-AC-007 | Result scopes carry execution, mapping and original IDs independently of the display page. Pair, original and group contributor references come from the pinned result. Full detailed and filtered export verification remains under R14. |
+| R13-AC-008–010 | [Query tests](../../tests/integration/test_investigation_queries.py) verify combined full-result filters and exact sorting, later pages, empty results, keyless attribution and original-reference search. [Resource regressions](../../tests/integration/test_preparation_resources.py) cover sparse and dense 25,000 × 11 results and a group with 50,000 originals. [Session tests](../../tests/integration/test_reconciliation_application.py) exercise failed retry, eviction and read authorization. |
+
+The R13 consumer extends R11-AC-007–012 evidence for mode applicability, retained outcome and lineage projections, stored metric parity and lifecycle. R12-AC-010 gains actual navigation and filter evidence. Report parity and any unexercised fixture permutations retain their outstanding verification.

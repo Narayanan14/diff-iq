@@ -133,7 +133,7 @@ def _deduplication_counts(audit: DeduplicationAudit[object]) -> tuple[DuplicateC
     return duplicate_counts(audit.group_sizes()), audit.input_issue_count()
 
 
-def _primary(role: Role, kind: CellState, mode: ComparisonMode, disposition: str) -> bool:
+def is_primary_error(role: Role, kind: CellState, mode: ComparisonMode, disposition: str) -> bool:
     if role is Role.KEY:
         return disposition == (
             PreparationDisposition.INVALID_KEY
@@ -201,7 +201,9 @@ def side_quality(
             for disposition in dispositions.filter(failed).unique().sort():
                 affected = failed & dispositions.eq(disposition)
                 for role in sorted(roles) if roles else (None,):
-                    determined = role is not None and _primary(role, kind, mode, disposition)
+                    determined = role is not None and is_primary_error(
+                        role, kind, mode, disposition
+                    )
                     key = role, kind, disposition, determined
                     masks[key] = masks.get(key, empty) | affected
                     occurrences[key] += int(affected.sum())

@@ -78,6 +78,9 @@ class DeduplicationAudit[Options]:
     def preparation_membership(self) -> pl.DataFrame:
         return self._rows.select(pl.col("_row").alias("original_position"), "record_id", "removed")
 
+    def investigation_rows(self) -> pl.DataFrame:
+        return self._rows.select("record_id", "group", "reason")
+
     def has_input_issues(self) -> bool:
         return bool(
             self._rows.select(

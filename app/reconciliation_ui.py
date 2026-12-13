@@ -2,6 +2,7 @@
 
 import streamlit as st
 from acceptance_ui import show_acceptance_controls
+from investigation_ui import show_investigation
 from results_dashboard import show_dashboard
 
 from diffiq.domain.comparison import CheckStatus
@@ -64,9 +65,12 @@ def show_reconciliation(setup: ComparisonSetup) -> None:
     result = setup.retained_result()
     if result is not None:
         show_dashboard(setup, result)
+        show_investigation(setup, result)
     else:
         st.session_state.pop("result_investigation_intent", None)
         st.session_state.pop("result_investigation_origin", None)
+        for key in ("investigation_active_id", "investigation_navigation", "investigation_query"):
+            st.session_state.pop(key, None)
 
 
 def show_clear_session(setup: ComparisonSetup) -> None:

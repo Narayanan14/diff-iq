@@ -182,7 +182,7 @@ def _select_scope(
         on_change=select,
     )
     if index is not None and st.session_state.get("result_investigation_origin") == widget:
-        st.text(f"Selected scope: {scopes[index][0]}. Detailed investigation is not yet available.")
+        st.markdown("[Open mismatch analysis](#mismatch-analysis)")
 
 
 def _show_summary(setup: ComparisonSetup, result: RetainedResult) -> None:

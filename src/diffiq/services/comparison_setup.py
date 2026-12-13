@@ -19,6 +19,7 @@ from diffiq.domain.comparison import (
     ValidationBasis,
     assess_comparison,
 )
+from diffiq.domain.comparison_evaluation import RuleResult
 from diffiq.domain.comparison_rules import (
     ComparisonRules,
     PairOverrides,
@@ -72,6 +73,27 @@ from diffiq.services.comparison_probe import ComparisonProbe, ProbePlan, evaluat
 from diffiq.services.dataset_ingestion import DatasetIngestion
 from diffiq.services.dataset_selection import DatasetSelection
 from diffiq.services.duplicate_analysis import DuplicateAnalysis, DuplicateLimits
+from diffiq.services.investigation_evidence import (
+    DetailPage,
+    FieldDetail,
+    PairDetail,
+    RecordDetail,
+    RecordFields,
+    ValueWindow,
+    original_value_window,
+    pair_cells,
+    pair_detail,
+    record_detail,
+    record_fields,
+)
+from diffiq.services.investigation_queries import (
+    InvestigationPage,
+    ResultScope,
+    column_cells,
+    investigation_page,
+    signature_fields,
+    signature_window,
+)
 from diffiq.services.key_analysis import KeyAnalysis, KeyLimits
 from diffiq.services.normalization_analysis import (
     PreparationPlan,
@@ -898,6 +920,93 @@ class ComparisonSetup:
             if result is None or result.plan.attempt_id != execution_id:
                 raise ValueError("The requested result is unavailable in this session.")
             return evidence_page(result, kind, offset, limit)
+
+    def _investigation_snapshot(self, execution_id: UUID) -> ReconciliationResult:
+        with self._selection.locked():
+            result = self._result
+            if result is None or result.plan.attempt_id != execution_id:
+                raise ValueError("The requested result is unavailable in this session.")
+            return result
+
+    def investigate(
+        self, scope: ResultScope, *, offset: int = 0, limit: int = 25
+    ) -> InvestigationPage:
+        return investigation_page(
+            self._investigation_snapshot(scope.execution_id), scope, offset, limit
+        )
+
+    def inspect_original(self, execution_id: UUID, side: Side, record_id: int) -> RecordDetail:
+        return record_detail(self._investigation_snapshot(execution_id), side, record_id)
+
+    def inspect_value_window(
+        self,
+        execution_id: UUID,
+        side: Side,
+        record_id: int,
+        column_id: str,
+        *,
+        prepared_value: bool,
+        offset: int,
+    ) -> ValueWindow:
+        return original_value_window(
+            self._investigation_snapshot(execution_id),
+            side,
+            record_id,
+            column_id,
+            prepared_value=prepared_value,
+            offset=offset,
+        )
+
+    def inspect_original_fields(
+        self,
+        execution_id: UUID,
+        side: Side,
+        record_id: int,
+        fields: RecordFields,
+        *,
+        offset: int = 0,
+        limit: int = 10,
+    ) -> DetailPage[FieldDetail]:
+        return record_fields(
+            self._investigation_snapshot(execution_id), side, record_id, fields, offset, limit
+        )
+
+    def inspect_pair(self, execution_id: UUID, pair_id: int) -> PairDetail:
+        return pair_detail(self._investigation_snapshot(execution_id), pair_id)
+
+    def inspect_pair_cells(
+        self,
+        execution_id: UUID,
+        pair_id: int,
+        *,
+        offset: int = 0,
+        limit: int = 10,
+        mismatched_only: bool = False,
+    ) -> DetailPage[RuleResult]:
+        return pair_cells(
+            self._investigation_snapshot(execution_id),
+            pair_id,
+            offset,
+            limit,
+            mismatched_only=mismatched_only,
+        )
+
+    def inspect_column(
+        self, execution_id: UUID, column: ColumnPair, pair_ids: tuple[int, ...]
+    ) -> DetailPage[RuleResult]:
+        return column_cells(self._investigation_snapshot(execution_id), column, pair_ids)
+
+    def inspect_signature(
+        self, execution_id: UUID, group_id: int, *, offset: int = 0, limit: int = 10
+    ) -> DetailPage[tuple[ColumnPair, str]]:
+        return signature_fields(self._investigation_snapshot(execution_id), group_id, offset, limit)
+
+    def inspect_signature_window(
+        self, execution_id: UUID, group_id: int, column: int, *, offset: int = 0
+    ) -> tuple[str, int]:
+        return signature_window(
+            self._investigation_snapshot(execution_id), group_id, column, offset
+        )
 
     def execute_reconciliation(
         self,

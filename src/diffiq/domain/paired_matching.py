@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 import polars as pl
 
 from diffiq.domain.comparison import ComparisonMode
-from diffiq.domain.comparison_evaluation import Outcome, RuleResult, evaluate
+from diffiq.domain.comparison_evaluation import Outcome, RuleResult, evaluate, explain
 from diffiq.domain.comparison_operands import (
     Domain,
     operand_at,
@@ -66,14 +66,12 @@ class PairedEvidence:
             raise ValueError("Select a pair and ordinary mapped column from this result.")
         source, target = self._pairs.select(SOURCE, TARGET).row(pair_id)
         pair, rules = plan.rules[column_index]
-        detail = evaluate(
+        return explain(
             operand_at(preparation.prepared[0], pair.source, source, epoch=plan.source.epoch),
             operand_at(preparation.prepared[1], pair.target, target, epoch=plan.target.epoch),
             rules,
+            CELL_OUTCOMES[self._cells[f"column_{column_index}"][pair_id]],
         )
-        if detail.outcome is not CELL_OUTCOMES[self._cells[f"column_{column_index}"][pair_id]]:
-            raise ValueError("Pinned cell evidence conflicts with its stored outcome.")
-        return detail
 
 
 def _identical_inputs(

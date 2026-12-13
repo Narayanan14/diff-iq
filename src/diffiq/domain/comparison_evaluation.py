@@ -7,6 +7,7 @@ from fractions import Fraction
 
 from diffiq.domain.comparison_operands import TEMPORAL, ComparisonOperand, Domain, SemanticValue
 from diffiq.domain.comparison_rules import (
+    MICROS_PER_DAY,
     Combination,
     ComparisonRules,
     Rounding,
@@ -40,6 +41,31 @@ class RuleResult:
     difference_unit: str | None = None
     normalized_null: bool = False
     checks: tuple[tuple[str, bool], ...] = ()
+
+    @property
+    def signed_difference(self) -> Fraction | None:
+        left, right = self.source.normalized, self.target.normalized
+        if (
+            self.outcome is Outcome.ERROR
+            or left is None
+            or right is None
+            or left.domain is not right.domain
+            or not isinstance(left.value, Fraction)
+            or not isinstance(right.value, Fraction)
+        ):
+            return None
+        delta = right.value - left.value
+        if left.domain in (Domain.TIME, Domain.DURATION, Domain.EXCEL_LEAP_DAY):
+            return delta * MICROS_PER_DAY
+        return delta
+
+    @property
+    def signed_percent(self) -> Fraction | None:
+        left, delta = self.source.normalized, self.signed_difference
+        if left is None or left.domain is not Domain.NUMBER or delta is None:
+            return None
+        assert isinstance(left.value, Fraction)
+        return 100 * delta / abs(left.value) if left.value else (None if delta else Fraction())
 
 
 def rounded_number(value: Fraction, rounding: Rounding) -> Decimal:
@@ -85,13 +111,36 @@ def evaluate(
     source: ComparisonOperand, target: ComparisonOperand, rules: ComparisonRules
 ) -> RuleResult:
     """Evaluate one already established pair of ordinary values."""
+    return _rule_result(source, target, rules)
+
+
+def explain(
+    source: ComparisonOperand, target: ComparisonOperand, rules: ComparisonRules, outcome: Outcome
+) -> RuleResult:
+    """Derive display facts for the already stored primary cell outcome."""
+    return _rule_result(source, target, rules, stored=outcome)
+
+
+def _rule_result(
+    source: ComparisonOperand,
+    target: ComparisonOperand,
+    rules: ComparisonRules,
+    *,
+    stored: Outcome | None = None,
+) -> RuleResult:
     if source.failed or target.failed:
         return RuleResult(
-            source, target, rules, Outcome.ERROR, "An applicable operand failed preparation."
+            source,
+            target,
+            rules,
+            stored or Outcome.ERROR,
+            "An applicable operand failed preparation.",
         )
     left, right = source.normalized, target.normalized
     if left is None or right is None:
-        if left is None and right is None and rules.nulls_equal:
+        if stored is Outcome.NULL or (
+            stored is None and left is None and right is None and rules.nulls_equal
+        ):
             normalized = CellState.NORMALIZED_NULL in (source.state, target.state)
             reason = (
                 "At least one null came from normalization."
@@ -105,7 +154,7 @@ def evaluate(
             source,
             target,
             rules,
-            Outcome.NULL_MISMATCH,
+            stored or Outcome.NULL_MISMATCH,
             "The applicable null equality condition failed.",
         )
     shared_domain = left.domain if left.domain is right.domain else None
@@ -166,25 +215,22 @@ def evaluate(
         else:
             difference = None
 
-    if (
+    if stored is not None:
+        outcome = stored
+    elif (
         source.original_semantics is not None
         and source.original_semantics == target.original_semantics
     ):
-        outcome, explanation = Outcome.EXACT, "Original values are semantically equal."
+        outcome = Outcome.EXACT
     elif left == right:
-        outcome, explanation = Outcome.NORMALIZED, "Normalized values are semantically equal."
+        outcome = Outcome.NORMALIZED
     elif rounded is not None and rounded[0] == rounded[1]:
-        outcome, explanation = Outcome.ROUNDED, "Rounded normalized values are equal."
+        outcome = Outcome.ROUNDED
     elif tolerance:
-        outcome, explanation = (
-            Outcome.TOLERANCE,
-            "The unrounded difference satisfies the configured tolerance.",
-        )
+        outcome = Outcome.TOLERANCE
     else:
-        outcome, explanation = (
-            Outcome.VALUE_MISMATCH,
-            "No applicable equality rule accepted the values.",
-        )
+        outcome = Outcome.VALUE_MISMATCH
+    explanation = _VALUE_EXPLANATIONS[outcome]
     return RuleResult(
         source,
         target,
@@ -197,3 +243,12 @@ def evaluate(
         unit,
         checks=tuple(checks),
     )
+
+
+_VALUE_EXPLANATIONS = {
+    Outcome.EXACT: "Original values are semantically equal.",
+    Outcome.NORMALIZED: "Normalized values are semantically equal.",
+    Outcome.ROUNDED: "Rounded normalized values are equal.",
+    Outcome.TOLERANCE: "The unrounded difference satisfies the configured tolerance.",
+    Outcome.VALUE_MISMATCH: "No applicable equality rule accepted the values.",
+}

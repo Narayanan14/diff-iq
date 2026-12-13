@@ -4,12 +4,14 @@ from dataclasses import replace
 from datetime import date, timedelta
 from io import BytesIO
 from random import Random
+from time import perf_counter
 
 import pytest
 from openpyxl import Workbook
 from streamlit.testing.v1 import AppTest
 from test_app import APP_PATH, action, widget
 from test_excel_ingestion import parse
+from test_paired_matching import decimal_columns
 from test_reconciliation_preparation import csv_pair
 
 from diffiq.domain import normalization_prepare
@@ -34,6 +36,14 @@ from diffiq.domain.normalization_prepare import (
 from diffiq.domain.reconciliation import ReconciliationStatus
 from diffiq.domain.sources import Side
 from diffiq.services.ingestion_contracts import ExcelErrorPolicy, ExcelSettings
+from diffiq.services.investigation_queries import (
+    Category,
+    GroupKind,
+    GroupSelection,
+    InvestigationQuery,
+    ResultScope,
+    SortBy,
+)
 
 
 def write_transactions(path, *, target):
@@ -126,6 +136,96 @@ def test_default_excel_workload_publishes_complete_result_and_dashboard(tmp_path
         "Paired match rate": "99.00%",
         "Total matches": "24,750",
     }
+    execution = published.execution_id
+    scope = ResultScope(execution, InvestigationQuery(Category.MISMATCH))
+    start = perf_counter()
+    page = setup.investigate(scope)
+    initial = perf_counter() - start
+    start = perf_counter()
+    last = setup.investigate(scope, offset=225)
+    later = perf_counter() - start
+    assert page.total == last.total == 250 and last.entries[-1].source_id == 25_001
+    scope = ResultScope(
+        execution,
+        InvestigationQuery(
+            Category.COLUMN, column=comparisons[-1], sort=SortBy.MAGNITUDE, descending=True
+        ),
+    )
+    start = perf_counter()
+    sorted_page = setup.investigate(scope)
+    sorting = perf_counter() - start
+    assert sorted_page.total == 25_000 and sorted_page.entries[0].signed_difference == -1
+    start = perf_counter()
+    cells = setup.inspect_pair_cells(execution, last.entries[-1].reference)
+    detail = perf_counter() - start
+    assert cells.total == 10 and cells.items[-1].signed_difference == -1
+    assert setup.retained_result() == published
+    print(
+        f"R13 sparse Excel 25,000 x 11 query seconds: initial={initial:.4f} "
+        f"exact_sort={sorting:.4f} later={later:.4f} detail={detail:.4f}"
+    )
+
+
+def test_investigation_adverse_discrepancy_and_occurrence_populations():
+    header = "amount,group," + ",".join(f"extra{i}" for i in range(9)) + "\n"
+    suffix = ",group," + ",".join("tiny" for _ in range(9)) + "\n"
+    source = (header + "".join(str(index) + suffix for index in range(25_000))).encode()
+    target = (header + "".join(str(index * 2 + 1) + suffix for index in range(25_000))).encode()
+    setup = csv_pair(source, target)
+    setup.set_mode(ComparisonMode.ROW_POSITION)
+    amount, group, *extra = setup.mapping().suggestions
+    for pair in [group, *extra]:
+        setup.save_mapping(pair, replacing=pair, compare=False)
+    decimal_columns(setup, (amount,))
+    setup.execute_reconciliation(setup.review_execution().basis)
+    first = setup.retained_result()
+    assert first is not None, setup.execution_state
+    scope = ResultScope(first.execution_id, InvestigationQuery(Category.MISMATCH))
+    start = perf_counter()
+    page = setup.investigate(scope)
+    initial = perf_counter() - start
+    assert page.total == 25_000
+    scope = ResultScope(
+        first.execution_id,
+        InvestigationQuery(
+            Category.MISMATCH, column=amount, sort=SortBy.MAGNITUDE, descending=True
+        ),
+    )
+    start = perf_counter()
+    last = setup.investigate(scope, offset=24_975)
+    sorting = perf_counter() - start
+    assert last.entries[-1].signed_difference == 1
+    start = perf_counter()
+    detail = setup.inspect_pair_cells(first.execution_id, last.entries[-1].reference)
+    detail_time = perf_counter() - start
+    assert detail.items[0].signed_difference == 1
+    setup.set_mode(ComparisonMode.KEYLESS)
+    setup.save_mapping(amount, replacing=amount, compare=False)
+    setup.save_mapping(group, replacing=group, compare=True)
+    setup.execute_reconciliation(setup.review_execution().basis)
+    second = setup.retained_result()
+    assert second is not None and second.execution_id != first.execution_id, setup.execution_state
+    scope = ResultScope(second.execution_id, InvestigationQuery(Category.ALL))
+    start = perf_counter()
+    groups = setup.investigate(scope)
+    group_time = perf_counter() - start
+    assert groups.total == 1 and groups.entries[0].exact_matches == 25_000
+    scope = ResultScope(
+        second.execution_id,
+        InvestigationQuery(
+            Category.ORIGINALS,
+            group=GroupSelection(GroupKind.SIGNATURE, groups.entries[0].reference),
+        ),
+    )
+    start = perf_counter()
+    contributors = setup.investigate(scope, offset=49_975)
+    contributor_time = perf_counter() - start
+    assert contributors.total == 50_000 and contributors.entries[-1].target_id == 25_001
+    print(
+        f"R13 dense CSV 25,000 x 11 query seconds: initial={initial:.4f} "
+        f"exact_sort_later={sorting:.4f} detail={detail_time:.4f} "
+        f"signature={group_time:.4f} contributor_later={contributor_time:.4f}"
+    )
 
 
 def test_lightweight_excel_evidence_matches_the_reference_kernel_without_cell_callbacks(

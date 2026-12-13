@@ -2,7 +2,7 @@
 
 ## Approval status
 
-Approved. Implementation is Not Started. Verification is Not Tested.
+Approved. The read-only investigation and dashboard drill-down are implemented. [Scoped verification](traceability-matrix.md#r13-mismatch-analysis-evidence) covers the retained result, queries and presentation. Full acceptance includes detailed and filtered report provenance verification under R14.
 
 ## Objective
 

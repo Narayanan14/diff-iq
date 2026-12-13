@@ -2,7 +2,7 @@
 
 ## Approval status
 
-Approved. Implementation is In Progress. The six-section dashboard, canonical metrics, stored acceptance evaluation, and result-scoped navigation intents have scoped verification. Full acceptance depends on R13 drill-down and the remaining checks in the [traceability matrix](traceability-matrix.md#r12-dashboard-and-acceptance-evidence).
+Approved. Implementation is In Progress. The six-section dashboard, canonical metrics, stored acceptance evaluation and navigation into R13 investigation have scoped verification. See the remaining checks in the [traceability matrix](traceability-matrix.md#r12-dashboard-and-acceptance-evidence).
 
 ## Objective
 
