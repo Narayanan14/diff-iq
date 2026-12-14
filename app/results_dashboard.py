@@ -10,6 +10,7 @@ from uuid import UUID
 import plotly.graph_objects as go  # type: ignore[import-untyped]
 import polars as pl
 import streamlit as st
+from metric_format import format_percentage
 from pydantic import BaseModel
 
 from diffiq.domain.acceptance import AcceptanceEvaluation, Criterion
@@ -45,7 +46,7 @@ _COLORS = {
 def _number(metric: Metric, *, rate: bool = False) -> str:
     if metric.value is None:
         return f"N/A · {metric.reason}"
-    return f"{float(metric.value):.2f}%" if rate else f"{metric.value:,}"
+    return format_percentage(metric.value) if rate else f"{metric.value:,}"
 
 
 def _column_label(column: ColumnBinding) -> str:
@@ -188,23 +189,29 @@ def _select_scope(
 def _show_summary(setup: ComparisonSetup, result: RetainedResult) -> None:
     st.subheader("Reconciliation summary")
     metrics = result.summary.records
-    primary, paired, total = st.columns(3)
+    primary, unmatched, paired, total = st.columns(4)
+    unmatched_rate = metrics.overall_unmatched_rate
     primary.metric(
         "Overall match rate",
-        _number(metrics.overall_rate, rate=True)
-        if metrics.overall_rate.value is not None
-        else "N/A",
+        format_percentage(metrics.overall_rate.value),
         help="Matched units divided by compared pairs (or matched occurrences in keyless)"
         " plus both sides’ unmatched units.",
     )
+    unmatched.metric(
+        "Overall Unmatched Rate",
+        format_percentage(unmatched_rate.value),
+        help="Source-only and target-only units divided by all overall comparison units.",
+    )
     paired.metric(
         "Paired match rate",
-        _number(metrics.paired_rate, rate=True) if metrics.paired_rate.value is not None else "N/A",
+        format_percentage(metrics.paired_rate.value),
         help="Matched pairs divided by all compared pairs, including retained error pairs.",
     )
     total.metric("Total matches", f"{metrics.total_matches:,}")
     if metrics.overall_rate.reason:
         primary.caption(metrics.overall_rate.reason)
+    if unmatched_rate.reason:
+        unmatched.caption(unmatched_rate.reason)
     if metrics.paired_rate.reason:
         paired.caption(metrics.paired_rate.reason)
     counts = result.counts

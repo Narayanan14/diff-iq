@@ -26,6 +26,8 @@ Guide the user through five steps with current, complete and incomplete indicato
 | Detailed investigation | Mode-appropriate categories, record and column views, original and normalized values and applied rules. Show paired details where applicable, complete original side-only records, key and duplicate evidence, conversion contexts and independent deduplication audit. Keyless shows occurrence groups, counts and original contributors. Use result-scoped filters, search, sorting and pagination and keep original references available. |
 | Reports and exports | Select type, format, scope, categories and columns, original or normalized values, and applicable wide or long layout. Use the full filtered result from investigation when requested. Explain mode and format limitations, required traceability and sensitive-data implications. Show export progress, download availability and actionable failure without changing execution status. |
 
+The approved R13 investigation opens Column Analysis for paired modes and Group Analysis for keyless. Its section navigation, context-aware controls and result-scoped selection are pending implementation. See the [R13 defaults](../requirements/R13-detailed-mismatch-analysis.md#configuration-and-defaults).
+
 All views use a session-authorized result ID. Keep result metrics and acceptance consistent across views and exports. Queries apply scope before pagination. [R12](../requirements/R12-results-dashboard.md) · [R13](../requirements/R13-detailed-mismatch-analysis.md) · [Export architecture](export-architecture.md)
 
 ## Stale-result experience

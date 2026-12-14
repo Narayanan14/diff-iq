@@ -9,6 +9,7 @@ from typing import Literal
 
 import polars as pl
 import streamlit as st
+from metric_format import format_percentage as _rate
 
 from diffiq.domain.comparison import ComparisonMode
 from diffiq.domain.comparison_evaluation import Outcome, RuleResult
@@ -60,10 +61,6 @@ _PAIRED = {
     Category.COLUMN,
 }
 ValueView = Literal["Original", "Prepared", "Both"]
-
-
-def _rate(value: int | Fraction | None) -> str:
-    return f"{float(value):.2f}%" if value is not None else "N/A"
 
 
 def _exact(value: Fraction | None) -> str:

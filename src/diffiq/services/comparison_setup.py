@@ -80,11 +80,34 @@ from diffiq.services.investigation_evidence import (
     RecordDetail,
     RecordFields,
     ValueWindow,
+    diagnostic_field,
     original_value_window,
     pair_cells,
     pair_detail,
     record_detail,
     record_fields,
+)
+from diffiq.services.investigation_originals import (
+    DiagnosticPage,
+    DiagnosticQuery,
+    DuplicateQuery,
+    DuplicateRow,
+    OccurrenceQuery,
+    OccurrenceRow,
+    OriginalQuery,
+    OriginalRow,
+    diagnostic_projection,
+    duplicate_projection,
+    occurrence_projection,
+    original_projection,
+)
+from diffiq.services.investigation_pairs import (
+    CellRow,
+    PairQuery,
+    PairRow,
+    ProjectionPage,
+    ProjectionScope,
+    pair_projection,
 )
 from diffiq.services.investigation_queries import (
     InvestigationPage,
@@ -860,9 +883,13 @@ class ComparisonSetup:
         except ValueError:
             return False
 
-    def retained_result(self) -> RetainedResult | None:
+    def retained_result(self, *, execution_id: UUID | None = None) -> RetainedResult | None:
         with self._selection.locked():
             result = self._result
+            if execution_id is not None and (
+                result is None or result.plan.attempt_id != execution_id
+            ):
+                raise ValueError("The requested result is unavailable in this session.")
             if result is None:
                 return None
             plan = result.plan
@@ -935,6 +962,46 @@ class ComparisonSetup:
             self._investigation_snapshot(scope.execution_id), scope, offset, limit
         )
 
+    def investigate_pairs(
+        self, scope: ProjectionScope[PairQuery], *, offset: int = 0, limit: int = 25
+    ) -> ProjectionPage[PairQuery, PairRow | CellRow]:
+        return pair_projection(
+            self._investigation_snapshot(scope.execution_id), scope, offset, limit
+        )
+
+    def investigate_originals(
+        self, scope: ProjectionScope[OriginalQuery], *, offset: int = 0, limit: int = 25
+    ) -> ProjectionPage[OriginalQuery, OriginalRow]:
+        return original_projection(
+            self._investigation_snapshot(scope.execution_id), scope, offset, limit
+        )
+
+    def investigate_diagnostics(
+        self, scope: ProjectionScope[DiagnosticQuery], *, offset: int = 0, limit: int = 25
+    ) -> DiagnosticPage:
+        return diagnostic_projection(
+            self._investigation_snapshot(scope.execution_id), scope, offset, limit
+        )
+
+    def investigate_duplicates(
+        self, scope: ProjectionScope[DuplicateQuery], *, offset: int = 0, limit: int = 25
+    ) -> ProjectionPage[DuplicateQuery, DuplicateRow]:
+        return duplicate_projection(
+            self._investigation_snapshot(scope.execution_id), scope, offset, limit
+        )
+
+    def investigate_occurrences(
+        self, scope: ProjectionScope[OccurrenceQuery], *, offset: int = 0, limit: int = 25
+    ) -> ProjectionPage[OccurrenceQuery, OccurrenceRow]:
+        return occurrence_projection(
+            self._investigation_snapshot(scope.execution_id), scope, offset, limit
+        )
+
+    def inspect_diagnostic(
+        self, execution_id: UUID, side: Side, record_id: int, column: ColumnBinding
+    ) -> FieldDetail:
+        return diagnostic_field(self._investigation_snapshot(execution_id), side, record_id, column)
+
     def inspect_original(self, execution_id: UUID, side: Side, record_id: int) -> RecordDetail:
         return record_detail(self._investigation_snapshot(execution_id), side, record_id)
 
@@ -966,9 +1033,16 @@ class ComparisonSetup:
         *,
         offset: int = 0,
         limit: int = 10,
+        visible_columns: tuple[ColumnBinding, ...] | None = None,
     ) -> DetailPage[FieldDetail]:
         return record_fields(
-            self._investigation_snapshot(execution_id), side, record_id, fields, offset, limit
+            self._investigation_snapshot(execution_id),
+            side,
+            record_id,
+            fields,
+            offset,
+            limit,
+            visible_columns=visible_columns,
         )
 
     def inspect_pair(self, execution_id: UUID, pair_id: int) -> PairDetail:

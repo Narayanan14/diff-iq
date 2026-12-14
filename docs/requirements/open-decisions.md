@@ -114,6 +114,8 @@ Decisions 42–45 resolve the profiling counts and denominators. See the [R03 re
 | 62. Strict handling of preserved Excel errors | D35 Option A. | Product-owner approved. See [Decision 62](#decision-62--strict-handling-of-preserved-excel-errors). |
 | 63. Independent execution status and warnings | D36 Option A. | Product-owner approved. See [Decision 63](#decision-63--independent-execution-status-and-warnings). |
 | 64. Column outcomes and Configurable acceptance | D37 Option A, clauses 1–5. | Product-owner approved. [Decision 64](#decision-64--column-outcomes-and-configurable-acceptance) closes M-01. |
+| 65. Overall Unmatched Rate | D38 Option A. | Product-owner approved. See [Decision 65](#decision-65--overall-unmatched-rate). |
+| 66. Result investigation design and defaults | Approved corrective design and mode-specific defaults. | Product-owner approved. See [Decision 66](#decision-66--result-investigation-design-and-defaults). |
 
 ### M-02 resolution
 
@@ -430,3 +432,17 @@ The product owner approved D37 Option A for all five clauses, resolving M-01.
 5. **Final verdict.** Evaluate and store every criterion outcome. A violated quality guard, undefined applicable configured metric, or violated applicable threshold yields FAIL, in that precedence order. When no applicable numeric threshold exists and the guard is satisfied, return NOT_EVALUATED with a reason. With at least one applicable numeric threshold and all applicable criteria satisfied, return PASS. Empty or dormant numeric settings do not block execution. A quality-only policy capable of passing is outside scope.
 
 This decision preserves the independence of execution status, acceptance verdict and retained result publication under Decision 63. See [R11](R11-reconciliation-engine.md#metric-formulas), [R12](R12-results-dashboard.md#business-rules), [R14](R14-report-generation-and-export.md#business-rules) and [R15](R15-configuration-persistence.md#functional-requirements).
+
+### Decision 65 — Overall Unmatched Rate
+
+The product owner approved D38 Option A. For key-based and row-position comparison, divide source-only plus target-only records by evaluated pairs plus source-only and target-only records. Evaluated pairs include retained conversion-error pairs. For keyless comparison, divide source plus target surplus occurrences by matched occurrences plus both surplus counts. Multiply by 100 and use exact arithmetic. Defined zero and an undefined zero denominator remain distinct. Quality exclusions and intentionally deduplicated originals are outside the overall units. Display the label **Overall Unmatched Rate** and present undefined as `N/A`. Overall match-rate definitions and the approved acceptance thresholds are unchanged.
+
+[R11 metric formulas](R11-reconciliation-engine.md#metric-formulas) · [R12 summary](R12-results-dashboard.md#functional-requirements) · [R13](R13-detailed-mismatch-analysis.md)
+
+### Decision 66 — Result investigation design and defaults
+
+The product owner approved five investigation sections and shared interactions. Paired modes open Column Analysis with mismatches prioritized, with a consolidated cell view across selected mappings and access to all columns. Record Analysis initially shows mismatched records and mismatched columns within an inspected pair. It also supports looking up all applicable paired outcomes. Keyless opens Group Analysis with occurrence attribution and an explanation of ordinary column-analysis applicability.
+
+Unmatched Records supports Source Only, Target Only and All Unmatched, with surplus groups and attributed contributors in keyless mode. Data Quality groups invalid keys, duplicate issues and conversion errors. Audit & Traceability brings together deduplication, rule-based matches, original-record traceability and execution details. Use context-aware controls, execution-scoped selection, stable paging and explicit full-execution, full-column and filtered populations. Show original values by default and offer prepared values and details where applicable. [R13](R13-detailed-mismatch-analysis.md) owns the investigation flow and [R18](R18-ui-ux-design.md) owns application-wide interaction and presentation standards.
+
+The read projections and percentage presentation are delivered independently of the section navigation, table selection and shared interaction state. Detailed and filtered reports depend on [R14](R14-report-generation-and-export.md).

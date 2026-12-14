@@ -10,7 +10,7 @@ import polars as pl
 
 from diffiq.domain.comparison import ComparisonMode, ComparisonSettings
 from diffiq.domain.comparison_rules import ComparisonRules
-from diffiq.domain.dataset import ColumnDescriptor, Dataset
+from diffiq.domain.dataset import ColumnDescriptor, Dataset, Diagnostic
 from diffiq.domain.execution import (
     ExecutionDiagnostic,
     ExecutionFailure,
@@ -58,6 +58,7 @@ class ResultDataset:
     worksheet: str | None
     columns: tuple[ColumnDescriptor, ...]
     parsing_settings: object
+    warnings: tuple[Diagnostic, ...]
 
     @classmethod
     def of(cls, dataset: Dataset[object]) -> "ResultDataset":
@@ -71,6 +72,7 @@ class ResultDataset:
             item.worksheet,
             dataset.columns,
             dataset.effective_settings,
+            dataset.warnings,
         )
 
 

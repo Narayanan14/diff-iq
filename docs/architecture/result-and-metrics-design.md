@@ -38,6 +38,7 @@ Maintain independent original populations by side. Each original contributes to 
 | Rate | Calculation | Applicability |
 | --- | --- | --- |
 | Overall match rate | `100 × M / U` | All modes |
+| Overall Unmatched Rate | `100 × (S + T) / U` | All modes. [Decision 65](../requirements/open-decisions.md#decision-65--overall-unmatched-rate) |
 | Paired match rate | `100 × M / P` | Key-based and row-position |
 | Eligible source and target coverage | `100 × M / Es` and `100 × M / Et` | All modes |
 | Original source and target coverage | `100 × M / Os` and `100 × M / Ot` | All modes |
@@ -75,6 +76,8 @@ Publish a new successful result only after the candidate’s dependencies and co
 - **Investigation.** Select a mode-appropriate relation, apply filters and search to its complete relevant population, sort, and then slice the requested page. Resolve values, differences and explanations from pinned source and working evidence. Preserve original locators, both partners for a pair, and all required contributors for group views.
 
 The [investigation query](../../src/diffiq/services/investigation_queries.py) binds typed filters and sort to the execution independently of page offset. It sorts stable references before loading value and explanation detail. Exact numeric range and magnitude operations use a bounded integer columnar path or a work-limited exact rational path over the selected column. Detail uses the stored primary cell code and derives arithmetic and explanations from the pinned operands and effective rules. List and detail requests are capped at 100 rows or fields and 256 KiB of display evidence. Long original and signature values also support bounded character windows. The result service authorizes each request against the session's retained result slot.
+
+The [paired projections](../../src/diffiq/services/investigation_pairs.py) scan stored codes in bounded slices and hydrate selected pair and mapping references with original and prepared previews. The [original and group projections](../../src/diffiq/services/investigation_originals.py) preserve genuine one-sided records, attributed occurrence contributors, duplicate-resolution counts and deduplication membership. The diagnostic projection counts each side/original/column once and separately counts distinct affected originals. Full field and comparison evidence, execution metadata and character windows are separate authorized reads. Page responses carry the typed scope, matching total and displayed range. Retrieve execution and mapping metrics independently from the same retained result. The approved section layout and interaction rules are described in [R13](../requirements/R13-detailed-mismatch-analysis.md).
 - **Export orchestration.** Use the same result-scoped query semantics, applying mode and format scope constraints. A filtered report includes all matching records across pages. Preserve stored metrics and verdict and mandatory provenance even with custom column selections. Rendering or export failure leaves the result untouched. Report generation time is distinct from execution time.
 
 [R12-BR-008](../requirements/R12-results-dashboard.md#business-rules) · [R13-BR-003–006](../requirements/R13-detailed-mismatch-analysis.md#business-rules) · [R14-BR-001–005](../requirements/R14-report-generation-and-export.md#business-rules)

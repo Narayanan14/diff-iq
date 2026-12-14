@@ -122,6 +122,9 @@ def test_header_only_metrics_check_each_population(mode, left, right):
     result = result_for(setup)
     metrics = result.summary.records
     assert metrics.overall_rate.value == (0 if left or right else None)
+    unmatched = metrics.overall_unmatched_rate
+    assert unmatched.value == (100 if left or right else None)
+    assert unmatched.state is (MetricState.DEFINED if left or right else MetricState.UNDEFINED)
     assert metrics.source_original_coverage.value == (0 if left else None)
     assert metrics.target_eligible_coverage.value == (0 if right else None)
     assert metrics.paired_rate.state is (
@@ -138,6 +141,7 @@ def test_all_excluded_eligible_population_preserves_defined_original_zero():
     configure_mode(setup, ComparisonMode.KEY_BASED)
     result = result_for(setup)
     assert result.summary.records.overall_rate.state is MetricState.UNDEFINED
+    assert result.summary.records.overall_unmatched_rate.state is MetricState.UNDEFINED
     assert result.summary.records.source_original_coverage.value == 0
     assert result.summary.source_quality.invalid_keys == 1
 
@@ -154,6 +158,8 @@ def test_duplicate_and_deduplication_accounting_preserve_stage_and_side():
     assert quality.duplicate_exclusions == 2
     assert result.summary.target_quality.duplicate_exclusions == 1
     assert result.counts.source.deduplicated == 1 and result.counts.source.eligible == 1
+    assert result.summary.records.overall_unmatched_rate.value == 0
+    assert result.summary.records.overall_unmatched_rate.denominator == 1
 
 
 def test_excel_error_active_and_excluded_only_are_separate():

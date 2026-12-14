@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from fractions import Fraction
 from math import ceil, floor
+from re import escape
 from typing import Literal
 from uuid import UUID
 
@@ -32,6 +33,7 @@ from diffiq.services.investigation_evidence import (
 
 class Category(StrEnum):
     ALL = "All comparison units"
+    PAIRED = "All paired records"
     ORIGINALS = "All original records"
     MISMATCH = "Mismatched records"
     EXACT = "Exact matches"
@@ -91,6 +93,8 @@ class InvestigationQuery:
     sort: SortBy = SortBy.REFERENCE
     descending: bool = False
     group: GroupSelection | None = None
+    source_record: int | None = None
+    target_record: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -126,6 +130,7 @@ class InvestigationPage:
 
 
 _PAIR_CATEGORIES = {
+    Category.PAIRED,
     Category.MISMATCH,
     Category.EXACT,
     Category.RULES,
@@ -180,7 +185,8 @@ def _column(result: ReconciliationResult, query: InvestigationQuery) -> int | No
         if not result.plan.keys:
             raise ValueError("Reconciliation keys are unavailable in this mode.")
     paired_only = (
-        query.category in {Category.MISMATCH, Category.ERROR_PAIRS, Category.COLUMN}
+        query.category
+        in {Category.PAIRED, Category.MISMATCH, Category.ERROR_PAIRS, Category.COLUMN}
         or query.sort in {SortBy.MISMATCHES, SortBy.MAGNITUDE}
         or query.min_mismatches is not None
         or query.max_mismatches is not None
@@ -233,16 +239,32 @@ def _search_ids(result: ReconciliationResult, side: Side, term: str) -> pl.DataF
     ).select("record_id")
     if result.plan.keys:
         keys = _keys(result, side)
+        pattern = "(?i)" + escape(term)
         values = [
             pl.col(name).str.split_exact(":", 1).struct.field("field_1")
             for name in keys.columns[1:]
         ]
-        key_ids = keys.filter(
-            pl.concat_str(values, separator=" | ")
-            .str.to_lowercase()
-            .str.contains(term, literal=True)
-        ).select("record_id")
-        ids = pl.concat([ids, key_ids]).unique()
+        if " | " in term:
+            _check_exact_work(keys)
+            key_match = pl.concat_str(values, separator=" | ").str.contains(pattern)
+        else:
+            key_match = pl.any_horizontal(value.str.contains(pattern) for value in values)
+        key_ids = keys.filter(key_match).select("record_id")
+        prepared = result.preparation.prepared[side_index(side)]
+        raw_columns = prepared.dataset.values
+        component_match = pl.repeat(False, lineage.height, dtype=pl.Boolean, eager=True)
+        for mapping in result.plan.keys:
+            binding = mapping.source if side is Side.SOURCE else mapping.target
+            raw = raw_columns[binding.internal_id]
+            if raw.dtype != pl.String:
+                raw = raw.struct.field("text").fill_null(raw.struct.field("lexical"))
+            column = prepared.column(binding.internal_id)
+            assert column is not None
+            component_match |= (
+                raw.str.contains(pattern) | column.cells["value"].str.contains(pattern)
+            ).fill_null(False)
+        original_ids = lineage.filter(component_match).select("record_id")
+        ids = pl.concat([ids, key_ids, original_ids]).unique()
     return ids
 
 
@@ -411,6 +433,11 @@ def _pairs(
     outcome = _OUTCOMES.get(query.category)
     if outcome is not None:
         rows = rows.filter(pl.col("outcome") == outcome)
+    if query.record_outcome is not None:
+        rows = rows.filter(pl.col("outcome") == query.record_outcome)
+    for name, reference in (("source_id", query.source_record), ("target_id", query.target_record)):
+        if reference is not None:
+            rows = rows.filter(pl.col(name) == reference)
     if query.search.strip():
         matching = [
             rows.join(
@@ -440,8 +467,6 @@ def _pairs(
         if bound is not None:
             count = pl.col("mismatches")
             rows = rows.filter(count >= bound if lower else count <= bound)
-    if query.record_outcome is not None:
-        rows = rows.filter(pl.col("outcome") == query.record_outcome)
     if column is not None and (
         query.min_difference is not None
         or query.max_difference is not None
@@ -486,10 +511,16 @@ def _signatures(result: ReconciliationResult, query: InvestigationQuery) -> pl.D
 
 def _sort_keys(result: ReconciliationResult, rows: pl.DataFrame) -> tuple[pl.DataFrame, list[str]]:
     names: list[str] = []
+    if not result.plan.keys:
+        raise ValueError("Reconciliation keys are unavailable in this mode.")
+    scratch = rows.height * (64 + 32 * len(result.plan.keys))
     for side in (Side.SOURCE, Side.TARGET):
         ref = f"{side.value.lower()}_id"
         if ref in rows.columns:
             keys = _keys(result, side)
+            scratch += 4 * int(keys.estimated_size())
+            if scratch > _EXACT_WORK_BYTES:
+                raise ValueError("This key sort exceeds the work budget. Narrow its filters first.")
             names = keys.columns[1:]
             rows = rows.join(
                 keys.rename({name: f"{side.value.lower()}_{name}" for name in names}),

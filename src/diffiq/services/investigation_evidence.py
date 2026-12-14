@@ -164,6 +164,30 @@ def _position(result: ReconciliationResult, side: Side, record_id: int) -> int:
     return int(match.item())
 
 
+def reference_at(result: ReconciliationResult, side: Side, position: int) -> RecordRef:
+    dataset = result.preparation.prepared[side_index(side)].dataset
+    original = dataset.lineage.row(position, named=True)
+    identity = dataset.identity
+    return RecordRef(
+        result.plan.attempt_id,
+        identity.version,
+        side,
+        identity.original_filename,
+        identity.worksheet,
+        original["record_id"],
+        original["ingested_row"],
+        _location(original),
+    )
+
+
+def working_position(result: ReconciliationResult, side: Side, position: int) -> int | None:
+    if result.plan.assessment.basis.settings.mode is ComparisonMode.ROW_POSITION:
+        eligible = ledger(result, side)["eligible"]
+        if eligible[position]:
+            return int(eligible.head(position + 1).sum())
+    return None
+
+
 def record_detail(result: ReconciliationResult, side: Side, record_id: int) -> RecordDetail:
     return _record_at(result, side, _position(result, side, record_id))
 
@@ -205,34 +229,15 @@ def _record_at(result: ReconciliationResult, side: Side, position: int) -> Recor
     index = side_index(side)
     records = ledger(result, side)
     row = records.row(position, named=True)
-    dataset = result.preparation.prepared[index].dataset
-    original = dataset.lineage.row(position, named=True)
-    identity = dataset.identity
     audit = result.preparation.audits[index].page(position, 1).row(0, named=True)
-    working = None
-    if (
-        result.plan.assessment.basis.settings.mode is ComparisonMode.ROW_POSITION
-        and row["eligible"]
-    ):
-        working = int(records["eligible"].head(position + 1).sum())
-    reference = RecordRef(
-        result.plan.attempt_id,
-        identity.version,
-        side,
-        identity.original_filename,
-        identity.worksheet,
-        row["record_id"],
-        original["ingested_row"],
-        _location(original),
-    )
     return RecordDetail(
-        reference,
+        reference_at(result, side, position),
         RecordOutcome(row["outcome"]),
         row["disposition"],
         row["eligible"],
         row.get("pair_id"),
         row.get("group_id"),
-        working,
+        working_position(result, side, position),
         audit["group"],
         audit["retained_record_id"],
         audit["reason"],
@@ -247,6 +252,8 @@ def record_fields(
     fields: RecordFields,
     offset: int,
     limit: int,
+    *,
+    visible_columns: tuple[ColumnBinding, ...] | None = None,
 ) -> DetailPage[FieldDetail]:
     check_page(offset, limit)
     index = side_index(side)
@@ -272,6 +279,15 @@ def record_fields(
         names.update(order.column.internal_id for order in config.order)
         if config.basis is not DuplicateBasis.EXACT:
             columns = tuple(column for column in columns if column.internal_id in names)
+    if visible_columns is not None:
+        available = {
+            ColumnBinding(prepared.version, c.internal_id, c.label, c.position): c for c in columns
+        }
+        if len(set(visible_columns)) != len(visible_columns) or not all(
+            column in available for column in visible_columns
+        ):
+            raise ValueError("Select distinct visible columns from this record view.")
+        columns = tuple(available[column] for column in visible_columns)
     row = ledger(result, side).row(position, named=True)
     disposition = row["disposition"]
     if row.get("pair_id") is not None and row["outcome"] == RecordOutcome.ERROR:
@@ -291,6 +307,15 @@ def record_fields(
             yield FieldDetail(operand, _location(original, column.position), primary)
 
     return bounded(fields_in_page(), len(columns))
+
+
+def diagnostic_field(
+    result: ReconciliationResult, side: Side, record_id: int, column: ColumnBinding
+) -> FieldDetail:
+    page = record_fields(
+        result, side, record_id, RecordFields.ERRORS, 0, 1, visible_columns=(column,)
+    )
+    return page.items[0]
 
 
 def pair_detail(result: ReconciliationResult, pair_id: int) -> PairDetail:

@@ -65,6 +65,14 @@ class RecordMetrics:
     source_original_coverage: Metric
     target_original_coverage: Metric
 
+    @property
+    def overall_unmatched_rate(self) -> Metric:
+        return Metric.percent(
+            self.counts.source_only + self.counts.target_only,
+            self.overall_units,
+            "overall comparison units",
+        )
+
 
 def record_metrics(counts: "ReconciliationCounts") -> RecordMetrics:
     matched = counts.exact_matches + counts.rule_matches

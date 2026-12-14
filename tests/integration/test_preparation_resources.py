@@ -133,6 +133,7 @@ def test_default_excel_workload_publishes_complete_result_and_dashboard(tmp_path
     ] == [("Adjustment", 250)]
     assert {metric.label: metric.value for metric in app.metric} == {
         "Overall match rate": "99.00%",
+        "Overall Unmatched Rate": "0.00%",
         "Paired match rate": "99.00%",
         "Total matches": "24,750",
     }

@@ -986,3 +986,14 @@ The [investigation queries](../../src/diffiq/services/investigation_queries.py) 
 | R13-AC-008–010 | [Query tests](../../tests/integration/test_investigation_queries.py) verify combined full-result filters and exact sorting, later pages, empty results, keyless attribution and original-reference search. [Resource regressions](../../tests/integration/test_preparation_resources.py) cover sparse and dense 25,000 × 11 results and a group with 50,000 originals. [Session tests](../../tests/integration/test_reconciliation_application.py) exercise failed retry, eviction and read authorization. |
 
 The R13 consumer extends R11-AC-007–012 evidence for mode applicability, retained outcome and lineage projections, stored metric parity and lifecycle. R12-AC-010 gains actual navigation and filter evidence. Report parity and any unexercised fixture permutations retain their outstanding verification.
+
+### Corrective investigation foundation
+
+The [projection integration tests](../../tests/integration/test_investigation_projections.py) exercise the session-authorized services for [Decision 66](open-decisions.md#decision-66--result-investigation-design-and-defaults). The earlier navigation evidence applies to the existing UI. The newly approved defaults in R13-AC-001, section navigation, direct selection, interaction state and product-owner manual acceptance are pending.
+
+| Acceptance | Corrective evidence |
+| --- | --- |
+| R11-AC-010, R12-AC-002/005 | [Metric tests](../../tests/integration/test_result_metrics.py) check Overall Unmatched Rate states and eligible units. The projection tests cover retained error-pair denominators, keyless surplus and the 25,000-cell adaptive percentage case. |
+| R13-AC-002/003 | Stored cell outcomes across mappings, differently named columns, original and prepared composite keys, stable duplicate-key pairs, positional references and rule-match variants. |
+| R13-AC-004–007 | Genuine one-sided rows, original field visibility, invalid composite keys, duplicate-policy outcomes and contributors, distinct affected-record counts and diagnostic roles, preserved Excel error locations and applied deduplication evidence. Detailed and filtered report parity remains under R14. |
+| R13-AC-008–010 | Complete filtered totals and displayed ranges, deterministic sorting and paging, keyless occurrence attribution, stable retained metrics, session authorization and bounded value access. Synthetic 25,000 × 11 paired inputs exercise 250,000 mismatch rows. A keyless execution exercises a 50,000-contributor group. |
