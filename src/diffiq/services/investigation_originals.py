@@ -158,6 +158,7 @@ class DuplicateRow:
 
 class OccurrenceView(StrEnum):
     ALL = "All groups"
+    EXACT = "Groups with exact matches"
     SURPLUS = "Surplus groups"
     RULES = "Groups with rule-based matches"
 
@@ -466,6 +467,8 @@ def occurrence_projection(
     )
     if query.view is OccurrenceView.RULES:
         groups = groups.filter(pl.col("rule_matches") > 0)
+    elif query.view is OccurrenceView.EXACT:
+        groups = groups.filter(pl.col("exact_matches") > 0)
     if search or query.side is not None or query.view is OccurrenceView.SURPLUS:
         members = []
         for side in _SIDES:

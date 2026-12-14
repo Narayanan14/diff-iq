@@ -25,6 +25,9 @@ MAX_BYTES = 256 * 1024
 MISMATCH_CODES = tuple(
     CELL_OUTCOMES.index(value) for value in (Outcome.VALUE_MISMATCH, Outcome.NULL_MISMATCH)
 )
+RULE_MATCH_CODES = tuple(
+    CELL_OUTCOMES.index(value) for value in (Outcome.NORMALIZED, Outcome.ROUNDED, Outcome.TOLERANCE)
+)
 
 
 class RecordFields(StrEnum):
@@ -339,14 +342,36 @@ def pair_cells(
     limit: int,
     *,
     mismatched_only: bool = False,
+    outcomes: tuple[Outcome, ...] = (),
+    rule_matches_only: bool = False,
 ) -> DetailPage[RuleResult]:
     check_page(offset, limit)
     if result.paired is None or not 0 <= pair_id < result.paired.pairs.height:
         raise ValueError("Select an established pair from this execution.")
     codes = result.paired.cell_codes.row(pair_id)[1:]
-    columns = [
-        index for index, code in enumerate(codes) if not mismatched_only or code in MISMATCH_CODES
-    ]
+    positions = result.paired.pairs.select("source_position", "target_position").row(pair_id)
+    columns = []
+    for index, code in enumerate(codes):
+        if mismatched_only and code not in MISMATCH_CODES:
+            continue
+        if outcomes and CELL_OUTCOMES[code] not in outcomes:
+            continue
+        if rule_matches_only and code not in RULE_MATCH_CODES:
+            if CELL_OUTCOMES[code] is not Outcome.NULL:
+                continue
+            mapping = result.plan.rules[index][0]
+            states = (
+                prepared.column(binding.internal_id)
+                for prepared, binding in zip(
+                    result.preparation.prepared, (mapping.source, mapping.target), strict=True
+                )
+            )
+            if not any(
+                column is not None and column.cells["state"][position] == CellState.NORMALIZED_NULL
+                for column, position in zip(states, positions, strict=True)
+            ):
+                continue
+        columns.append(index)
     return bounded(
         (result.explain_cell(pair_id, index) for index in columns[offset : offset + limit]),
         len(columns),

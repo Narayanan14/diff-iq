@@ -106,6 +106,10 @@ class InvestigationScope(StrEnum):
     SOURCE_ONLY = "source_only"
     TARGET_ONLY = "target_only"
     QUALITY = "quality_exclusions"
+    INVALID_KEYS = "invalid_keys"
+    DUPLICATES = "duplicate_issues"
+    CONVERSIONS = "conversion_diagnostics"
+    DEDUPLICATION = "deduplication_audit"
     COLUMN = "column_mismatches"
 
 

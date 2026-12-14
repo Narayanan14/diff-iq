@@ -67,7 +67,7 @@ def _json_value(value: object) -> object:
     raise TypeError(f"Unsupported configuration type {type(value).__name__}")
 
 
-def _show_overview(result: RetainedResult) -> None:
+def show_execution_overview(result: RetainedResult, *, audit: bool = False) -> None:
     st.subheader("Execution overview")
     if not result.current:
         st.warning("Retained result is stale. It belongs to the input versions and settings below.")
@@ -86,6 +86,7 @@ def _show_overview(result: RetainedResult) -> None:
                 "Original": counts.original,
                 "Eligible": counts.eligible,
                 "Version": str(item.version),
+                **({"SHA-256": item.sha256} if audit else {}),
             }
             for side, item, counts in (
                 ("Source", result.source, result.counts.source),
@@ -94,6 +95,13 @@ def _show_overview(result: RetainedResult) -> None:
         ],
         hide_index=True,
     )
+    if audit:
+        st.text(f"Acceptance · {result.summary.acceptance.verdict}")
+        st.text(f"Result freshness · {'Current' if result.current else 'Stale'}")
+        st.text(f"Overall comparison units · {result.summary.records.overall_units:,}")
+        for item in (result.source, result.target):
+            for warning in item.warnings:
+                st.text(f"{item.side} parsing · {warning.code} · {warning.message}")
     if result.keys:
         with st.expander("Reconciliation keys"):
             for pair in result.keys:
@@ -165,8 +173,16 @@ def _select_scope(
         index = st.session_state[widget]
         if index is not None:
             _, scope, column = scopes[index]
-            st.session_state["result_investigation_intent"] = setup.investigation_intent(
-                result.execution_id, scope, column
+            try:
+                st.session_state["result_investigation_intent"] = setup.investigation_intent(
+                    result.execution_id, scope, column
+                )
+            except ValueError:
+                st.session_state.pop("result_investigation_intent", None)
+                st.session_state.pop("result_investigation_origin", None)
+                return
+            st.session_state["investigation_intent_revision"] = (
+                st.session_state.get("investigation_intent_revision", 0) + 1
             )
             st.session_state["result_investigation_origin"] = widget
         elif st.session_state.get("result_investigation_origin") == widget:
@@ -458,7 +474,7 @@ def _show_columns(setup: ComparisonSetup, result: RetainedResult) -> None:
         )
 
 
-def _show_quality(result: RetainedResult) -> None:
+def _show_quality(setup: ComparisonSetup, result: RetainedResult) -> None:
     st.subheader("Data quality and preprocessing")
     counts, summary = result.counts, result.summary
     original_rows = []
@@ -553,6 +569,18 @@ def _show_quality(result: RetainedResult) -> None:
         )
         st.plotly_chart(chart, key=f"{result.execution_id}_accountability")
     st.dataframe(detailed_rows, hide_index=True)
+    scopes: list[tuple[str, InvestigationScope, ColumnPair | None]] = []
+    if result.keys:
+        scopes.extend(
+            [
+                ("Invalid keys", InvestigationScope.INVALID_KEYS, None),
+                ("Duplicate issues", InvestigationScope.DUPLICATES, None),
+            ]
+        )
+    scopes.append(("Conversion errors", InvestigationScope.CONVERSIONS, None))
+    if result.settings.duplicates.source.enabled or result.settings.duplicates.target.enabled:
+        scopes.append(("Deduplicated records", InvestigationScope.DEDUPLICATION, None))
+    _select_scope(setup, result, "Data quality investigation scope", "quality_scope", scopes)
     with st.expander("Duplicate, deduplication and diagnostic details"):
         grouped = []
         for side, quality in (
@@ -604,9 +632,9 @@ def show_dashboard(setup: ComparisonSetup, result: RetainedResult) -> None:
         del st.session_state["result_investigation_intent"]
         st.session_state.pop("result_investigation_origin", None)
     st.subheader("Authoritative result")
-    _show_overview(result)
+    show_execution_overview(result)
     _show_summary(setup, result)
     _show_outcomes(setup, result)
     _show_schema(result)
     _show_columns(setup, result)
-    _show_quality(result)
+    _show_quality(setup, result)

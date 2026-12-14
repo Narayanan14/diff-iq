@@ -2,7 +2,7 @@
 
 ## Approval status
 
-Approved. The existing read-only investigation and dashboard drill-down are implemented. [Decision 66](open-decisions.md#decision-66--result-investigation-design-and-defaults) revises the investigation experience. The supporting read projections and precise percentage display are implemented. The approved section navigation, selection and interaction changes and product-owner manual acceptance remain pending. Full acceptance includes detailed and filtered report provenance under R14. [Scoped verification](traceability-matrix.md#r13-mismatch-analysis-evidence)
+Approved. The read-only investigation, dashboard handoffs, and mode-specific defaults under [Decision 66](open-decisions.md#decision-66--result-investigation-design-and-defaults) are implemented. Product-owner manual acceptance remains pending. Full acceptance includes detailed and filtered report provenance under R14. [Scoped verification](traceability-matrix.md#r13-mismatch-analysis-evidence)
 
 ## Objective
 
@@ -30,7 +30,7 @@ Read-only record, column, data quality, audit and occurrence-level investigation
 
 ## Configuration and defaults
 
-Key-based and row-position investigations open in Column Analysis with mismatches prioritized and an all-columns option. Keyless investigations open in Group Analysis and explain ordinary column analysis applicability. Record Analysis opens on mismatched records and shows their mismatched columns first. Display original values by default and reveal detailed evidence on demand. The existing UI retains its current entry behavior until the approved section navigation is implemented.
+Key-based and row-position investigations open in Column Analysis with mismatches prioritized and an all-columns option. Keyless investigations open in Group Analysis and explain ordinary column analysis applicability. Record Analysis opens on mismatched records and shows their mismatched columns first. Display original values by default and reveal detailed evidence on demand. Open a row to see original or comparison evidence. Each section keeps its own filters and can reset them independently. Paging starts at 25 entries with options for 10, 25, 50 and 100.
 
 ## Business rules
 

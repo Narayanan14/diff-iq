@@ -19,7 +19,7 @@ from diffiq.domain.comparison import (
     ValidationBasis,
     assess_comparison,
 )
-from diffiq.domain.comparison_evaluation import RuleResult
+from diffiq.domain.comparison_evaluation import Outcome, RuleResult
 from diffiq.domain.comparison_rules import (
     ComparisonRules,
     PairOverrides,
@@ -927,6 +927,15 @@ class ComparisonSetup:
                 InvestigationScope.COLUMN,
             ):
                 raise ValueError("The requested scope is inapplicable in keyless mode.")
+            if (
+                scope in (InvestigationScope.INVALID_KEYS, InvestigationScope.DUPLICATES)
+                and not result.plan.keys
+            ):
+                raise ValueError("The requested scope requires reconciliation keys.")
+            if scope is InvestigationScope.DEDUPLICATION:
+                settings = result.plan.assessment.basis.settings.duplicates
+                if not (settings.source.enabled or settings.target.enabled):
+                    raise ValueError("This execution has no configured deduplication.")
             if scope is InvestigationScope.COLUMN:
                 if column is None or column not in {pair for pair, _ in result.plan.rules}:
                     raise ValueError("Select an included column mapping from this execution.")
@@ -1056,6 +1065,8 @@ class ComparisonSetup:
         offset: int = 0,
         limit: int = 10,
         mismatched_only: bool = False,
+        outcomes: tuple[Outcome, ...] = (),
+        rule_matches_only: bool = False,
     ) -> DetailPage[RuleResult]:
         return pair_cells(
             self._investigation_snapshot(execution_id),
@@ -1063,6 +1074,8 @@ class ComparisonSetup:
             offset,
             limit,
             mismatched_only=mismatched_only,
+            outcomes=outcomes,
+            rule_matches_only=rule_matches_only,
         )
 
     def inspect_column(

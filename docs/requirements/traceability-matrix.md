@@ -989,11 +989,16 @@ The R13 consumer extends R11-AC-007–012 evidence for mode applicability, retai
 
 ### Corrective investigation foundation
 
-The [projection integration tests](../../tests/integration/test_investigation_projections.py) exercise the session-authorized services for [Decision 66](open-decisions.md#decision-66--result-investigation-design-and-defaults). The earlier navigation evidence applies to the existing UI. The newly approved defaults in R13-AC-001, section navigation, direct selection, interaction state and product-owner manual acceptance are pending.
+The [projection integration tests](../../tests/integration/test_investigation_projections.py) exercise the session-authorized services for [Decision 66](open-decisions.md#decision-66--result-investigation-design-and-defaults). The [corrective interaction tests](../../tests/integration/test_results_dashboard.py) verify the mode-specific defaults in R13-AC-001, active section and tab routing, duplicate-key selection and field views, restored filters, page resets, dashboard handoffs, occurrence contributors and pinning across result replacement. Product-owner manual acceptance and report parity remain pending.
 
 | Acceptance | Corrective evidence |
 | --- | --- |
 | R11-AC-010, R12-AC-002/005 | [Metric tests](../../tests/integration/test_result_metrics.py) check Overall Unmatched Rate states and eligible units. The projection tests cover retained error-pair denominators, keyless surplus and the 25,000-cell adaptive percentage case. |
+| R12-AC-010, R13-AC-001 | Automated scenarios exercise dashboard handoffs and the approved paired and keyless defaults. |
 | R13-AC-002/003 | Stored cell outcomes across mappings, differently named columns, original and prepared composite keys, stable duplicate-key pairs, positional references and rule-match variants. |
 | R13-AC-004–007 | Genuine one-sided rows, original field visibility, invalid composite keys, duplicate-policy outcomes and contributors, distinct affected-record counts and diagnostic roles, preserved Excel error locations and applied deduplication evidence. Detailed and filtered report parity remains under R14. |
 | R13-AC-008–010 | Complete filtered totals and displayed ranges, deterministic sorting and paging, keyless occurrence attribution, stable retained metrics, session authorization and bounded value access. Synthetic 25,000 × 11 paired inputs exercise 250,000 mismatch rows. A keyless execution exercises a 50,000-contributor group. |
+
+Local browser checks used synthetic Streamlit inputs. In Edge, descending client-side sorting reversed two rows sharing a composite key, and selecting each visual row resolved to its own original references. The browser checks also exercised page and filter resets, reruns, section switches, result replacement, dashboard handoffs, positional working references and keyless contributor inspection.
+
+A separate Edge run with 25,000 evaluated pairs and 11 input columns verified the rare 99.996% match and 0.004% mismatch rates and the last page of a 252-cell investigation. The existing admission gate rejected a more expensive preparation configuration for the large workload. The browser measurements describe the admitted synthetic workload.
