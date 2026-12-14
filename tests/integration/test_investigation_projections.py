@@ -1,6 +1,7 @@
 """R13-AC-002–010 checks for corrective projections through the session service."""
 
 from fractions import Fraction
+from pathlib import Path
 from time import perf_counter
 from uuid import uuid4
 
@@ -10,7 +11,6 @@ from test_comparison_probe import pinned_inputs
 from test_paired_matching import decimal_columns, rule_settings
 from test_reconciliation_preparation import apply_normalization, csv_pair
 
-from app.metric_format import format_percentage
 from diffiq.domain.comparison import ComparisonMode
 from diffiq.domain.comparison_evaluation import Outcome
 from diffiq.domain.comparison_rules import ComparisonRules, Rounding
@@ -363,7 +363,10 @@ def test_long_mismatch_preview_retains_complete_original_and_prepared_windows():
         assert "".join(value.text for value in values) == expected
 
 
-def test_25000_cell_percentage_display_preserves_authoritative_boundaries():
+def test_25000_cell_percentage_display_preserves_authoritative_boundaries(monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "app"))
+    from metric_format import format_percentage
+
     setup = csv_pair(b"v\nx\n", b"v\ny\n")
     setup.set_mode(ComparisonMode.ROW_POSITION)
     result = publish(setup)
