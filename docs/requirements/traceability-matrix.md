@@ -989,7 +989,7 @@ The R13 consumer extends R11-AC-007–012 evidence for mode applicability, retai
 
 ### Corrective investigation foundation
 
-The [projection integration tests](../../tests/integration/test_investigation_projections.py) exercise the session-authorized services for [Decision 66](open-decisions.md#decision-66--result-investigation-design-and-defaults). The [corrective interaction tests](../../tests/integration/test_results_dashboard.py) verify the mode-specific defaults in R13-AC-001, active section and tab routing, duplicate-key selection and field views, restored filters, page resets, dashboard handoffs, occurrence contributors and pinning across result replacement. Product-owner manual acceptance and report parity remain pending.
+The [projection integration tests](../../tests/integration/test_investigation_projections.py) exercise the session-authorized services for [Decision 66](open-decisions.md#decision-66--result-investigation-design-and-defaults). The [corrective interaction tests](../../tests/integration/test_results_dashboard.py) verify the mode-specific defaults in R13-AC-001, active section and tab routing, duplicate-key selection and field views, restored filters, page resets, dashboard handoffs, occurrence contributors and pinning across result replacement. The product owner reported accepting the five-section experience on December 14, 2026, on revision 9884662. Automated and browser evidence cover the technical scenarios below. R14 report parity remains pending.
 
 | Acceptance | Corrective evidence |
 | --- | --- |
@@ -1001,4 +1001,4 @@ The [projection integration tests](../../tests/integration/test_investigation_pr
 
 Local browser checks used synthetic Streamlit inputs. In Edge, descending client-side sorting reversed two rows sharing a composite key, and selecting each visual row resolved to its own original references. The browser checks also exercised page and filter resets, reruns, section switches, result replacement, dashboard handoffs, positional working references and keyless contributor inspection.
 
-A separate Edge run with 25,000 evaluated pairs and 11 input columns verified the rare 99.996% match and 0.004% mismatch rates and the last page of a 252-cell investigation. The existing admission gate rejected a more expensive preparation configuration for the large workload. The browser measurements describe the admitted synthetic workload.
+A separate Edge run with 25,000 evaluated pairs and 11 input columns verified the rare 99.996% match and 0.004% mismatch rates and the last page of a 252-cell investigation. The existing admission gate rejected a more expensive preparation configuration for the large workload. The browser measurements describe the admitted synthetic workload. R16 qualification should characterize the work budget for the same input size with active normalization and exact-record deduplication.

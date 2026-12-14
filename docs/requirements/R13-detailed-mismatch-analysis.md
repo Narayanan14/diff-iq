@@ -2,7 +2,7 @@
 
 ## Approval status
 
-Approved. The read-only investigation, dashboard handoffs, and mode-specific defaults under [Decision 66](open-decisions.md#decision-66--result-investigation-design-and-defaults) are implemented. Product-owner manual acceptance remains pending. Full acceptance includes detailed and filtered report provenance under R14. [Scoped verification](traceability-matrix.md#r13-mismatch-analysis-evidence)
+Approved. The read-only investigation, dashboard handoffs, and mode-specific defaults under [Decision 66](open-decisions.md#decision-66--result-investigation-design-and-defaults) are implemented. On December 14, 2026, the product owner reported accepting the corrected experience after exploring all five investigation sections on revision 9884662. Full acceptance includes detailed and filtered report provenance under R14. [Scoped verification](traceability-matrix.md#r13-mismatch-analysis-evidence)
 
 ## Objective
 
