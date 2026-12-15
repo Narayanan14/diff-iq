@@ -95,6 +95,6 @@ Scheduled report generation, email delivery, Jira and Zephyr integrations, custo
 
 ## Open technical decisions
 
-- Physical field names and wide and long report schemas, JSON schema and versioning, and representation of undefined metrics in JSON, CSV, Excel and other formats.
+- [Excel, CSV, JSON and ZIP encodings](../architecture/report-writer-formats.md) now define their sheet and section schemas, versioned JSON, and physical metric states. PDF and HTML representations remain part of their writer implementation.
 - Delimited multiline references use logical record and physical start/end lines under decision 37. Verify their physical report encodings and retain approved traceability.
 - Practical report generation limits, including browser-side HTML limits and when oversized Excel splitting is feasible, coordinated with R16.

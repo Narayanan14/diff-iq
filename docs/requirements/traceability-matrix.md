@@ -807,6 +807,17 @@ The new application tests extend R01-AC-003/005/006 and R02-AC-010/013/014/016 w
 
 [Focused foundation tests](../../tests/integration/test_export_foundation.py)
 
+#### R14 writer evidence
+
+| Acceptance scope | Executed writer coverage | Remaining acceptance |
+| --- | --- | --- |
+| R14-AC-001–005, R14-AC-009, R14-AC-014, R14-AC-016 | Excel, CSV and JSON read-back for all three modes and Summary, Detailed and Discrepancy presets. Custom report fixtures exercise scoped and limited detail, independent lineage, stale pinning, retained error pairs, exact serialization, and defined, undefined and inapplicable metrics. | Full end-to-end navigation, broader parity fixtures and capacity qualification. |
+| R14-AC-006–008 | Excel layout controls, native chart data, safe cells and controlled row splitting. CSV delimiter and encoding read-back, null encoding, formula escaping, raw acknowledgement, separate artifact access and ZIP byte parity and digests. | External reader interoperability and application-level control acceptance. |
+| R14-AC-012–013, R14-AC-017 | Real candidate integrity and output-size failures, retained prior bundle, successful replacement, repeat retrieval and service-layer cross-session refusal. | Production browser revocation, lifecycle integration and hosted expiry. |
+| R14-AC-010–011, R14-AC-015 | Writer and UI implementation checkpoints remain pending. | PDF, HTML and the Export & Reporting workflow. |
+
+R14 implementation remains In Progress. Full acceptance remains Not Tested. [Writer formats](../architecture/report-writer-formats.md) · [Focused writer tests](../../tests/integration/test_report_writers.py)
+
 ### R15 — [Configuration Persistence](R15-configuration-persistence.md)
 
 | Granular ID | Type | Summary | Verifies | Implementation references | Test references | Verification status |
