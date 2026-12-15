@@ -242,6 +242,7 @@ class SectionPreview:
     entries: Coverage
     contributors: Coverage | None = None
     group_counts: tuple[tuple[int, int, int, int], ...] = ()
+    query: SectionQuery | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -249,6 +250,9 @@ class ReportPreview:
     metadata: ReportMetadata
     sections: tuple[SectionPreview, ...]
     projection_bytes: int
+    columns: tuple[tuple[ColumnBinding, ...], ...] = ()
+    mappings: tuple[ColumnPair, ...] = ()
+    keys: tuple[ColumnPair, ...] = ()
 
     def expected_counts(self) -> tuple[tuple[ReportSection, int, int], ...]:
         return tuple(
@@ -323,6 +327,8 @@ class ResolvedReport:
                 ReportSection.MISMATCHES,
                 ReportSection.CELLS,
                 ReportSection.RULE_MATCHES,
+                ReportSection.ERROR_PAIR_CELLS,
+                ReportSection.EVALUATED_CELLS,
             )
             and result.paired is not None
         ):
@@ -528,6 +534,10 @@ def _default_query(section: ReportSection, mode: ComparisonMode) -> SectionQuery
             ReportSection.SURPLUS_GROUPS: OccurrenceView.SURPLUS,
         }.get(section, OccurrenceView.ALL)
         return OccurrenceQuery(view)
+    if section is ReportSection.ERROR_PAIR_CELLS:
+        return PairQuery(PairView.CELLS, outcome=RecordOutcome.ERROR)
+    if section is ReportSection.EVALUATED_CELLS:
+        return PairQuery(PairView.CELLS)
     if section in (
         ReportSection.RECORDS,
         ReportSection.MISMATCHES,
@@ -870,7 +880,11 @@ def resolve_report(
         parts.append(
             _Section(
                 SectionPreview(
-                    section, Coverage(available, filtered, rows.height, limit), nested, group_counts
+                    section,
+                    Coverage(available, filtered, rows.height, limit),
+                    nested,
+                    group_counts,
+                    query,
                 ),
                 rows,
                 members,
@@ -886,7 +900,19 @@ def resolve_report(
         )
     return ResolvedReport(
         ReportPreview(
-            meta, tuple(part.preview for part in parts), used * width_bound + input_bytes * 4
+            meta,
+            tuple(part.preview for part in parts),
+            used * width_bound + input_bytes * 4,
+            tuple(
+                tuple(
+                    col
+                    for col in _bindings(result, side)
+                    if settings.columns is None or col in settings.columns
+                )
+                for side in _SIDES
+            ),
+            tuple(mapping for mapping, _ in result.plan.rules),
+            result.plan.keys,
         ),
         result,
         tuple(parts),

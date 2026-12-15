@@ -1,6 +1,6 @@
 """Session-owned comparison settings and version-bound preliminary assessment."""
 
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from contextlib import ExitStack, contextmanager
 from dataclasses import replace
 from datetime import UTC, datetime
@@ -73,7 +73,7 @@ from diffiq.services.comparison_probe import ComparisonProbe, ProbePlan, evaluat
 from diffiq.services.dataset_ingestion import DatasetIngestion
 from diffiq.services.dataset_selection import DatasetSelection
 from diffiq.services.duplicate_analysis import DuplicateAnalysis, DuplicateLimits
-from diffiq.services.export_service import ExportService
+from diffiq.services.export_service import ExportService, ReportWriter
 from diffiq.services.investigation_evidence import (
     DetailPage,
     FieldDetail,
@@ -151,6 +151,7 @@ class ComparisonSetup:
         key_limits: KeyLimits = KeyLimits(),
         duplicate_limits: DuplicateLimits = DuplicateLimits(),
         normalization_limits: NormalizationLimits = NormalizationLimits(),
+        report_writers: Iterable[ReportWriter] = (),
     ) -> None:
         self._owner = owner
         self._selection = selection
@@ -167,7 +168,9 @@ class ComparisonSetup:
         self._execution_state: ExecutionState | None = None
         self._result: ReconciliationResult | None = None
         self._result_bytes = 0
-        self.exports = ExportService(self._selection.locked, self._export_snapshot)
+        self.exports = ExportService(
+            self._selection.locked, self._export_snapshot, writers=report_writers
+        )
         self._evicted_result: UUID | None = None
         self.schema = SchemaComparison(
             selection, ingestion, lambda: self._settings.schema, schema_limits

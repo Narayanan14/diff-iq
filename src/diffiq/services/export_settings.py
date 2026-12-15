@@ -54,6 +54,8 @@ class ReportSection(StrEnum):
     CONFIGURATION = "applied_configuration"
     GROUPS = "keyless_groups"
     SURPLUS_GROUPS = "keyless_surplus_groups"
+    ERROR_PAIR_CELLS = "retained_error_pair_cells"
+    EVALUATED_CELLS = "evaluated_cells"
 
 
 class Scope(StrEnum):
@@ -74,8 +76,8 @@ class RecordLayout(StrEnum):
 
 
 type SectionQuery = PairQuery | OriginalQuery | DiagnosticQuery | DuplicateQuery | OccurrenceQuery
-_SUMMARY = frozenset(list(ReportSection)[:7])
-DETAIL = frozenset(ReportSection) - _SUMMARY - {ReportSection.CONFIGURATION}
+_SUMMARY = frozenset(list(ReportSection)[:7]) | {ReportSection.CONFIGURATION}
+DETAIL = frozenset(ReportSection) - _SUMMARY
 _DISC = frozenset(
     {
         ReportSection.MISMATCHES,
@@ -94,6 +96,8 @@ _PAIRED = {
     ReportSection.CELLS,
     ReportSection.SOURCE_ONLY,
     ReportSection.TARGET_ONLY,
+    ReportSection.ERROR_PAIR_CELLS,
+    ReportSection.EVALUATED_CELLS,
 }
 _KEYLESS = {ReportSection.GROUPS, ReportSection.SURPLUS_GROUPS}
 _KEYED = {ReportSection.INVALID_KEYS, ReportSection.DUPLICATES}
@@ -116,7 +120,7 @@ def preset(
         case ReportType.SUMMARY:
             return _SUMMARY & applicable
         case ReportType.DETAILED:
-            return applicable - {ReportSection.SURPLUS_GROUPS}
+            return applicable - {ReportSection.SURPLUS_GROUPS, ReportSection.EVALUATED_CELLS}
         case ReportType.DISCREPANCY:
             return (_SUMMARY | _DISC) & applicable
         case ReportType.CUSTOM:
@@ -130,12 +134,23 @@ class CsvOptions:
     encoding: str = "utf-8-sig"
     raw: bool = False
     package: bool = True
+    acknowledge_raw: bool = False
 
     def __post_init__(self) -> None:
-        if self.delimiter not in (",", ";", "\t", "|"):
+        if self.delimiter != "\t" and (
+            len(self.delimiter) != 1
+            or not self.delimiter.isprintable()
+            or self.delimiter in ('"', " ")
+        ):
             raise ValueError("Choose a supported CSV delimiter.")
         if self.encoding not in ("utf-8-sig", "utf-8", "utf-16", "cp1252"):
             raise ValueError("Choose a supported CSV encoding.")
+        try:
+            self.delimiter.encode(self.encoding)
+        except UnicodeEncodeError:
+            raise ValueError("Choose a delimiter supported by the CSV encoding.") from None
+        if self.raw and not self.acknowledge_raw:
+            raise ValueError("Acknowledge that raw CSV can execute formulas in spreadsheets.")
 
 
 @dataclass(frozen=True, slots=True)
@@ -144,12 +159,18 @@ class JsonOptions:
 
 
 @dataclass(frozen=True, slots=True)
+class ExcelOptions:
+    charts: bool = True
+
+
+@dataclass(frozen=True, slots=True)
 class PdfOptions:
     landscape: bool = False
 
 
-type FormatOptions = CsvOptions | JsonOptions | PdfOptions
+type FormatOptions = CsvOptions | ExcelOptions | JsonOptions | PdfOptions
 _OPTIONS = {
+    ReportFormat.EXCEL: ExcelOptions,
     ReportFormat.CSV: CsvOptions,
     ReportFormat.JSON: JsonOptions,
     ReportFormat.PDF: PdfOptions,

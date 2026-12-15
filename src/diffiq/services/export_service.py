@@ -1,6 +1,6 @@
 """Authorized report generation and bounded session-owned artifact retention."""
 
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -113,6 +113,8 @@ class ReportInput:
     generated_at: datetime
     filename: str
     batches: Callable[..., Iterator[tuple[object, ...]]]
+    generation_id: UUID
+    checkpoint: Callable[[], None]
 
 
 @dataclass(frozen=True, slots=True)
@@ -138,6 +140,18 @@ class ArtifactSink:
     def checkpoint(self) -> None:
         """Writers call between bounded native work units."""
         self._checkpoint()
+
+    def staged(self) -> tuple[tuple[Artifact, bytes], ...]:
+        """Read closed candidate files for packaging without copying their contents."""
+        return tuple((item.info, item.content) for item in self._finish())
+
+    def check_working_bytes(self, size: int) -> None:
+        self.checkpoint()
+        if size > self._estimate.working_bytes:
+            raise ExportRejected(
+                ExportFailure.RESOURCE_LIMIT,
+                "The writer exceeded its working budget. Select less detail or another format.",
+            )
 
     @contextmanager
     def file(self, name: str) -> Iterator[Callable[[bytes], None]]:
@@ -165,12 +179,18 @@ class ArtifactSink:
                 raise ValueError("Write byte blocks only while the file is open.")
             self.checkpoint()
             size = len(candidate) + len(block)
-            if size > min(self._limits.artifact_bytes, self._estimate.largest_artifact_bytes) or (
-                self._total + size > min(self._limits.bundle_bytes, self._estimate.artifact_bytes)
-            ):
+            file_budget = min(self._limits.artifact_bytes, self._estimate.largest_artifact_bytes)
+            bundle_budget = min(self._limits.bundle_bytes, self._estimate.artifact_bytes)
+            if size > file_budget or self._total + size > bundle_budget:
                 self._rejection = ExportFailure.RESOURCE_LIMIT
+                reason = (
+                    f"{name} exceeded the per-file export budget."
+                    if size > file_budget
+                    else "The report exceeded the combined export bundle budget."
+                )
                 raise ExportRejected(
-                    ExportFailure.RESOURCE_LIMIT, "The writer exceeded its admitted output size."
+                    ExportFailure.RESOURCE_LIMIT,
+                    reason + " Select less detail or choose another format.",
                 )
             candidate.extend(block)
             digest.update(block)
@@ -228,10 +248,13 @@ class ExportService:
         lock: Callable[[], AbstractContextManager[object]],
         lookup: ResultLookup,
         limits: ExportLimits = ExportLimits(),
+        *,
+        writers: Iterable[ReportWriter] = (),
     ) -> None:
         self._lock = lock
         self._lookup = lookup
         self._limits = limits
+        self._writers = {writer.format: writer for writer in writers}
         self._active: UUID | None = None
         self._settings: ExportIntent | None = None
         self._bundle: ArtifactBundle | None = None
@@ -312,7 +335,7 @@ class ExportService:
     def generate(
         self,
         intent: ExportIntent,
-        writer: ReportWriter,
+        writer: ReportWriter | None = None,
         *,
         expected: ReportPreview | None = None,
         on_stage: Callable[[ExportStage], None] | None = None,
@@ -349,9 +372,11 @@ class ExportService:
 
         try:
             stage(ExportStage.PLANNING)
-            if writer.format is not intent.settings.format:
+            if writer is None:
+                writer = self._writers.get(intent.settings.format)
+            if writer is None or writer.format is not intent.settings.format:
                 raise ExportRejected(
-                    ExportFailure.INVALID_REQUEST, "Choose a writer for the selected format."
+                    ExportFailure.INVALID_REQUEST, "Choose an available report format."
                 )
             plan = self._plan(intent)
             if expected is not None and expected != plan.preview:
@@ -378,6 +403,8 @@ class ExportService:
                 generated,
                 intent.settings.default_name(meta.report_type, meta.executed_at, generated),
                 batches,
+                generation_id,
+                checkpoint,
             )
             stage(ExportStage.WRITING)
             sink = ArtifactSink(checkpoint, self._limits, estimate)

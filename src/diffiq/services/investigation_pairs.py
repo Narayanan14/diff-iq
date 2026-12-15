@@ -39,6 +39,7 @@ class PairView(StrEnum):
     RECORDS = "Paired records"
     MISMATCHES = "Mismatched cells"
     RULES = "Rule-based cells"
+    CELLS = "Evaluated cells"
 
 
 @dataclass(frozen=True, slots=True)
@@ -338,11 +339,12 @@ def cell_projection_refs(
         frames = []
         for index in indices:
             outcomes = codes[f"column_{index}"].gather(chunk)
-            mask = (
-                outcomes.is_in(MISMATCH_CODES)
-                if query.view is PairView.MISMATCHES
-                else _rule_mask(result, index, outcomes, pair_positions)
-            )
+            if query.view is PairView.CELLS:
+                mask = outcomes.is_not_null()
+            elif query.view is PairView.MISMATCHES:
+                mask = outcomes.is_in(MISMATCH_CODES)
+            else:
+                mask = _rule_mask(result, index, outcomes, pair_positions)
             if query.cell_outcome is not None:
                 mask &= outcomes == CELL_OUTCOMES.index(query.cell_outcome)
             if mask.any():
