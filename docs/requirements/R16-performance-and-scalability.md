@@ -104,6 +104,8 @@ Enforce resource settings at every applicable stage. Combine active-session, app
 - **R16-AC-010** — Benchmark reproducibility. Review or reproduce synthetic scenarios covering the approved workload matrix. Verify machine and workload context, stage and total times, throughput, peak memory and result size are recorded where applicable. Verify separate parsing, profiling and export timings and that reported performance claims cite measured results. (R16-FR-010, R16-FR-011, R16-BR-007)
 - **R16-AC-011** — Acceptance state separation. Compare an original execution and an acceptance reevaluation when the latter is available. Verify the reevaluation is identifiable as separate and the original outcome, configuration snapshot and acceptance result remain unchanged. (R16-BR-004)
 
+Qualify the completed R18 experience under [Decision 68](open-decisions.md#decision-68--remaining-release-sequence). Measure export preview, projection, format generation and delivery as separate stages, with peak memory, temporary artifact volume and concurrent result retention. Configured upload byte ceilings and provisional export defaults do not establish benchmark-qualified processing capacity.
+
 ## Dependencies
 
 [R01](R01-data-source-selection.md) and [R02](R02-data-ingestion-and-parsing.md) for input and parsing, [R03](R03-data-preview-and-profiling.md) for preview and profiling, [R04](R04-comparison-modes.md) and [R11](R11-reconciliation-engine.md) for matching and result invariants, [R12](R12-results-dashboard.md), [R13](R13-detailed-mismatch-analysis.md), and [R14](R14-report-generation-and-export.md) for navigation and reporting, [R17](R17-security-and-data-privacy.md) for session controls, and [R18](R18-ui-ux-design.md) for progress and rerun behaviour.

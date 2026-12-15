@@ -11,7 +11,7 @@
 | Runtime validation | Pending for dependency compatibility, correctness, security, resource lifetime, capacity and hosting. |
 | Product release | Readiness has not been established. Runtime, acceptance and environment evidence is still required. |
 
-This assessment preserves the full initial release scope and its 18 requirements. The baseline contains 475 granular specifications and 49 approved product decisions. Logical coverage is established for all 18 requirements, with pending decisions recorded against the owning components. R02 has moved to In Progress. Full acceptance remains Not Tested. [Canonical traceability](../requirements/traceability-matrix.md) · [Approved product decisions](../requirements/open-decisions.md#resolved-decisions)
+This assessment preserves the full initial release scope and its 18 requirements. The baseline contains 479 granular specifications and 68 approved product decisions. Logical coverage is established for all 18 requirements, with pending decisions recorded against the owning components. R02 has moved to In Progress. Full acceptance remains Not Tested. [Canonical traceability](../requirements/traceability-matrix.md) · [Approved product decisions](../requirements/open-decisions.md#resolved-decisions)
 
 ## Final architecture audit
 
@@ -68,6 +68,19 @@ The [decision log](../requirements/open-decisions.md) also tracks open settings 
 5. Accumulate executed requirement and lifecycle evidence as features land. Run the release gates on the actual candidate before claiming hosted or local release readiness.
 
 This order describes dependency edges and a recommended entry point. The approved requirements remain the implementation scope.
+
+## Remaining release roadmap
+
+| Order | Work | Exit focus |
+| --- | --- | --- |
+| 1 | R14 — Export and Reporting | Functional adapters, shared scope and provenance, initial resource and security controls, and export acceptance. [R14 readiness and checkpoints](export-architecture.md#design-readiness) |
+| 2 | R15 — Configuration Persistence | Versioned reusable reconciliation configuration, compatibility and confirmed application. R14 reads the applied result snapshot independently of R15 import. |
+| 3 | R18 — UI/UX Design | Application-wide UI, UX, branding and interaction consistency, including export and configuration. |
+| 4 | R16 — Performance and Scalability | Measure the final workflow, optimize indicated bottlenecks and qualify runtime capacity. Configured upload byte limits and provisional report limits are distinct from measured supported workloads. |
+| 5 | R17 — Security and Data Privacy | Verify and harden the complete application, including export serialization, delivery, authorization, isolation, cleanup and failure paths. |
+| 6 | Release readiness | Integrated regression, deployment qualification and release verification on the candidate revision. |
+
+[Decision 68](../requirements/open-decisions.md#decision-68--remaining-release-sequence) sets this order. R14 delivers functional safeguards before comprehensive R16 and R17 qualification.
 
 ## Technical risks and runtime validation
 

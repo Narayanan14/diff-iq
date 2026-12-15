@@ -14,7 +14,7 @@ An application export service authorizes a completed result and gives a format a
 
 ## Alternatives considered
 
-L-02 considered omission versus explicit inclusion of in-scope mode-inapplicable metrics. Decision 23 approved explicit status. Format-specific encodings and incremental writers are open implementation candidates.
+L-02 considered omission versus explicit inclusion of in-scope mode-inapplicable metrics. Decision 23 approved explicit status. [Decision 67](../../requirements/open-decisions.md#decision-67--r14-export-and-reporting) defines the product contract. Format schemas, incremental writers and owner-checked delivery remain implementation conditions.
 
 ## Decision rationale
 
@@ -22,7 +22,7 @@ Result-scoped reads preserve stored evidence and avoid recomputing canonical met
 
 ## Consequences
 
-Excel, CSV, JSON, PDF and standalone HTML follow approved applicability. PDF remains summary-only. A failed export leaves the authoritative result intact.
+Excel, CSV, JSON, PDF and standalone HTML follow approved applicability. PDF remains summary-only. A failed export leaves the authoritative result intact. Retain one latest successful bundle per session and invalidate it when its result is replaced, cleared or evicted. Publication and download both check result ownership.
 
 ## Trade-offs
 

@@ -78,6 +78,10 @@ sequenceDiagram
 
 Services invoke the same core validation, reconciliation and query semantics through their existing boundaries. The app entry point composes adapter dependencies. [Package dependency rules](project-structure.md#dependency-rules)
 
+### Export artifact ownership
+
+Reserve a separate one-per-session generation slot and retain the latest successful bundle only. Associate staged candidates and downloads with the session and pinned result. Recheck result authorization at publication and download. Revoke artifact access on result replacement, clearing and eviction before releasing leased resources. Coordinate both UI and application clear guards with the active slot. A failed generation preserves the reconciliation result and the prior bundle where capacity permits. [Export lifecycle](export-architecture.md#orchestration-and-adapter-contract)
+
 ## Latest-result retention
 
 M-04 Option B is approved. Retain only the latest successfully completed result within the active session, subject to capacity. Keep the execution snapshot and complete investigation and export evidence bound to that result. [Decision 21](../requirements/open-decisions.md#resolved-decisions) · [Result provenance](result-and-metrics-design.md#result-provenance-and-retention)

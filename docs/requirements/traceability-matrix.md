@@ -769,6 +769,7 @@ The new application tests extend R01-AC-003/005/006 and R02-AC-010/013/014/016 w
 | R14-FR-012 | Functional requirement | Offline HTML | — | — | — | Not Tested |
 | R14-FR-013 | Functional requirement | Report metadata | — | — | — | Not Tested |
 | R14-FR-014 | Functional requirement | On-demand lifecycle | — | — | — | Not Tested |
+| R14-FR-015 | Functional requirement | Export navigation | — | [Design](../architecture/export-architecture.md#orchestration-and-adapter-contract) | — | Not Tested |
 | R14-NFR-001 | Non-functional requirement | Resource and session controls | — | — | — | Not Tested |
 | R14-NFR-002 | Non-functional requirement | Export security and privacy | — | — | — | Not Tested |
 | R14-BR-001 | Business rule | Result and scope immutability | — | — | — | Not Tested |
@@ -790,6 +791,11 @@ The new application tests extend R01-AC-003/005/006 and R02-AC-010/013/014/016 w
 | R14-AC-012 | Acceptance criterion | Metadata and time | R14-FR-013, R14-FR-014, R14-NFR-002, R14-BR-001 | — | — | Not Tested |
 | R14-AC-013 | Acceptance criterion | Export lifecycle and failure | R14-FR-014, R14-NFR-001, R14-BR-005 | — | — | Not Tested |
 | R14-AC-014 | Acceptance criterion | Mode applicability | R14-FR-003, R14-BR-003, R14-BR-004, R11-FR-006 | — | — | Not Tested |
+| R14-AC-015 | Acceptance criterion | Navigation and generation | R14-FR-001, R14-FR-005, R14-FR-013, R14-FR-014, R14-FR-015, R14-NFR-001 | — | — | Not Tested |
+| R14-AC-016 | Acceptance criterion | Scope preview and coverage | R14-FR-005, R14-FR-012, R14-BR-001, R14-BR-005, R14-NFR-001 | — | — | Not Tested |
+| R14-AC-017 | Acceptance criterion | Authorized and atomic access | R14-FR-014, R14-NFR-001, R14-NFR-002, R14-BR-005 | — | — | Not Tested |
+
+[Decision 67](open-decisions.md#decision-67--r14-export-and-reporting) governs this section. The [readiness review](../architecture/export-architecture.md#design-readiness) defines the implementation conditions. R14 remains Not Started and Not Tested.
 
 ### R15 — [Configuration Persistence](R15-configuration-persistence.md)
 

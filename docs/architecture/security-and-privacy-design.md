@@ -37,6 +37,8 @@ M-04 retains only the latest successful result subject to capacity. Stale result
 
 M-06 disables explicit clearing in the UI and rejects it at the application boundary while reconciliation or export generation is active. Preserve confirmation when clearing becomes available. Recheck active ownership at confirmation, coordinated with admission. Inactivity alone cannot expire active work. Independently validate timeout handling, abandoned-session detection and expiry cleanup beyond browser closure. Cleanup scheduling, the proposed inactivity duration, warning feasibility and cancellation remain unverified. [Session design](session-and-state-management.md#lifecycle-and-cleanup) · [Approved clearing behavior](session-and-state-management.md#active-operation-clearing--m-06)
 
+R14 provides initial functional controls. R17 verifies the complete R18 experience and the full export path, including typed and context-aware output encoding, safe filenames and ZIP entries, owner-checked download and revocation, resource rejection, privacy and cleanup. [Export conditions](export-architecture.md#resource-and-delivery-conditions)
+
 ## Export and download controls
 
 | Format or stage | Control |

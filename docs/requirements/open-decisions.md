@@ -7,7 +7,7 @@ Open topics will be addressed through technical design validation and implementa
 - Execution identifier format
 - Physical result, eligibility and diagnostic representation, compact cell status encoding, memory trade-offs, and implementation of the approved cell evaluation order. [R16](R16-performance-and-scalability.md#open-technical-decisions)
 - Excel formula cache detection
-- Practical report generation limits, including detailed offline HTML size and feasibility of splitting oversized Excel results. [R14](R14-report-generation-and-export.md#open-technical-decisions)
+- Physical export budgets, including offline browser capacity and feasibility of Excel row partitioning under approved detail defaults. [R14](R14-report-generation-and-export.md#open-technical-decisions)
 - Session expiry, abandonment detection, cleanup scheduling and hosting-specific lifecycle. Validate the proposed configurable 30-minute inactivity timeout and feasible warning. Active reconciliation and exports remain protected. [R17](R17-security-and-data-privacy.md#open-technical-decisions)
 - Execution time-limit mechanism, hard timeout and worker isolation feasibility, and safe cancellation. The proposed 120-second target requires validation. [R16](R16-performance-and-scalability.md#open-technical-decisions)
 - Benchmark environment and workload validation, deployment-specific resource limits, throttling, and safe admission or deferral at application-wide capacity. The approved one-active-run-per-session rule applies independently. [R16](R16-performance-and-scalability.md#open-technical-decisions)
@@ -116,6 +116,8 @@ Decisions 42–45 resolve the profiling counts and denominators. See the [R03 re
 | 64. Column outcomes and Configurable acceptance | D37 Option A, clauses 1–5. | Product-owner approved. [Decision 64](#decision-64--column-outcomes-and-configurable-acceptance) closes M-01. |
 | 65. Overall Unmatched Rate | D38 Option A. | Product-owner approved. See [Decision 65](#decision-65--overall-unmatched-rate). |
 | 66. Result investigation design and defaults | Approved corrective design and mode-specific defaults. | Product-owner approved. See [Decision 66](#decision-66--result-investigation-design-and-defaults). |
+| 67. Export and reporting | Approved R14 experience and policies. | [Decision 67](#decision-67--r14-export-and-reporting) |
+| 68. Remaining release sequence | Complete R18 before R16 and R17 qualification. | [Decision 68](#decision-68--remaining-release-sequence) |
 
 ### M-02 resolution
 
@@ -446,3 +448,24 @@ The product owner approved five investigation sections and shared interactions. 
 Unmatched Records supports Source Only, Target Only and All Unmatched, with surplus groups and attributed contributors in keyless mode. Data Quality groups invalid keys, duplicate issues and conversion errors. Audit & Traceability brings together deduplication, rule-based matches, original-record traceability and execution details. Use context-aware controls, execution-scoped selection, stable paging and explicit full-execution, full-column and filtered populations. Show original values by default and offer prepared values and details where applicable. [R13](R13-detailed-mismatch-analysis.md) owns the investigation flow and [R18](R18-ui-ux-design.md) owns application-wide interaction and presentation standards.
 
 The read projections and percentage presentation are delivered independently of the section navigation, table selection and shared interaction state. Detailed and filtered reports depend on [R14](R14-report-generation-and-export.md).
+
+
+### Decision 67 — R14 export and reporting
+
+The product owner approved the [R14 report specification](R14-report-generation-and-export.md). The decisions below govern implementation. Physical encodings and capacity are implementation validation topics. Earlier proposals for format eligibility, scope and report layout are superseded where this decision specifies behavior.
+
+| Topic | Approved outcome |
+| --- | --- |
+| Placement | Dedicated Export & Reporting page and dashboard and applicable investigation shortcuts through one configuration and generation path. |
+| Report types | Summary, Detailed, Discrepancy and Custom, with mode-specific evidence and mandatory provenance. |
+| Scope | Complete Results for direct entry and Filtered Results by default from investigation. Resolve whole applicable sections before sorting and limits. Preview and disclose coverage. Preserve canonical metrics, verdict and execution status. |
+| Format eligibility and Excel | Five formats. PDF is summary only, including eligible Custom reports. One Excel workbook with a dashboard Overview, selectable evaluated-record layout, safe typed cells and feasible row splitting. |
+| CSV, JSON and ZIP | One CSV per selected applicable section, spreadsheet-safe by default. Strict versioned JSON. ZIP is packaging with a manifest and checksums. |
+| PDF and HTML | Paginated management PDF with static charts and standalone interactive offline HTML with up to 100 detail entries per section and bounded nested detail. |
+| Values and provenance | Original by default, Prepared or Both. Preserve rule evidence and standardized lineage. Retained stale and previous successful results use pinned evidence with a warning. |
+| Generation | Editable presets, applicable controls, explicit generation, retry, settings freshness, repeat download and safe filenames. |
+| Resources and security | Excel defaults to 10,000 detail entries per section, provisionally. CSV and JSON default to full detail, subject to admission. One active generation and one latest successful bundle per session, with atomic publication, owner-only access, invalidation and cleanup. |
+
+### Decision 68 — Remaining release sequence
+
+Complete R14, R15, R18, R16 and R17 in that order, followed by release readiness. R14 supplies functional export controls. R15 supplies reusable configuration persistence. R18 completes application-wide UX and branding before R16 capacity qualification and R17 comprehensive security verification. Release readiness covers integrated regression and deployment and release verification. [Implementation roadmap](../architecture/implementation-readiness.md#remaining-release-roadmap)
