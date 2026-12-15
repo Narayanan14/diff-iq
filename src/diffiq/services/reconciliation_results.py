@@ -237,7 +237,7 @@ def checked_result_size(result: ReconciliationResult, plan: ExecutionPlan) -> in
             ):
                 raise ValueError("Pair references do not match the pinned originals.")
         size += int(pairs.estimated_size() + cells.estimated_size())
-    return size
+    return size + (result.paired.rule_evidence_bytes if result.paired is not None else 0)
 
 
 def evidence_page(

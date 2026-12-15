@@ -41,6 +41,8 @@ R14 provides initial functional controls. R17 verifies the complete R18 experien
 
 ## Export and download controls
 
+The report delivery component sends authorized bytes in the owning Streamlit session and uses a transient browser blob for the download. The server exposes no report media route. Apply the artifact and delivery budgets before binding this component to a writer. Format writers still own spreadsheet safety, HTML escaping, strict JSON, ZIP validation and document-specific integrity. [Common foundation](export-architecture.md#common-export-foundation)
+
 | Format or stage | Control |
 | --- | --- |
 | Excel | Write untrusted text as data and preserve supported typed values. Disable automatic interpretation of untrusted values as formulas or links. Generate passive workbooks without macros or connections. |

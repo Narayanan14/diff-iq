@@ -17,7 +17,7 @@ All 18 requirements are approved at the product level and have individual specif
 | R11 | Reconciliation Engine | [R11 specification](R11-reconciliation-engine.md) | Approved | Documented | In Progress | [Admission](../../src/diffiq/services/comparison_setup.py) · [Preparation](../../src/diffiq/domain/reconciliation_preparation.py) · [Execution and publication](../../src/diffiq/services/comparison_setup.py) | [Scoped evidence](#r11-application-and-lifecycle-evidence) | Not Tested |
 | R12 | Results Dashboard | [R12 specification](R12-results-dashboard.md) | Approved | Documented | In Progress | [Dashboard](../../app/results_dashboard.py) | [Scoped evidence](#r12-dashboard-and-acceptance-evidence) | Not Tested |
 | R13 | Detailed Mismatch Analysis | [R13 specification](R13-detailed-mismatch-analysis.md) | Approved | Documented | Implemented | [Investigation](../../app/investigation_ui.py) · [Queries](../../src/diffiq/services/investigation_queries.py) | [Scoped evidence](#r13-mismatch-analysis-evidence) | Not Tested |
-| R14 | Report Generation and Export | [R14 specification](R14-report-generation-and-export.md) | Approved | Documented | Not Started | — | — | Not Tested |
+| R14 | Report Generation and Export | [R14 specification](R14-report-generation-and-export.md) | Approved | Documented | In Progress | [Common foundation](../architecture/export-architecture.md#common-export-foundation) | [Scoped checks](#r14-common-foundation-evidence) | Not Tested |
 | R15 | Configuration Persistence | [R15 specification](R15-configuration-persistence.md) | Approved | Documented | Not Started | — | — | Not Tested |
 | R16 | Performance and Scalability | [R16 specification](R16-performance-and-scalability.md) | Approved | Documented | Not Started | — | — | Not Tested |
 | R17 | Security and Data Privacy | [R17 specification](R17-security-and-data-privacy.md) | Approved | Documented | Not Started | — | — | Not Tested |
@@ -795,7 +795,17 @@ The new application tests extend R01-AC-003/005/006 and R02-AC-010/013/014/016 w
 | R14-AC-016 | Acceptance criterion | Scope preview and coverage | R14-FR-005, R14-FR-012, R14-BR-001, R14-BR-005, R14-NFR-001 | — | — | Not Tested |
 | R14-AC-017 | Acceptance criterion | Authorized and atomic access | R14-FR-014, R14-NFR-001, R14-NFR-002, R14-BR-005 | — | — | Not Tested |
 
-[Decision 67](open-decisions.md#decision-67--r14-export-and-reporting) governs this section. The [readiness review](../architecture/export-architecture.md#design-readiness) defines the implementation conditions. R14 remains Not Started and Not Tested.
+[Decision 67](open-decisions.md#decision-67--r14-export-and-reporting) governs this section. The [readiness review](../architecture/export-architecture.md#design-readiness) defines the implementation conditions. R14 is In Progress. Full acceptance remains Not Tested.
+
+#### R14 common foundation evidence
+
+| Acceptance scope | Executed foundation coverage | Still required |
+| --- | --- | --- |
+| R14-AC-003–005, R14-AC-014, R14-AC-016 | Exact selected values and pinned comparison evidence, full-scope ordering and limits, provisional Excel detail default, composite key and keyless contributor projection, and retained metric and verdict parity. | Verify each production writer's layouts, encodings and complete emitted scope. |
+| R14-AC-012–013, R14-AC-017 | Allowlisted metadata, stale retained result, coverage parity, bounded candidate output, atomic publication, repeat retrieval, cross-session service denial, and clear and replacement invalidation. Local browser verification used the session delivery adapter with a controlled writer. | Verify real writer failures and integrity, hosted expiry, resource behavior, and the production workflow. |
+| R14-AC-001, R14-AC-006–011, R14-AC-015 | Format and preset validation and the writer interface establish prerequisites. | Implement and verify production adapters and the Export & Reporting workflow. |
+
+[Focused foundation tests](../../tests/integration/test_export_foundation.py)
 
 ### R15 — [Configuration Persistence](R15-configuration-persistence.md)
 

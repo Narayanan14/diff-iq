@@ -167,6 +167,13 @@ def _position(result: ReconciliationResult, side: Side, record_id: int) -> int:
     return int(match.item())
 
 
+def cell_location_at(
+    result: ReconciliationResult, side: Side, position: int, column: ColumnBinding
+) -> RecordLocation:
+    dataset = result.preparation.prepared[side_index(side)].dataset
+    return _location(dataset.lineage.row(position, named=True), column.position)
+
+
 def reference_at(result: ReconciliationResult, side: Side, position: int) -> RecordRef:
     dataset = result.preparation.prepared[side_index(side)].dataset
     original = dataset.lineage.row(position, named=True)

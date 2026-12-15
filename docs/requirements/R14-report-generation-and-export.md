@@ -2,7 +2,7 @@
 
 ## Approval status
 
-Approved under [Decision 67](open-decisions.md#decision-67--r14-export-and-reporting). Implementation is Not Started. Verification is Not Tested.
+Approved under [Decision 67](open-decisions.md#decision-67--r14-export-and-reporting). Implementation is In Progress. Full verification is Not Tested. [Common export foundation](../architecture/export-architecture.md#common-export-foundation)
 
 ## Objective
 

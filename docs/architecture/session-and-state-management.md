@@ -80,6 +80,8 @@ Services invoke the same core validation, reconciliation and query semantics thr
 
 ### Export artifact ownership
 
+The export service is owned by the comparison session. It stages a bounded bundle in memory and publishes under the same lock that controls retained-result ownership. Replacing or evicting a result removes the associated download access and invalidates candidate publication. The session component authorizes delivery on each request. After explicit clear the application drops its references. Runtime expiry reclaims the session through Streamlit's disconnected-session storage lifecycle. [Common foundation](export-architecture.md#common-export-foundation)
+
 Reserve a separate one-per-session generation slot and retain the latest successful bundle only. Associate staged candidates and downloads with the session and pinned result. Recheck result authorization at publication and download. Revoke artifact access on result replacement, clearing and eviction before releasing leased resources. Coordinate both UI and application clear guards with the active slot. A failed generation preserves the reconciliation result and the prior bundle where capacity permits. [Export lifecycle](export-architecture.md#orchestration-and-adapter-contract)
 
 ## Latest-result retention

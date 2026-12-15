@@ -196,7 +196,7 @@ def key_components(
     )
 
 
-def _mapping_indices(
+def mapping_indices(
     result: ReconciliationResult, mappings: tuple[ColumnPair, ...]
 ) -> tuple[int, ...]:
     names = {mapping: index for index, (mapping, _) in enumerate(result.plan.rules)}
@@ -207,7 +207,7 @@ def _mapping_indices(
     )
 
 
-def _pair_ids(result: ReconciliationResult, query: PairQuery) -> pl.DataFrame:
+def pair_projection_ids(result: ReconciliationResult, query: PairQuery) -> pl.DataFrame:
     numeric = (
         query.sort is SortBy.MAGNITUDE
         or query.min_difference is not None
@@ -246,6 +246,32 @@ def _pair_context(result: ReconciliationResult, source: int, target: int) -> Pai
     )
 
 
+def record_projection_ids(
+    result: ReconciliationResult,
+    query: PairQuery,
+    indices: tuple[int, ...],
+    ids: pl.Series,
+) -> pl.Series:
+    assert result.paired is not None
+    codes = result.paired.cell_codes
+    if query.mappings or query.cell_outcome is not None:
+        selected = [f"column_{index}" for index in indices]
+        wanted = (
+            MISMATCH_CODES
+            if query.cell_outcome is None
+            else (CELL_OUTCOMES.index(query.cell_outcome),)
+        )
+        if not selected:
+            return ids.head(0)
+        ids = ids.filter(
+            codes.select(selected)[ids]
+            .select(pl.any_horizontal(pl.col(name).is_in(wanted) for name in selected))
+            .to_series()
+        )
+
+    return ids
+
+
 def _record_rows(
     result: ReconciliationResult,
     query: PairQuery,
@@ -257,20 +283,7 @@ def _record_rows(
     assert result.paired is not None
     codes = result.paired.cell_codes
     pairs = result.paired.pairs
-    if query.mappings or query.cell_outcome is not None:
-        selected = [f"column_{index}" for index in indices]
-        wanted = (
-            MISMATCH_CODES
-            if query.cell_outcome is None
-            else (CELL_OUTCOMES.index(query.cell_outcome),)
-        )
-        if not selected:
-            return (), 0
-        ids = ids.filter(
-            codes.select(selected)[ids]
-            .select(pl.any_horizontal(pl.col(name).is_in(wanted) for name in selected))
-            .to_series()
-        )
+    ids = record_projection_ids(result, query, indices, ids)
 
     def hydrate() -> Iterator[PairRow]:
         for pair_id in ids.slice(offset, limit):
@@ -310,7 +323,7 @@ def _rule_mask(
     return mask
 
 
-def _cell_references(
+def cell_projection_refs(
     result: ReconciliationResult, query: PairQuery, indices: tuple[int, ...], ids: pl.Series
 ) -> Iterator[pl.DataFrame]:
     assert result.paired is not None
@@ -364,12 +377,12 @@ def pair_projection(
     if result.paired is None:
         raise ValueError("Paired records and cells are unavailable in keyless mode.")
     query = scope.query
-    indices = _mapping_indices(result, query.mappings)
-    ids = _pair_ids(result, query)["reference"]
+    indices = mapping_indices(result, query.mappings)
+    ids = pair_projection_ids(result, query)["reference"]
     if query.view is PairView.RECORDS:
         items, total = _record_rows(result, query, indices, ids, offset, limit)
         return ProjectionPage(scope, bounded(items, total).items, total, offset)
-    refs, total = _selected_rows(_cell_references(result, query, indices, ids), offset, limit)
+    refs, total = _selected_rows(cell_projection_refs(result, query, indices, ids), offset, limit)
     pairs = result.paired.pairs.select("source_position", "target_position")
 
     def hydrate() -> Iterator[CellRow]:

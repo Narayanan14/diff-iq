@@ -73,6 +73,7 @@ from diffiq.services.comparison_probe import ComparisonProbe, ProbePlan, evaluat
 from diffiq.services.dataset_ingestion import DatasetIngestion
 from diffiq.services.dataset_selection import DatasetSelection
 from diffiq.services.duplicate_analysis import DuplicateAnalysis, DuplicateLimits
+from diffiq.services.export_service import ExportService
 from diffiq.services.investigation_evidence import (
     DetailPage,
     FieldDetail,
@@ -166,6 +167,7 @@ class ComparisonSetup:
         self._execution_state: ExecutionState | None = None
         self._result: ReconciliationResult | None = None
         self._result_bytes = 0
+        self.exports = ExportService(self._selection.locked, self._export_snapshot)
         self._evicted_result: UUID | None = None
         self.schema = SchemaComparison(
             selection, ingestion, lambda: self._settings.schema, schema_limits
@@ -835,8 +837,9 @@ class ComparisonSetup:
         if not confirmed:
             return False
         with self._selection.locked():
-            if self.execution_active or self._ingestion.busy:
+            if self.execution_active or self._ingestion.busy or self.exports.active:
                 raise ValueError("Wait for the active operation before clearing this session.")
+            self.exports.revoke()
             self._result = None
             self._result_bytes = 0
             self._evicted_result = None
@@ -963,6 +966,16 @@ class ComparisonSetup:
             if result is None or result.plan.attempt_id != execution_id:
                 raise ValueError("The requested result is unavailable in this session.")
             return result
+
+    def _export_snapshot(self, execution_id: UUID) -> tuple[ReconciliationResult, bool, bool]:
+        with self._selection.locked():
+            result = self._investigation_snapshot(execution_id)
+            state = self._execution_state
+            return (
+                result,
+                self._result_is_current(result.plan),
+                state is not None and isinstance(state.status, ExecutionFailure),
+            )
 
     def investigate(
         self, scope: ResultScope, *, offset: int = 0, limit: int = 25
@@ -1118,6 +1131,7 @@ class ComparisonSetup:
                     self._result_bytes + plan.estimated_work_bytes > plan.limits.work_bytes
                 ):
                     self._evicted_result = self._result.plan.attempt_id
+                    self.exports.revoke()
                     self._result = None
                     self._result_bytes = 0
             try:
@@ -1190,6 +1204,18 @@ class ComparisonSetup:
                 )
                 component_cells += cells
                 work_bytes += work
+            effective_rules = self.effective_rules()
+            if self._settings.mode is not ComparisonMode.KEYLESS:
+                # Execution-time rule evidence coexists with temporary exact operands.
+                pair_bound = min(source.row_count, target.row_count)
+                work_bytes += pair_bound * sum(
+                    2048 if rules.rounding else 128
+                    for _, rules in effective_rules
+                    if rules.rounding
+                    or rules.absolute is not None
+                    or rules.relative is not None
+                    or rules.temporal
+                )
             if (
                 work_bytes > self._probe_limits.work_bytes
                 or component_cells > self._probe_limits.component_cells
@@ -1197,6 +1223,14 @@ class ComparisonSetup:
                 return self._reject_execution(
                     "EXECUTION_LIMIT",
                     "Preparation exceeds its work budget. Reduce input size or scope.",
+                )
+            if (
+                self.exports.active
+                and self._result_bytes + work_bytes > self._probe_limits.work_bytes
+            ):
+                return self._reject_execution(
+                    "EXPORT_PINS_RESULT",
+                    "Wait for the active report. Its pinned result and this run exceed the work budget.",
                 )
             keys = (
                 self._settings.key.pairs if self._settings.mode is ComparisonMode.KEY_BASED else ()
@@ -1246,7 +1280,7 @@ class ComparisonSetup:
                 schema,
                 mapping,
                 keys,
-                self.effective_rules(),
+                effective_rules,
                 self._strict_pairs(self._settings.normalization),
                 self._probe_limits,
                 tuple(notices),
@@ -1414,6 +1448,7 @@ class ComparisonSetup:
                     )
                 if publish:
                     if attempt.result is not None:
+                        self.exports.revoke()
                         self._result, self._result_bytes = attempt.result, size
                         attempt = replace(attempt, stage=ExecutionStage.PUBLICATION)
                     self._execution_state = self._state_for(attempt)

@@ -283,11 +283,7 @@ def _decision(result: ReconciliationResult, side: Side, position: int) -> Dedupl
     )
 
 
-def original_projection(
-    result: ReconciliationResult, scope: ProjectionScope[OriginalQuery], offset: int, limit: int
-) -> ProjectionPage[OriginalQuery, OriginalRow]:
-    check_scope(result, scope, offset, limit)
-    query = scope.query
+def original_relation(result: ReconciliationResult, query: OriginalQuery) -> pl.DataFrame:
     view = query.view
     search = _term(query.search)
     if view is OriginalView.UNMATCHED and result.keyless is not None:
@@ -327,6 +323,16 @@ def original_projection(
         nulls_last=True,
     )
 
+    return rows
+
+
+def original_projection(
+    result: ReconciliationResult, scope: ProjectionScope[OriginalQuery], offset: int, limit: int
+) -> ProjectionPage[OriginalQuery, OriginalRow]:
+    check_scope(result, scope, offset, limit)
+    view = scope.query.view
+    rows = original_relation(result, scope.query)
+
     def hydrate() -> Iterator[OriginalRow]:
         for row in rows.slice(offset, limit).iter_rows(named=True):
             side = _SIDES[row["side"]]
@@ -363,7 +369,9 @@ def _duplicate_status() -> pl.Expr:
     )
 
 
-def _duplicate_relation(result: ReconciliationResult, search: str) -> pl.DataFrame:
+def duplicate_relation(
+    result: ReconciliationResult, search: str, *, include_key_columns: bool = False
+) -> pl.DataFrame:
     assert result.paired is not None
     sides = []
     pairs = result.paired.pairs.select("pair_id", "basis")
@@ -405,7 +413,7 @@ def _duplicate_relation(result: ReconciliationResult, search: str) -> pl.DataFra
     if search:
         group = group.filter(pl.col("found")).drop("found")
     return (
-        group.drop(key_names)
+        (group if include_key_columns else group.drop(key_names))
         .with_columns(_duplicate_status())
         .sort("source_ref", "target_ref", nulls_last=True)
     )
@@ -417,7 +425,7 @@ def duplicate_projection(
     check_scope(result, scope, offset, limit)
     if not result.plan.keys:
         raise ValueError("Reconciliation duplicate groups require keyed comparison.")
-    groups = _duplicate_relation(result, _term(scope.query.search))
+    groups = duplicate_relation(result, _term(scope.query.search))
     if scope.query.status is not None:
         groups = groups.filter(pl.col("status") == scope.query.status)
 
@@ -448,13 +456,9 @@ def duplicate_projection(
     return ProjectionPage(scope, bounded(hydrate(), groups.height).items, groups.height, offset)
 
 
-def occurrence_projection(
-    result: ReconciliationResult, scope: ProjectionScope[OccurrenceQuery], offset: int, limit: int
-) -> ProjectionPage[OccurrenceQuery, OccurrenceRow]:
-    check_scope(result, scope, offset, limit)
+def occurrence_relation(result: ReconciliationResult, query: OccurrenceQuery) -> pl.DataFrame:
     if result.keyless is None:
         raise ValueError("Occurrence groups are available in keyless mode.")
-    query = scope.query
     search = _term(query.search)
     groups = result.keyless.groups.select(
         "group_id",
@@ -480,7 +484,14 @@ def occurrence_projection(
             members.append(_find_originals(result, side, rows, search).select("group_id"))
         counts = pl.concat(members).group_by("group_id").len(name="matching_contributors")
         groups = groups.join(counts, on="group_id", how="inner")
-    groups = groups.sort("group_id")
+    return groups.sort("group_id")
+
+
+def occurrence_projection(
+    result: ReconciliationResult, scope: ProjectionScope[OccurrenceQuery], offset: int, limit: int
+) -> ProjectionPage[OccurrenceQuery, OccurrenceRow]:
+    check_scope(result, scope, offset, limit)
+    groups = occurrence_relation(result, scope.query)
     items = (
         OccurrenceRow(**row)
         for row in groups.slice(offset, limit)
@@ -494,7 +505,7 @@ def occurrence_projection(
     return ProjectionPage(scope, bounded(items, groups.height).items, groups.height, offset)
 
 
-def _diagnostic_rows(
+def diagnostic_relations(
     result: ReconciliationResult, side: Side, query: DiagnosticQuery, search: str
 ) -> Iterator[tuple[pl.DataFrame, int]]:
     prepared = result.preparation.prepared[side_index(side)]
@@ -560,7 +571,7 @@ def diagnostic_projection(
     selected: list[tuple[Side, int, int]] = []
     total = affected = 0
     for side in sides:
-        for rows, count in _diagnostic_rows(result, side, query, search):
+        for rows, count in diagnostic_relations(result, side, query, search):
             start = max(0, offset - total)
             take = min(rows.height - start, limit - len(selected))
             if take > 0:

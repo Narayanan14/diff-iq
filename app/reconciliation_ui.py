@@ -71,6 +71,9 @@ def show_reconciliation(setup: ComparisonSetup) -> None:
 
 
 def show_clear_session(setup: ComparisonSetup) -> None:
+    if setup.exports.active:
+        st.caption("Clearing is unavailable while report generation is active.")
+        return
     if setup.execution_active:
         st.caption("Clearing is unavailable while reconciliation is active.")
         return

@@ -1,6 +1,7 @@
 """Keyed and positional reconciliation with compact R10 outcomes."""
 
 from dataclasses import dataclass, field
+from decimal import Decimal
 
 import polars as pl
 
@@ -46,9 +47,40 @@ _PAIR_OUTCOMES = (
 
 
 @dataclass(frozen=True, slots=True)
+class AppliedRuleFacts:
+    rounded: tuple[Decimal, Decimal] | None = None
+    checks: tuple[tuple[str, bool], ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
 class PairedEvidence:
     _pairs: pl.DataFrame = field(repr=False)
     _cells: pl.DataFrame = field(repr=False)
+    _rule_facts: tuple[pl.DataFrame | None, ...] = field(default=(), repr=False)
+
+    @property
+    def rule_evidence_bytes(self) -> int:
+        return sum(int(frame.estimated_size()) for frame in self._rule_facts if frame is not None)
+
+    def rule_facts(self, pair_id: int, column_index: int) -> AppliedRuleFacts:
+        if len(self._rule_facts) != self._cells.width - 1:
+            raise ValueError("Execution-time comparison details are unavailable.")
+        facts = self._rule_facts[column_index]
+        if facts is None:
+            return AppliedRuleFacts()
+        source, target, checks = facts.row(pair_id)
+        return AppliedRuleFacts(
+            (Decimal(source), Decimal(target)) if source is not None else None,
+            tuple(
+                (label, digit == "1")
+                for label, digit in zip(
+                    ("Absolute tolerance", "Relative tolerance", "Temporal tolerance"),
+                    checks,
+                    strict=True,
+                )
+                if digit != "-"
+            ),
+        )
 
     @property
     def pairs(self) -> pl.DataFrame:
@@ -182,12 +214,14 @@ def _classify(
     pairs = pairs.sort(SOURCE).with_row_index("pair_id")
     precedence = bytearray(pairs.height)
     cell_codes = [pairs["pair_id"]]
+    retained_facts: list[pl.DataFrame | None] = []
     source_positions, target_positions = pairs[SOURCE], pairs[TARGET]
     source_ids = preparation.prepared[0].record_ids.gather(source_positions)
     target_ids = preparation.prepared[1].record_ids.gather(target_positions)
     for index, (pair, rules) in enumerate(plan.rules):
         if pairs.is_empty():
             cell_codes.append(pl.Series(f"column_{index}", [], dtype=pl.UInt8))
+            retained_facts.append(None)
             continue
         left = semantic_column(preparation.prepared[0], pair.source, plan.source.epoch)[
             source_positions
@@ -196,6 +230,14 @@ def _classify(
             target_positions
         ]
         codes = bytearray(pairs.height)
+        facts: list[tuple[str | None, str | None, str]] | None = (
+            []
+            if rules.rounding
+            or rules.absolute is not None
+            or rules.relative is not None
+            or rules.temporal
+            else None
+        )
         for row, (source_id, target_id, source, target) in enumerate(
             zip(source_ids, target_ids, left.iter_rows(), right.iter_rows(), strict=True)
         ):
@@ -205,10 +247,40 @@ def _classify(
                 rules,
             )
             codes[row] = _CELL_CODES[cell.outcome]
+            if facts is not None:
+                left_rounded, right_rounded = (
+                    (str(cell.rounded[0]), str(cell.rounded[1]))
+                    if cell.rounded is not None
+                    else (None, None)
+                )
+                checks = dict(cell.checks)
+                facts.append(
+                    (
+                        left_rounded,
+                        right_rounded,
+                        "".join(
+                            "-" if label not in checks else ("1" if checks[label] else "0")
+                            for label in (
+                                "Absolute tolerance",
+                                "Relative tolerance",
+                                "Temporal tolerance",
+                            )
+                        ),
+                    )
+                )
             precedence[row] = max(
                 precedence[row], _PRECEDENCE[cell.outcome], int(cell.normalized_null)
             )
         cell_codes.append(pl.Series(f"column_{index}", list(codes), dtype=pl.UInt8))
+        retained_facts.append(
+            None
+            if facts is None
+            else pl.DataFrame(
+                facts,
+                schema={"source": pl.String, "target": pl.String, "checks": pl.String},
+                orient="row",
+            )
+        )
     outcome = pl.Series(
         "outcome", [_PAIR_OUTCOMES[rank].value for rank in precedence], dtype=pl.String
     )
@@ -217,6 +289,7 @@ def _classify(
             source_ids.alias("source_record_id"), target_ids.alias("target_record_id"), outcome
         ),
         pl.DataFrame(cell_codes),
+        tuple(retained_facts),
     )
 
 

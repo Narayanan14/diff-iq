@@ -73,7 +73,7 @@ This order describes dependency edges and a recommended entry point. The approve
 
 | Order | Work | Exit focus |
 | --- | --- | --- |
-| 1 | R14 — Export and Reporting | Functional adapters, shared scope and provenance, initial resource and security controls, and export acceptance. [R14 readiness and checkpoints](export-architecture.md#design-readiness) |
+| 1 | R14 — Export and Reporting | Functional adapters, shared scope and provenance, initial resource and security controls, and export acceptance. [R14 common foundation and remaining checkpoints](export-architecture.md#common-export-foundation) |
 | 2 | R15 — Configuration Persistence | Versioned reusable reconciliation configuration, compatibility and confirmed application. R14 reads the applied result snapshot independently of R15 import. |
 | 3 | R18 — UI/UX Design | Application-wide UI, UX, branding and interaction consistency, including export and configuration. |
 | 4 | R16 — Performance and Scalability | Measure the final workflow, optimize indicated bottlenecks and qualify runtime capacity. Configured upload byte limits and provisional report limits are distinct from measured supported workloads. |
