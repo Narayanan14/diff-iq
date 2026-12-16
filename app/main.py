@@ -34,7 +34,9 @@ from diffiq.domain.schema import (
 )
 from diffiq.infrastructure.reports.csv_report import CsvReportWriter
 from diffiq.infrastructure.reports.excel_report import ExcelReportWriter
+from diffiq.infrastructure.reports.html_report import HtmlReportWriter
 from diffiq.infrastructure.reports.json_report import JsonReportWriter
+from diffiq.infrastructure.reports.pdf_report import PdfReportWriter
 from diffiq.infrastructure.session_resources import SessionResources
 from diffiq.ingestion.delimited import inspect_delimited
 from diffiq.ingestion.delimited_parser import parse_delimited
@@ -141,7 +143,13 @@ def _session_selection() -> DatasetSelection:
             owner,
             st.session_state.dataset_selection,
             st.session_state.dataset_ingestion,
-            report_writers=(ExcelReportWriter(), CsvReportWriter(), JsonReportWriter()),
+            report_writers=(
+                ExcelReportWriter(),
+                CsvReportWriter(),
+                JsonReportWriter(),
+                PdfReportWriter(),
+                HtmlReportWriter(),
+            ),
             schema_limits=SchemaLimits.model_validate(
                 {"work_bytes": environ.get("DIFFIQ_SCHEMA_WORK_BYTES", SchemaLimits().work_bytes)}
             ),

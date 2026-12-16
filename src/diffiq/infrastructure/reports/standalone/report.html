@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-{{ script_hash }}'; style-src 'sha256-{{ style_hash }}'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>DiffIQ Reconciliation Report</title>
+<style>{{ style | safe }}</style>
+</head>
+<body>
+<header class="banner">
+  <div class="shell">
+    <p class="brand">DiffIQ</p>
+    <h1>Reconciliation Report</h1>
+    <div id="overview" class="overview"></div>
+    <p class="notice">This report may contain sensitive dataset data.</p>
+  </div>
+</header>
+<div class="shell layout">
+  <nav aria-label="Report sections"><strong>In this report</strong><ul id="navigation"></ul></nav>
+  <main id="report"><noscript>Enable JavaScript in your browser to view the offline report.</noscript></main>
+</div>
+<script type="application/json" id="report-data"><!--DIFFIQ_REPORT_DATA--></script>
+<script>{{ script | safe }}</script>
+</body>
+</html>

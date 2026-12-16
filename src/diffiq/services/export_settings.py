@@ -166,6 +166,7 @@ class ExcelOptions:
 @dataclass(frozen=True, slots=True)
 class PdfOptions:
     landscape: bool = False
+    charts: bool = True
 
 
 type FormatOptions = CsvOptions | ExcelOptions | JsonOptions | PdfOptions
