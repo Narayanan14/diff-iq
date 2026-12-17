@@ -8,8 +8,10 @@ from uuid import uuid4
 import polars as pl
 import streamlit as st
 from comparison_rules_ui import show_comparison_rules
+from export_ui import show_export
 from normalization_ui import show_normalization, show_preparation
-from reconciliation_ui import show_clear_session, show_reconciliation, workspace_key
+from reconciliation_ui import show_clear_session, show_reconciliation
+from workflow_navigation import EXPORT_TAB, workspace_key
 
 from diffiq import __version__
 from diffiq.domain.comparison import ComparisonMode
@@ -1311,8 +1313,8 @@ def main() -> None:
         if state is not None:
             st.text(f"Execution stage: {state.stage.value.replace('_', ' ')}")
         return
-    data_sources, comparison_setup, reconciliation = st.tabs(
-        ["Data Sources", "Comparison Setup", "Reconciliation"],
+    data_sources, comparison_setup, reconciliation, reporting = st.tabs(
+        ["Data Sources", "Comparison Setup", "Reconciliation", EXPORT_TAB],
         key=workspace_key("workflow_step"),
         on_change="rerun",
     )
@@ -1332,6 +1334,10 @@ def main() -> None:
     with reconciliation:
         if reconciliation.open:
             show_reconciliation(setup)
+            show_clear_session(setup)
+    with reporting:
+        if reporting.open:
+            show_export(setup)
             show_clear_session(setup)
 
 

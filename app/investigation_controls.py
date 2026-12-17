@@ -55,39 +55,40 @@ RECORD_LABELS = {
 }
 
 
-def preferences() -> dict[str, object]:
-    return cast(dict[str, object], st.session_state.setdefault(PREFERENCES, {}))
+def preferences(store: str = PREFERENCES) -> dict[str, object]:
+    return cast(dict[str, object], st.session_state.setdefault(store, {}))
 
 
 @dataclass(frozen=True)
 class Controls:
     prefix: str
+    store: str = PREFERENCES
 
     def child(self, name: str) -> "Controls":
-        return Controls(f"{self.prefix}/{name}")
+        return Controls(f"{self.prefix}/{name}", self.store)
 
     def key(self, name: str) -> str:
         return f"{self.prefix}/{name}"
 
     def seed(self, name: str, value: object) -> None:
         key = self.key(name)
-        preferences()[key] = value
+        preferences(self.store)[key] = value
         st.session_state[key] = value
 
     def remember(self, name: str) -> None:
         key = self.key(name)
-        preferences()[key] = st.session_state[key]
+        preferences(self.store)[key] = st.session_state[key]
 
     def input(self, name: str, default: object) -> dict[str, Any]:
         key = self.key(name)
         if key not in st.session_state:
-            st.session_state[key] = preferences().get(key, default)
+            st.session_state[key] = preferences(self.store).get(key, default)
         return {"key": key, "on_change": self.remember, "args": (name,)}
 
     def reset(self) -> None:
-        for key in tuple(preferences()):
+        for key in tuple(preferences(self.store)):
             if key.startswith(self.prefix + "/"):
-                preferences().pop(key)
+                preferences(self.store).pop(key)
         for widget_key in tuple(st.session_state):
             if isinstance(widget_key, str) and widget_key.startswith(self.prefix + "/"):
                 st.session_state.pop(widget_key)
@@ -123,7 +124,7 @@ class Controls:
             options.append(SortBy.MISMATCHES)
         if numeric:
             options.append(SortBy.MAGNITUDE)
-        if preferences().get(self.key("sort"), SortBy.REFERENCE) not in options:
+        if preferences(self.store).get(self.key("sort"), SortBy.REFERENCE) not in options:
             self.seed("sort", SortBy.REFERENCE)
         selected = st.selectbox("Sort by", options, **self.input("sort", SortBy.REFERENCE))
         return selected, st.checkbox("Descending", **self.input("descending", False))

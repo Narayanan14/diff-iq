@@ -1,11 +1,21 @@
 """Bounded delivery over the owning Streamlit session's component channel."""
 
 from base64 import b64encode
-from uuid import UUID
+from pathlib import PurePosixPath
+from uuid import UUID, uuid4
 
 import streamlit as st
 
 from diffiq.services.export_service import Artifact, ExportRejected, ExportService
+
+_CONTENT_TYPES = {
+    ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    ".csv": "text/csv",
+    ".zip": "application/zip",
+    ".json": "application/json",
+    ".pdf": "application/pdf",
+    ".html": "text/html",
+}
 
 _DOWNLOAD = st.components.v2.component(
     "diffiq_artifact_download",
@@ -18,7 +28,7 @@ export default function({ parentElement, data, setTriggerValue }) {
     if (!data.body || button.dataset.delivered === data.delivery) return;
     button.dataset.delivered = data.delivery;
     const bytes = Uint8Array.from(atob(data.body), char => char.charCodeAt(0));
-    const url = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }));
+    const url = URL.createObjectURL(new Blob([bytes], { type: data.contentType }));
     const link = document.createElement('a');
     link.href = url;
     link.download = data.name;
@@ -33,7 +43,6 @@ def artifact_download(exports: ExportService, generation: UUID, artifact: Artifa
     """Render one file action and reauthorize the exact file on each click."""
     key = f"download_{artifact.id}"
     request_key = f"{key}_requested"
-    counter_key = f"{key}_delivered"
 
     def request() -> None:
         st.session_state[request_key] = True
@@ -45,11 +54,10 @@ def artifact_download(exports: ExportService, generation: UUID, artifact: Artifa
         except ExportRejected:
             st.warning("This export file is no longer available.")
         else:
-            counter = st.session_state.get(counter_key, 0) + 1
-            st.session_state[counter_key] = counter
             data = {
                 "name": info.name,
                 "body": b64encode(body).decode("ascii"),
-                "delivery": str(counter),
+                "delivery": uuid4().hex,
+                "contentType": _CONTENT_TYPES[PurePosixPath(info.name).suffix.lower()],
             }
     _DOWNLOAD(key=key, data=data, on_request_change=request)

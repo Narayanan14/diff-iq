@@ -273,9 +273,10 @@ class ExportService:
             self._files = ()
             self._settings = None
 
-    def settings_changed(self, intent: ExportIntent) -> None:
+    def settings_changed(self, intent: ExportIntent | None) -> None:
         with self._lock():
-            self._lookup(intent.execution_id)
+            if intent is not None:
+                self._lookup(intent.execution_id)
             self._settings = intent
 
     def bundle(self) -> ArtifactBundle | None:

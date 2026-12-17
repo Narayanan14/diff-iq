@@ -169,12 +169,18 @@ class PdfOptions:
     charts: bool = True
 
 
-type FormatOptions = CsvOptions | ExcelOptions | JsonOptions | PdfOptions
+@dataclass(frozen=True, slots=True)
+class HtmlOptions:
+    charts: bool = True
+
+
+type FormatOptions = CsvOptions | ExcelOptions | JsonOptions | PdfOptions | HtmlOptions
 _OPTIONS = {
     ReportFormat.EXCEL: ExcelOptions,
     ReportFormat.CSV: CsvOptions,
     ReportFormat.JSON: JsonOptions,
     ReportFormat.PDF: PdfOptions,
+    ReportFormat.HTML: HtmlOptions,
 }
 _DEVICES = re.compile(r"(?i)(?:aux|con|nul|prn|com[1-9]|lpt[1-9])(?:\.|$)")
 _FILENAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9 ._-]{0,119}\Z")

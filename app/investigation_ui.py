@@ -2,12 +2,11 @@
 
 from collections import Counter
 from collections.abc import Callable
-from dataclasses import dataclass
-from decimal import Decimal, InvalidOperation
-from fractions import Fraction
+from dataclasses import dataclass, replace
 from typing import cast
 
 import streamlit as st
+from export_filters import difference_bound
 from investigation_controls import (
     CELL_LABELS,
     PREFERENCES,
@@ -32,6 +31,7 @@ from investigation_controls import (
 from investigation_details import inspect_cell, inspect_original, inspect_pair, show_signature
 from metric_format import format_percentage
 from results_dashboard import show_execution_overview
+from workflow_navigation import export_shortcut
 
 from diffiq.domain.comparison import ComparisonMode
 from diffiq.domain.comparison_evaluation import Outcome
@@ -39,6 +39,16 @@ from diffiq.domain.mapping import ColumnPair
 from diffiq.domain.matching_inputs import RecordOutcome
 from diffiq.domain.sources import Side
 from diffiq.services.comparison_setup import ComparisonSetup
+from diffiq.services.export_settings import (
+    ExportIntent,
+    ExportSettings,
+    ReportFormat,
+    ReportSection,
+    ReportType,
+    Scope,
+    SectionQuery,
+    Values,
+)
 from diffiq.services.investigation_evidence import RecordFields
 from diffiq.services.investigation_originals import (
     DiagnosticQuery,
@@ -160,19 +170,25 @@ def _summary(inv: Investigation, controls: Controls) -> None:
     )
 
 
-def _bound(value: str) -> Fraction | None:
-    if not value.strip():
-        return None
-    try:
-        number = Decimal(value)
-    except InvalidOperation:
-        raise ValueError("Enter a finite decimal difference bound.") from None
-    exponent = number.as_tuple().exponent
-    if not isinstance(exponent, int) or abs(exponent) > 400:
-        raise ValueError(
-            "Enter a finite decimal difference bound with an exponent from −400 to 400."
-        )
-    return Fraction(number)
+def _export(
+    inv: Investigation,
+    controls: Controls,
+    name: str,
+    view: ValueView,
+    *filters: tuple[ReportSection, SectionQuery],
+) -> None:
+    intent = ExportIntent(
+        inv.result.execution_id,
+        ExportSettings(
+            ReportType.CUSTOM,
+            ReportFormat.EXCEL,
+            frozenset({ReportSection.EXECUTION, *(section for section, _ in filters)}),
+            Scope.FILTERED,
+            filters,
+            Values(view.lower()),
+        ),
+    )
+    export_shortcut(name, controls.key("export"), intent)
 
 
 def _cell_filters(inv: Investigation, controls: Controls, view: PairView) -> PairQuery:
@@ -198,7 +214,7 @@ def _cell_filters(inv: Investigation, controls: Controls, view: PairView) -> Pai
                 st.text_input("Maximum difference", max_chars=64, **controls.input("maximum", ""))
         for name in ("minimum", "maximum"):
             # The bounds stay in force while the controls are collapsed.
-            value = _bound(str(preferences().get(controls.key(name), "")))
+            value = difference_bound(str(preferences().get(controls.key(name), "")))
             if name == "minimum":
                 low = value
             else:
@@ -222,6 +238,13 @@ def _cells(inv: Investigation, controls: Controls, *, rules: bool = False) -> No
     st.subheader("Rule-based cell matches" if rules else "Consolidated mismatch details")
     query = _cell_filters(inv, controls, PairView.RULES if rules else PairView.MISMATCHES)
     view = controls.values()
+    _export(
+        inv,
+        controls,
+        "Export rule-based matches" if rules else "Export mismatched cells",
+        view,
+        (ReportSection.RULE_MATCHES if rules else ReportSection.CELLS, query),
+    )
     count = len(query.mappings) or len(inv.labels)
     scope = inv.scope(query)
     page, size = list_page(
@@ -311,6 +334,18 @@ def _records(inv: Investigation, controls: Controls) -> None:
         sort=sort,
         descending=descending,
     )
+    _export(
+        inv,
+        controls,
+        "Export filtered records",
+        view,
+        (
+            ReportSection.MISMATCHES
+            if query.outcome is RecordOutcome.MISMATCH
+            else ReportSection.RECORDS,
+            query,
+        ),
+    )
     scope = inv.scope(query)
     page, size = list_page(
         controls,
@@ -362,6 +397,30 @@ def _originals(
     *,
     default: RecordFields = RecordFields.ORIGINAL,
 ) -> OriginalRow | None:
+    if query.view is OriginalView.UNMATCHED:
+        sides = (
+            (ReportSection.SOURCE_ONLY, Side.SOURCE),
+            (ReportSection.TARGET_ONLY, Side.TARGET),
+        )
+        _export(
+            inv,
+            controls,
+            "Export unmatched records",
+            view,
+            *(
+                (section, replace(query, side=side))
+                for section, side in sides
+                if query.side is None or query.side is side
+            ),
+        )
+    elif (
+        section := {
+            OriginalView.INVALID_KEYS: ReportSection.INVALID_KEYS,
+            OriginalView.DEDUPLICATION: ReportSection.DEDUPLICATION,
+            OriginalView.TRACEABILITY: ReportSection.TRACEABILITY,
+        }.get(query.view)
+    ) is not None:
+        _export(inv, controls, f"Export {description}", view, (section, query))
     scope = inv.scope(query)
     page, size = list_page(
         controls,
@@ -425,6 +484,18 @@ def _groups(
     inv: Investigation, controls: Controls, view: OccurrenceView, side: Side | None = None
 ) -> None:
     query = OccurrenceQuery(view, side, controls.search(False))
+    export_section = {
+        OccurrenceView.SURPLUS: ReportSection.SURPLUS_GROUPS,
+        OccurrenceView.RULES: ReportSection.RULE_MATCHES,
+    }.get(view, ReportSection.GROUPS)
+    export_values = controls.values()
+    _export(
+        inv,
+        controls,
+        "Export occurrence groups and contributors",
+        export_values,
+        (export_section, query),
+    )
     scope = inv.scope(query)
     page, size = list_page(
         controls,
@@ -463,7 +534,6 @@ def _groups(
     )
     st.markdown("**Attributed contributing originals**")
     contributors = detail.child("contributors")
-    values_view = contributors.values()
     _originals(
         inv,
         contributors,
@@ -474,7 +544,7 @@ def _groups(
             side=side,
             group_id=selected.group_id,
         ),
-        values_view,
+        export_values,
         "contributing originals",
     )
 
@@ -535,6 +605,7 @@ def _duplicates(inv: Investigation, controls: Controls) -> None:
         **controls.input("status", None),
     )
     query = DuplicateQuery(search, status)
+    _export(inv, controls, "Export duplicate groups", "Prepared", (ReportSection.DUPLICATES, query))
     scope = inv.scope(query)
     page, size = list_page(
         controls,
@@ -584,6 +655,7 @@ def _duplicates(inv: Investigation, controls: Controls) -> None:
 
 def _conversions(inv: Investigation, controls: Controls) -> None:
     query = DiagnosticQuery(_side(controls), controls.search(inv.keyed))
+    _export(inv, controls, "Export conversion errors", "Original", (ReportSection.ERRORS, query))
     scope = inv.scope(query)
     affected = 0
 
@@ -695,6 +767,24 @@ def _audit(inv: Investigation, controls: Controls) -> None:
     for name in controls.tabs(*names):
         section = controls.child(name)
         if name == EXECUTION:
+            export_shortcut(
+                "Export execution details",
+                section.key("export"),
+                ExportIntent(
+                    inv.result.execution_id,
+                    ExportSettings(
+                        ReportType.CUSTOM,
+                        ReportFormat.EXCEL,
+                        frozenset(
+                            {
+                                ReportSection.EXECUTION,
+                                ReportSection.DATASETS,
+                                ReportSection.CONFIGURATION,
+                            }
+                        ),
+                    ),
+                ),
+            )
             show_execution_overview(inv.result, audit=True)
         elif name == RULES:
             if inv.keyless:

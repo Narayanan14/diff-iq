@@ -525,7 +525,8 @@ def _differences(
     return None, None, None
 
 
-def _default_query(section: ReportSection, mode: ComparisonMode) -> SectionQuery:
+def section_query(section: ReportSection, mode: ComparisonMode) -> SectionQuery:
+    """Return the unfiltered query for an applicable detail section."""
     if section in (ReportSection.GROUPS, ReportSection.SURPLUS_GROUPS) or (
         section is ReportSection.RULE_MATCHES and mode is ComparisonMode.KEYLESS
     ):
@@ -577,7 +578,15 @@ def _query(default: SectionQuery, chosen: SectionQuery | None) -> SectionQuery:
         raise ValueError("The selected filter does not apply to that report section.")
     if isinstance(chosen, (PairQuery, OriginalQuery, OccurrenceQuery)) and (
         not isinstance(default, (PairQuery, OriginalQuery, OccurrenceQuery))
-        or chosen.view is not default.view
+        or (
+            chosen.view is not default.view
+            and not (
+                isinstance(default, OccurrenceQuery)
+                and isinstance(chosen, OccurrenceQuery)
+                and default.view is OccurrenceView.ALL
+                and chosen.view is OccurrenceView.EXACT
+            )
+        )
     ):
         raise ValueError("Use a filter for the selected report section.")
     if (
@@ -829,7 +838,7 @@ def resolve_report(
                 )
             )
             continue
-        default = _default_query(section, mode)
+        default = section_query(section, mode)
         query = _query(default, filters.get(section))
         discrep = (
             settings.report_type is ReportType.DISCREPANCY and section is ReportSection.DUPLICATES

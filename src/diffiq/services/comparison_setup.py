@@ -970,13 +970,23 @@ class ComparisonSetup:
                 raise ValueError("The requested result is unavailable in this session.")
             return result
 
+    @property
+    def export_has_unapplied_settings(self) -> bool:
+        with self._selection.locked():
+            return (
+                self._normalization_draft != self._settings.normalization
+                or self._rule_draft != self._settings.rules
+                or self._acceptance_draft != self._settings.acceptance
+                or any(self._ingestion.get(side).has_unapplied_changes for side in Side)
+            )
+
     def _export_snapshot(self, execution_id: UUID) -> tuple[ReconciliationResult, bool, bool]:
         with self._selection.locked():
             result = self._investigation_snapshot(execution_id)
             state = self._execution_state
             return (
                 result,
-                self._result_is_current(result.plan),
+                self._result_is_current(result.plan) and not self.export_has_unapplied_settings,
                 state is not None and isinstance(state.status, ExecutionFailure),
             )
 

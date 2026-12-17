@@ -128,6 +128,7 @@ function summary(parent, data) {
     element("strong", card, value);
   }
   const counts = data.counts;
+  if (execution.settings.options?.charts === false) return;
   chart(parent, "Record outcome distribution", [
     ["Exact matches", counts.exact_matches], ["Rule-based matches", counts.rule_matches],
     ["Mismatched pairs", data.ordinary_mismatches.value ?? null],

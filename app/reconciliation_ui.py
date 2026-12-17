@@ -4,6 +4,7 @@ import streamlit as st
 from acceptance_ui import show_acceptance_controls
 from investigation_ui import clear_investigation, show_investigation
 from results_dashboard import show_dashboard
+from workflow_navigation import workspace_key
 
 from diffiq.domain.comparison import CheckStatus
 from diffiq.domain.execution import ExecutionFailure, ExecutionStage, Severity
@@ -16,11 +17,6 @@ _STAGE_LABELS = {
     ExecutionStage.MATCHING: "Matching and classifying records",
     ExecutionStage.PUBLICATION: "Verifying and publishing the result",
 }
-
-
-def workspace_key(key: str) -> str:
-    generation = st.session_state.get("_workspace_generation", 0)
-    return f"{key}_workspace_{generation}" if generation else key
 
 
 def show_reconciliation(setup: ComparisonSetup) -> None:

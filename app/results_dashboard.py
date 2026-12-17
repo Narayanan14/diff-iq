@@ -12,13 +12,29 @@ import polars as pl
 import streamlit as st
 from metric_format import format_percentage
 from pydantic import BaseModel
+from workflow_navigation import export_shortcut
 
 from diffiq.domain.acceptance import AcceptanceEvaluation, Criterion
+from diffiq.domain.comparison import ComparisonMode
 from diffiq.domain.comparison_evaluation import Outcome
 from diffiq.domain.mapping import ColumnBinding, ColumnPair
+from diffiq.domain.matching_inputs import RecordOutcome
 from diffiq.domain.result_metrics import Metric
 from diffiq.domain.schema import AmbiguousName
+from diffiq.domain.sources import Side
 from diffiq.services.comparison_setup import ComparisonSetup
+from diffiq.services.export_projection import section_query
+from diffiq.services.export_settings import (
+    ExportIntent,
+    ExportSettings,
+    ReportFormat,
+    ReportSection,
+    ReportType,
+    Values,
+    preset,
+)
+from diffiq.services.investigation_originals import OccurrenceQuery, OccurrenceView
+from diffiq.services.investigation_pairs import PairQuery, PairView
 from diffiq.services.reconciliation_results import InvestigationScope, RetainedResult
 
 _OUTCOME_LABELS = {
@@ -200,6 +216,61 @@ def _select_scope(
     )
     if index is not None and st.session_state.get("result_investigation_origin") == widget:
         st.markdown("[Open mismatch analysis](#mismatch-analysis)")
+        _, scope, column = scopes[index]
+        _export_scope(result, widget, scope, column)
+
+
+def _export_scope(
+    result: RetainedResult, widget: str, scope: InvestigationScope, column: ColumnPair | None
+) -> None:
+    section = {
+        InvestigationScope.COLUMN: ReportSection.CELLS,
+        InvestigationScope.MISMATCH: ReportSection.MISMATCHES,
+        InvestigationScope.RULES: ReportSection.RULE_MATCHES,
+        InvestigationScope.INVALID_KEYS: ReportSection.INVALID_KEYS,
+        InvestigationScope.DUPLICATES: ReportSection.DUPLICATES,
+        InvestigationScope.CONVERSIONS: ReportSection.ERRORS,
+        InvestigationScope.DEDUPLICATION: ReportSection.DEDUPLICATION,
+        InvestigationScope.QUALITY: ReportSection.QUALITY,
+        InvestigationScope.SOURCE_ONLY: ReportSection.SOURCE_ONLY,
+        InvestigationScope.TARGET_ONLY: ReportSection.TARGET_ONLY,
+    }.get(scope, ReportSection.RECORDS)
+    mode = result.settings.mode
+    if section is ReportSection.QUALITY:
+        intent = ExportIntent(
+            result.execution_id,
+            ExportSettings(
+                ReportType.CUSTOM,
+                ReportFormat.EXCEL,
+                frozenset({ReportSection.EXECUTION, section}),
+            ),
+        )
+    else:
+        if mode is ComparisonMode.KEYLESS:
+            if section is ReportSection.RECORDS:
+                section = ReportSection.GROUPS
+            elif section in (ReportSection.SOURCE_ONLY, ReportSection.TARGET_ONLY):
+                section = ReportSection.SURPLUS_GROUPS
+        query = section_query(section, mode)
+        if scope is InvestigationScope.EXACT:
+            query = (
+                OccurrenceQuery(OccurrenceView.EXACT)
+                if mode is ComparisonMode.KEYLESS
+                else PairQuery(PairView.RECORDS, outcome=RecordOutcome.EXACT)
+            )
+        elif scope is InvestigationScope.ERROR_PAIRS:
+            query = PairQuery(PairView.RECORDS, outcome=RecordOutcome.ERROR)
+        elif column is not None:
+            query = PairQuery(PairView.MISMATCHES, mappings=(column,))
+        elif section is ReportSection.SURPLUS_GROUPS:
+            query = OccurrenceQuery(
+                OccurrenceView.SURPLUS,
+                Side.SOURCE if scope is InvestigationScope.SOURCE_ONLY else Side.TARGET,
+            )
+        intent = ExportIntent.from_investigation(
+            result.execution_id, ReportFormat.EXCEL, section, query, Values.ORIGINAL
+        )
+    export_shortcut("Export selected dashboard scope", f"{widget}_export", intent)
 
 
 def _show_summary(setup: ComparisonSetup, result: RetainedResult) -> None:
@@ -632,6 +703,18 @@ def show_dashboard(setup: ComparisonSetup, result: RetainedResult) -> None:
         del st.session_state["result_investigation_intent"]
         st.session_state.pop("result_investigation_origin", None)
     st.subheader("Authoritative result")
+    export_shortcut(
+        "Export reconciliation summary",
+        f"{result.execution_id}_export_summary",
+        ExportIntent(
+            result.execution_id,
+            ExportSettings(
+                ReportType.SUMMARY,
+                ReportFormat.EXCEL,
+                preset(ReportType.SUMMARY, frozenset(ReportSection)),
+            ),
+        ),
+    )
     show_execution_overview(result)
     _show_summary(setup, result)
     _show_outcomes(setup, result)
