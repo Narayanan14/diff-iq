@@ -82,7 +82,7 @@ This order describes dependency edges and a recommended entry point. The approve
 
 [Decision 68](../requirements/open-decisions.md#decision-68--remaining-release-sequence) sets this order. R14 delivers functional safeguards before comprehensive R16 and R17 qualification.
 
-All five report adapters are registered with the shared export service. R14 still requires the Export & Reporting workflow, contextual navigation and integrated acceptance and lifecycle verification. The measured Excel, CSV, JSON and HTML capacity conditions carry forward to R16. [Writer measurements and limits](report-writer-formats.md)
+The [Export & Reporting workflow](reporting-workflow.md) integrates all five report writers with the shared export service. See the [R14 integrated evidence](../requirements/traceability-matrix.md#r14-integrated-workflow-evidence) for verification and remaining acceptance. The measured Excel, CSV, JSON and HTML capacity conditions carry forward to R16. Hosted session and security qualification carries forward to R17. [Writer measurements and limits](report-writer-formats.md)
 
 ## Technical risks and runtime validation
 

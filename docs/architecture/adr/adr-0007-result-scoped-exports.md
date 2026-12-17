@@ -2,7 +2,7 @@
 
 **ADR identifier.** ADR-0007
 
-**Status.** Accepted at the logical design level in the approved architecture baseline. Implementation verification is pending.
+**Status.** Accepted. The common service, production adapters and Streamlit workflow have [scoped verification](../../requirements/traceability-matrix.md#r14-integrated-workflow-evidence).
 
 ## Context
 

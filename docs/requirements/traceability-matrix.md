@@ -17,7 +17,7 @@ All 18 requirements are approved at the product level and have individual specif
 | R11 | Reconciliation Engine | [R11 specification](R11-reconciliation-engine.md) | Approved | Documented | In Progress | [Admission](../../src/diffiq/services/comparison_setup.py) · [Preparation](../../src/diffiq/domain/reconciliation_preparation.py) · [Execution and publication](../../src/diffiq/services/comparison_setup.py) | [Scoped evidence](#r11-application-and-lifecycle-evidence) | Not Tested |
 | R12 | Results Dashboard | [R12 specification](R12-results-dashboard.md) | Approved | Documented | In Progress | [Dashboard](../../app/results_dashboard.py) | [Scoped evidence](#r12-dashboard-and-acceptance-evidence) | Not Tested |
 | R13 | Detailed Mismatch Analysis | [R13 specification](R13-detailed-mismatch-analysis.md) | Approved | Documented | Implemented | [Investigation](../../app/investigation_ui.py) · [Queries](../../src/diffiq/services/investigation_queries.py) | [Scoped evidence](#r13-mismatch-analysis-evidence) | Not Tested |
-| R14 | Report Generation and Export | [R14 specification](R14-report-generation-and-export.md) | Approved | Documented | In Progress | [Common foundation](../architecture/export-architecture.md#common-export-foundation) | [Scoped checks](#r14-common-foundation-evidence) | Not Tested |
+| R14 | Report Generation and Export | [R14 specification](R14-report-generation-and-export.md) | Approved | Documented | In Progress | [Export & Reporting](../architecture/reporting-workflow.md) | [Scoped checks](#r14-integrated-workflow-evidence) | Not Tested |
 | R15 | Configuration Persistence | [R15 specification](R15-configuration-persistence.md) | Approved | Documented | Not Started | — | — | Not Tested |
 | R16 | Performance and Scalability | [R16 specification](R16-performance-and-scalability.md) | Approved | Documented | Not Started | — | — | Not Tested |
 | R17 | Security and Data Privacy | [R17 specification](R17-security-and-data-privacy.md) | Approved | Documented | Not Started | — | — | Not Tested |
@@ -819,7 +819,51 @@ The new application tests extend R01-AC-003/005/006 and R02-AC-010/013/014/016 w
 | R14-AC-013, R14-AC-017 | HTML output-budget and integrity rejection preserved the previous bundle and authoritative result through the shared lifecycle. | Exercise generation and revocation through the complete report workflow. |
 | R14-AC-015 | The writer registry exposes all five formats to the common generation service. | Export & Reporting workflow, contextual shortcuts and integrated acceptance. |
 
-R14 implementation remains In Progress. Full acceptance remains Not Tested. [Writer formats](../architecture/report-writer-formats.md) · [Structured writer tests](../../tests/integration/test_report_writers.py) · [Visual writer tests](../../tests/integration/test_visual_reports.py)
+[Writer formats](../architecture/report-writer-formats.md) · [Structured writer tests](../../tests/integration/test_report_writers.py) · [Visual writer tests](../../tests/integration/test_visual_reports.py)
+
+#### R14 integrated workflow evidence
+
+The Streamlit workflow calls the shared export service for scope, coverage, generation and download authorization. Dashboard and investigation actions pass version-bound queries without pagination. See the [workflow guide](../architecture/reporting-workflow.md) and [Streamlit integration tests](../../tests/integration/test_export_ui.py).
+
+Local Edge 159 downloaded production Excel, CSV, CSV ZIP, JSON, PDF and HTML artifacts from the running application. The keyed Summary workbook reopened independently and repeated downloads preserved its bytes. The row-position JSON identified its own inputs and execution. A keyed contextual JSON carried the filtered scope and Prepared values. Replaying each session's file reference in the other browser context reached the server and delivered no artifact bytes. Replaying the keyed workbook reference after a successful PDF replacement likewise delivered no bytes. An ordinary preview rerun did not resend a file.
+
+The downloaded Detailed HTML opened offline without external requests or page errors. A stale row-position export carried its original execution ID, inputs, mode and acceptance after the draft changed to keyless. The subsequent keyless execution exported groups with six original contributors and no paired cells. The server delivered no bytes when the prior execution's file reference was replayed after that replacement.
+
+A separate row-position fixture used 100 records per side with a 24,000-character value plus its row number. Detailed HTML exceeded the 4 MiB artifact budget and showed an actionable rejection. The previous 49,103-byte Summary HTML remained available and downloaded with identical bytes. After confirmed session clearing, replaying that reference reached the server and delivered no bytes.
+
+| Requirement or rule | Implementation and verification scope |
+| --- | --- |
+| R14-FR-001–004 | The UI exposes compatible presets and formats. Existing writer tests verify Summary, Detailed and Discrepancy content and AppTest exercises generation with all five production formats. |
+| R14-FR-005 | Partial. The workflow exposes sections, business columns, value representations, section filters and coverage. Independent optional technical column selection remains open. |
+| R14-FR-006–008 | The report sections expose wide and long evidence. Excel adds record layout, chart and detail preferences. Structured read-back checks cover safety, values and bounded splitting. Default large-detail capacity remains open. |
+| R14-FR-009–012 | CSV, JSON, PDF and HTML use the production writers with applicable preferences and bounded detail. Writer-specific read-back and offline evidence remain scoped to tested fixtures. |
+| R14-FR-013–015 | The workflow displays pinned metadata, accepts validated settings, requires explicit preview and generation, and supports direct and contextual entry. Manual workflow acceptance remains open. |
+| R14-NFR-001 | Shared admission, staging, replacement, ownership and cleanup have service and workflow evidence. Hosted expiry and peak resource use remain open. |
+| R14-NFR-002 | Existing encoding and artifact checks cover tested inputs. The UI warns about sensitive data and requires raw CSV acknowledgement. Broader security qualification belongs to R17. |
+| R14-BR-001–004 | Exports preserve pinned metrics, outcomes, contributor attribution and mandatory lineage in scoped writer and projection tests. Mode-specific controls use the same applicability contract. |
+| R14-BR-005 | Failed writes and insufficient capacity reject incomplete candidates. Writer and service tests verify preserved published results and prior successful artifacts. |
+
+| Criterion | Assessment | Evidence and open conditions |
+| --- | --- | --- |
+| R14-AC-001 | Scoped verification | Production Summary generation across all five formats is exercised in AppTest. Full cross-format product-owner review remains open. |
+| R14-AC-002 | Scoped verification | Writer read-back checks detailed outcomes, discrepancies, prepared evidence, lossless differences and original lineage. Broader combinations of modes, rules and scopes remain open. |
+| R14-AC-003 | Partial | Section and value selection feed the existing detail projection with mandatory lineage. Independent selection of optional technical fields has no current projection contract. |
+| R14-AC-004 | Scoped verification | Foundation checks exercise page-independent filtered scope and stable ordering. Integration passes the investigation query without its page settings and verifies section-specific applicability. |
+| R14-AC-005 | Scoped verification | Writers verify Excel layouts and selected wide and long sections with lineage. |
+| R14-AC-006 | Scoped verification | Excel read-back verifies typed and protected cells, filters, layouts and mode-specific details. Broader spreadsheet-reader compatibility remains open. |
+| R14-AC-007 | Partial | Tests exercise supported splitting and explicit capacity rejection. Default and peak loads remain a capacity condition. |
+| R14-AC-008 | Scoped verification | AppTest generates CSV sections and a ZIP. Writer read-back verifies checksums and safe encodings. AppTest checks explicit raw acknowledgement. |
+| R14-AC-009 | Scoped verification | Strict JSON read-back covers schema, precise values, lineage and metric states. The UI uses the existing versioned writer. |
+| R14-AC-010 | Scoped verification | Production PDF generation and writer read-back exercise eligible configuration, layout and verdict. Embedded font coverage remains a documented limit. |
+| R14-AC-011 | Scoped verification | Existing offline Edge checks and writer tests cover navigation, search, bounded tables and safe rendering. Wide values can still reach the per-artifact cap. |
+| R14-AC-012 | Scoped verification | Writer and service checks verify pinned metadata, export timestamps and stale results. AppTest verifies stale-result warnings after input replacement. |
+| R14-AC-013 | Scoped verification | The UI requires an explicit preview and generation. Service and writer tests verify failure, atomic publication and prior-bundle retention. |
+| R14-AC-014 | Scoped verification | Writer tests exercise all modes and applicable occurrence versus paired detail. AppTest verifies an exact-groups handoff and its contributor count. |
+| R14-AC-015 | Partial | The direct route, report controls, dashboard and originating investigation routes are implemented. AppTest verifies selected routes, reruns and reset after result replacement. Manual usability across all routes remains open. |
+| R14-AC-016 | Scoped verification | The UI renders coverage from the projection and generation checks preview equality. Writer tests cover included rows and nested limits. |
+| R14-AC-017 | Partial | Service, AppTest and local Edge checks cover replacement, clear, repeat authorization and refusal of obsolete artifacts. Hosted expiry, reconnect and cleanup qualification remain open. |
+
+R14 remains **In Progress** and full product acceptance remains **Not Tested**. Finish the open customization and manual acceptance checks. R16 carries the measured Excel, CSV, JSON and HTML limits and unqualified peak writer and delivery memory. R17 carries hosted session and broader security verification. R18 continues to own the application-wide redesign.
 
 ### R15 — [Configuration Persistence](R15-configuration-persistence.md)
 
