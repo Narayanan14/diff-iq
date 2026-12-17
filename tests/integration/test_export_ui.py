@@ -10,10 +10,19 @@ from test_app import APP_PATH, action, widget
 from test_results_dashboard import app_with_rows, run
 
 from diffiq.domain.comparison import ComparisonMode
+from diffiq.domain.duplicates import DeduplicationConfig
 from diffiq.domain.normalization import Case, GlobalRules, NormalizationSettings
 from diffiq.domain.sources import Side
 from diffiq.services.export_service import ExportRejected
-from diffiq.services.export_settings import ReportFormat, ReportSection, ReportType, Scope, Values
+from diffiq.services.export_settings import (
+    ExportIntent,
+    ReportFormat,
+    ReportSection,
+    ReportType,
+    Scope,
+    Values,
+)
+from diffiq.services.investigation_originals import OriginalQuery, OriginalView
 
 SOURCE = b"id,amount\n1,10\n2,20\n3,30\n"
 TARGET = b"id,amount\n1,10\n2,21\n3,31\n"
@@ -217,3 +226,28 @@ def test_other_investigation_shortcuts_preserve_their_own_scope():
         }
         assert preview.metadata.settings.scope is Scope.FILTERED
         assert preview.metadata.execution_id == setup.retained_result().execution_id
+
+
+def test_deduplication_handoff_discloses_and_edits_audit_group_filter():
+    app, setup = app_with_rows(SOURCE + b"2,20\n", TARGET)
+    setup.set_deduplication(Side.SOURCE, DeduplicationConfig(enabled=True))
+    app.run()
+    run(app)
+    result = setup.retained_result()
+    app.session_state["export_handoff"] = ExportIntent.from_investigation(
+        result.execution_id,
+        ReportFormat.EXCEL,
+        ReportSection.DEDUPLICATION,
+        OriginalQuery(OriginalView.DEDUPLICATION, side=Side.SOURCE, group_id=0),
+        Values.ORIGINAL,
+    )
+    open_export(app)
+    button(app, "Preview coverage").click().run()
+    preview = app.session_state["export_preview"][1]
+    assert preview.metadata.settings.filters[0][1].group_id == 0
+    assert any("Audit group 1" in table.value.to_string() for table in app.dataframe)
+    widget(app.checkbox, "Restrict to Source audit group 1").uncheck().run()
+    assert button(app, "Generate Report").proto.disabled
+    button(app, "Preview coverage").click().run()
+    preview = app.session_state["export_preview"][1]
+    assert preview.metadata.settings.filters[0][1].group_id is None

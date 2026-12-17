@@ -57,6 +57,8 @@ def describe_filter(query: SectionQuery | None) -> str:
         parts.append(f"Search {query.search!r}")
     if isinstance(query, (OriginalQuery, DiagnosticQuery, OccurrenceQuery)) and query.side:
         parts.append(str(query.side))
+    if isinstance(query, OriginalQuery) and query.group_id is not None:
+        parts.append(f"Audit group {query.group_id + 1}")
     if isinstance(query, OccurrenceQuery):
         parts.append(query.view.value)
     if isinstance(query, DuplicateQuery) and query.status:
@@ -99,7 +101,15 @@ def _edit_query(
         return replace(query, search=search, status=status)
     if isinstance(query, (OriginalQuery, DiagnosticQuery, OccurrenceQuery)):
         side = query.side
-        if not isinstance(default, OriginalQuery) or default.side is None:
+        fixed_group = False
+        if isinstance(query, OriginalQuery) and query.group_id is not None:
+            fixed_group = st.checkbox(
+                f"Restrict to {query.side} audit group {query.group_id + 1}",
+                **controls.input("restrict-group", True),
+            )
+            if not fixed_group:
+                query = replace(query, group_id=None)
+        if not fixed_group and (not isinstance(default, OriginalQuery) or default.side is None):
             side = st.selectbox(
                 "Dataset side",
                 (None, *Side),
